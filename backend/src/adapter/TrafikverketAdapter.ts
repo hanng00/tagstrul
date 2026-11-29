@@ -114,13 +114,20 @@ export function joinAnnouncements(
   departures: TrainAnnouncement[],
   arrivals: TrainAnnouncement[],
 ): TrainDeparture[] {
-  const arrivalsByRun = new Map(arrivals.map((a) => [runKey(a), a]));
+  // Train numbers are not unique per day: on 27 Nov 2026 SJ InterCity 20 and a Snälltåget night
+  // train numbered 20 both reached Uppsala. Keep every candidate arrival, and pick the first one
+  // after the departure, run by the same information owner.
+  const arrivalsByRun = new Map<string, TrainAnnouncement[]>();
+  for (const a of arrivals) arrivalsByRun.set(runKey(a), [...(arrivalsByRun.get(runKey(a)) ?? []), a]);
   const result: TrainDeparture[] = [];
 
   for (const dep of departures) {
     if (dep.AdvertisedTimeAtLocation.slice(0, 10) !== date) continue;
-    const arr = arrivalsByRun.get(runKey(dep));
-    if (!arr || arr.AdvertisedTimeAtLocation <= dep.AdvertisedTimeAtLocation) continue;
+    const arr = (arrivalsByRun.get(runKey(dep)) ?? [])
+      .filter((a) => new Date(a.AdvertisedTimeAtLocation) > new Date(dep.AdvertisedTimeAtLocation))
+      .filter((a) => !a.InformationOwner || !dep.InformationOwner || a.InformationOwner === dep.InformationOwner)
+      .sort((a, b) => new Date(a.AdvertisedTimeAtLocation).getTime() - new Date(b.AdvertisedTimeAtLocation).getTime())[0];
+    if (!arr) continue;
 
     const arrivalActual = arr.TimeAtLocation ?? arr.EstimatedTimeAtLocation;
     const delayMinutes = arrivalActual ? Math.max(0, minutesBetween(arr.AdvertisedTimeAtLocation, arrivalActual)) : 0;

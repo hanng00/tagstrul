@@ -52,6 +52,19 @@ describe('operatorOf', () => {
 });
 
 describe('joinAnnouncements', () => {
+  test('does not pair a departure with another train that shares its number', () => {
+    // 27 Nov 2026: SJ InterCity 20 Stockholm→Uppsala, and a Snälltåget night train also numbered 20
+    // whose service day started the same date and which reached Uppsala the next morning.
+    const sj = { AdvertisedTrainIdent: '20', InformationOwner: 'SJ', ScheduledDepartureDateTime: '2026-11-27T00:00:00.000+01:00' };
+    const sjDep = dep({ ...sj, AdvertisedTimeAtLocation: '2026-11-27T13:44:00.000+01:00', LocationSignature: 'Cst' });
+    const sjArr = arr({ ...sj, AdvertisedTimeAtLocation: '2026-11-27T14:23:00.000+01:00', LocationSignature: 'U', TimeAtLocation: '2026-11-27T14:25:00.000+01:00' });
+    const nightArr = arr({ ...sj, InformationOwner: 'Snälltåget', AdvertisedTimeAtLocation: '2026-11-28T08:00:00.000+01:00', LocationSignature: 'U', TimeAtLocation: '2026-11-28T08:40:00.000+01:00' });
+    const back = { from: 'Stockholm C', fromUic: '740000001', to: 'Uppsala C', toUic: '740000005' };
+    // The later arrival comes last, as Trafikverket orders by time; it used to overwrite the right one.
+    const [run] = joinAnnouncements(back, '2026-11-27', [sjDep], [sjArr, nightArr]);
+    expect(run!.delayMinutes).toBe(2);
+  });
+
   test('measures delay at arrival', () => {
     const [run] = joinAnnouncements(route, '2026-11-25', [dep({ TimeAtLocation: '2026-11-25T07:10:00.000+01:00' })], [
       arr({ TimeAtLocation: '2026-11-25T08:11:00.000+01:00' }),

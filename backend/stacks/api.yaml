@@ -13,6 +13,10 @@ Parameters:
     Type: String
   CognitoClientId:
     Type: String
+  ArchiveBucketName:
+    Type: String
+  SettleFunctionArn:
+    Type: String
 
 Globals:
   Function:
@@ -534,6 +538,79 @@ Resources:
           Properties:
             RestApiId: !Ref Api
             Path: /admin/stats
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Sourcemap: true
+
+  GetArchiveStatus:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/features/admin/GetArchiveStatus.handler
+      Timeout: 60
+      MemorySize: 512
+      Environment:
+        Variables:
+          ARCHIVE_BUCKET: !Ref ArchiveBucketName
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref ArchiveBucketName
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Api
+            Path: /admin/archive
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Sourcemap: true
+
+  PostArchiveBackfill:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/features/admin/PostArchiveBackfill.handler
+      Timeout: 60
+      MemorySize: 256
+      Environment:
+        Variables:
+          ARCHIVE_BUCKET: !Ref ArchiveBucketName
+          SETTLE_FUNCTION_NAME: !Ref SettleFunctionArn
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Select [6, !Split [":", !Ref SettleFunctionArn]]
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Api
+            Path: /admin/archive/backfill
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Sourcemap: true
+
+  GetArchiveRuns:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/features/admin/GetArchiveRuns.handler
+      Timeout: 60
+      MemorySize: 2048
+      Environment:
+        Variables:
+          ARCHIVE_BUCKET: !Ref ArchiveBucketName
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref ArchiveBucketName
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Api
+            Path: /admin/archive/runs
             Method: GET
     Metadata:
       BuildMethod: esbuild
