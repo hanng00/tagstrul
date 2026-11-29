@@ -275,12 +275,12 @@ interface TrainDataPort {
 
 Current adapters:
 - `SJTrafficInfoAdapter` — calls SJ's public Traffic Info API for real departure data
-- `TrafikverketAdapter` — Trafikverket's open API (`TrainAnnouncement`). Joins departures at the origin with arrivals at the destination and measures delay **at arrival**. Only station pairs on the Mälartåg network (`data/malartag-stations.ts`) are queried.
-- `CombinedTrainDataAdapter` — merges sources. With `TRAFIKVERKET_API_KEY` set, Mälartåg trains come from Trafikverket and everything else from SJ.
+- `TrafikverketAdapter` — Trafikverket's open API (`TrainAnnouncement`). Joins departures at the origin with arrivals at the destination and measures delay **at arrival**. Only station pairs on the Mälartåg network (`data/malartag-stations.ts`) are queried. That network includes UL's train lines (Uppsala–Gävle, Uppsala–Sala, Uppsala–Knivsta–Arlanda/Märsta), which run as Mälartåg since Upptåget joined it. SL pendeltåg runs are kept only between Uppsala C, Knivsta and Arlanda C, where UL's fares apply and Movingo Uppsala–Arlanda/Märsta is valid.
+- `CombinedTrainDataAdapter` — merges sources. With a Trafikverket key, Mälartåg and SL pendeltåg (UL area) trains come from Trafikverket and everything else from SJ.
 
 The `PollTrainData` Lambda only talks to `TrainDataPort`. Swap the adapter in one line when ready.
 
-Each `TrainDeparture` also carries an `operator` (`sj`, `malartag` or `unknown`), because the operator decides which compensation rules apply and where a claim goes.
+Each `TrainDeparture` also carries an `operator` (`sj`, `malartag`, `sl` or `unknown`), because the operator decides which compensation rules apply and where a claim goes.
 
 ### Claims (ClaimPort)
 
@@ -290,11 +290,20 @@ Current claim adapters:
 - `SJClaimAdapter` — wraps SJ's delay compensation API (`SJDelayCompensationAdapter`)
 - `MalardalstrafikClaimAdapter` — Mälardalstrafik's claim form (EVF, run by Precio) for Mälartåg trains. The form files a claim in one `POST /api/Claims`, so the earlier steps collect details in the session and `confirm` sends them. Payout is Swish.
 
-Routing: `claimProviderFor('malartag')` is `malardalstrafik`; SJ and unknown operators go to `sj`.
+- `ULClaimAdapter` — UL, for SL pendeltåg between Uppsala and Arlanda. UL's form has no API we file through, so `start` fails with `MANUAL_CLAIM_REQUIRED` (HTTP 422, not retryable) and the web app shows the trip details and a link to UL's form.
+
+Routing: `claimProviderFor('malartag')` is `malardalstrafik` (UL sends Movingo claims for Mälartåg trains to Mälartåg too); `sl` goes to `ul`; SJ and unknown operators go to `sj`.
 
 ### Configuration
 
-- `TRAFIKVERKET_API_KEY` (ingestion Lambdas) — free key from data.trafikverket.se. Deployed from the `TRAFIKVERKET_API_KEY` GitHub secret through the `TrafikverketApiKey` stack parameter. Without it, only SJ data is polled.
+- Trafikverket API key (ingestion Lambdas) — free key from data.trafikverket.se, stored in SSM Parameter Store as a `SecureString` named `/tagstrul/trafikverket-api-key` (encrypted with the default `aws/ssm` key), in each AWS account (prod and develop). The `TrafikverketApiKeyParameter` stack parameter sets the name, which reaches the Lambdas as `TRAFIKVERKET_API_KEY_PARAMETER`. `config/secrets.ts` reads it once per container with `GetParameter` and caches it; the ingestion role may `ssm:GetParameter` that one parameter and `kms:Decrypt` through SSM. If the parameter is missing or unreadable, only SJ data is polled and the next invocation retries. Create or rotate it with:
+
+  ```sh
+  aws ssm put-parameter --region eu-north-1 --name /tagstrul/trafikverket-api-key \
+    --type SecureString --value '<key>' --overwrite
+  ```
+
+  Rotation takes effect as new Lambda containers start (or right away after a deploy).
 
 ---
 
