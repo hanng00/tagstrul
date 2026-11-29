@@ -3,14 +3,61 @@ Transform: AWS::Serverless-2016-10-31
 Description: Tagersattning — parent stack
 
 Parameters:
-  TrafikverketApiKey:
+  TrafikverketApiKeyParameter:
     Type: String
-    NoEcho: true
+    Default: /tagstrul/trafikverket-api-key
+    AllowedPattern: ^/[A-Za-z0-9_.\-/]+$
+    Description: >-
+      Name of the SSM SecureString parameter holding the key for Trafikverket's open API
+      (data.trafikverket.se), encrypted with the default aws/ssm key. The Lambdas read it at
+      startup; if it is missing, Mälartåg, UL and SL pendeltåg train data is off.
+
+  AlertEmail:
+    Type: String
     Default: ""
-    Description: Key for Trafikverket's open API (data.trafikverket.se). Empty turns off Mälartåg train data.
+    Description: Optional email that gets an alert when the train archive stops recording.
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
 
 Resources:
   # ========== Shared infrastructure ==========
+
+  # Raw train data from Trafikverket, kept forever. Trafikverket only keeps about three days,
+  # so this bucket is the only copy of anything older. Never let a stack update delete it.
+  TrainArchiveBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireReplacedVersions
+            Status: Enabled
+            NoncurrentVersionExpiration: { NoncurrentDays: 30 }
+
+  ArchiveAlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Tagstrul train archive
+
+  ArchiveAlertSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref ArchiveAlertTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
 
   PreSignUpFunction:
     Type: AWS::Serverless::Function
@@ -94,6 +141,8 @@ Resources:
         CognitoUserPoolId: !Ref CognitoUserPool
         CognitoUserPoolArn: !GetAtt CognitoUserPool.Arn
         CognitoClientId: !Ref CognitoUserPoolClient
+        ArchiveBucketName: !Ref TrainArchiveBucket
+        SettleFunctionArn: !GetAtt IngestionStack.Outputs.SettleTrainDayArn
 
   IngestionStack:
     Type: AWS::Serverless::Application
@@ -103,11 +152,14 @@ Resources:
         TableName: !Ref Table
         TableArn: !GetAtt Table.Arn
         TableStreamArn: !GetAtt Table.StreamArn
-        TrafikverketApiKey: !Ref TrafikverketApiKey
+        TrafikverketApiKeyParameter: !Ref TrafikverketApiKeyParameter
+        ArchiveBucketName: !Ref TrainArchiveBucket
+        AlertTopicArn: !Ref ArchiveAlertTopic
 
 Outputs:
   CognitoUserPoolId: { Value: !Ref CognitoUserPool }
   CognitoUserPoolClientId: { Value: !Ref CognitoUserPoolClient }
   TableName: { Value: !Ref Table }
+  TrainArchiveBucket: { Value: !Ref TrainArchiveBucket }
   ApiEndpoint:
     Value: !GetAtt ApiStack.Outputs.ApiEndpoint

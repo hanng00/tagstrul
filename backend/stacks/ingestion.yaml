@@ -9,11 +9,13 @@ Parameters:
     Type: String
   TableStreamArn:
     Type: String
-  TrafikverketApiKey:
+  TrafikverketApiKeyParameter:
     Type: String
-    NoEcho: true
-    Default: ""
-    Description: Key for Trafikverket's open API. Empty turns off Mälartåg train data.
+    Description: Name of the SSM SecureString parameter with Trafikverket's API key.
+  ArchiveBucketName:
+    Type: String
+  AlertTopicArn:
+    Type: String
 
 Globals:
   Function:
@@ -24,7 +26,8 @@ Globals:
     Environment:
       Variables:
         TABLE_NAME: !Ref TableName
-        TRAFIKVERKET_API_KEY: !Ref TrafikverketApiKey
+        TRAFIKVERKET_API_KEY_PARAMETER: !Ref TrafikverketApiKeyParameter
+        ARCHIVE_BUCKET: !Ref ArchiveBucketName
         VAPID_PUBLIC_KEY: "BBIzQGbT5xiHErvmHNAPNWl7M3JhF2iPwc-rCCAoEUbuJOHsKkXVRMvPmg9GGqv0_Xmuyz6zZ9dJ3Fz4YNis9lo"
         VAPID_PRIVATE_KEY: "zg1-43GFet3GXQSJbhC40IFDogt7i4Nxk_MV9THMV1M"
 
@@ -36,6 +39,18 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref TableName
+        - Statement:
+            - Sid: ReadTrafikverketApiKey
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${TrafikverketApiKeyParameter}
+            - Sid: DecryptWithDefaultSsmKey
+              Effect: Allow
+              Action: kms:Decrypt
+              Resource: !Sub arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
       Events:
         Schedule:
           Type: ScheduleV2
@@ -54,6 +69,18 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref TableName
+        - Statement:
+            - Sid: ReadTrafikverketApiKey
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${TrafikverketApiKeyParameter}
+            - Sid: DecryptWithDefaultSsmKey
+              Effect: Allow
+              Action: kms:Decrypt
+              Resource: !Sub arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
       Events:
         Stream:
           Type: DynamoDB
@@ -68,3 +95,131 @@ Resources:
       BuildMethod: esbuild
       BuildProperties:
         Sourcemap: true
+
+  # ========== Raw train archive (all of Sweden, kept in S3) ==========
+
+  # Every 5 minutes: append every announcement that changed since the last poll.
+  ArchiveTrainChanges:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/features/archive/ArchiveTrainChanges.handler
+      Timeout: 120
+      MemorySize: 1024
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref ArchiveBucketName
+        - Statement:
+            - Sid: ReadTrafikverketApiKey
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${TrafikverketApiKeyParameter}
+            - Sid: DecryptWithDefaultSsmKey
+              Effect: Allow
+              Action: kms:Decrypt
+              Resource: !Sub arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+      Events:
+        Schedule:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(5 minutes)
+            State: ENABLED
+            RetryPolicy:
+              MaximumRetryAttempts: 0
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Sourcemap: true
+
+  # Every morning: write yesterday as one settled file. The admin page invokes it for backfills.
+  SettleTrainDay:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/features/archive/SettleTrainDay.handler
+      Timeout: 900
+      MemorySize: 2048
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref ArchiveBucketName
+        - Statement:
+            - Sid: ReadTrafikverketApiKey
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${TrafikverketApiKeyParameter}
+            - Sid: DecryptWithDefaultSsmKey
+              Effect: Allow
+              Action: kms:Decrypt
+              Resource: !Sub arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+      Events:
+        Schedule:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(30 4 * * ? *)
+            ScheduleExpressionTimezone: Europe/Stockholm
+            State: ENABLED
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Sourcemap: true
+
+  # Trafikverket keeps ~3 days, so a poller that fails for long loses data for good.
+  ArchiveChangesFailingAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: The train archive poller has failed for 30 minutes. Data older than ~3 days cannot be refetched.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref ArchiveTrainChanges
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 6
+      DatapointsToAlarm: 6
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopicArn]
+
+  ArchiveChangesStoppedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: The train archive poller has not run for 30 minutes.
+      Namespace: AWS/Lambda
+      MetricName: Invocations
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref ArchiveTrainChanges
+      Statistic: Sum
+      Period: 1800
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlertTopicArn]
+
+  SettleTrainDayFailingAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Settling a train day failed. Backfill it from /admin/data within ~3 days.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref SettleTrainDay
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopicArn]
+
+Outputs:
+  SettleTrainDayArn:
+    Value: !GetAtt SettleTrainDay.Arn

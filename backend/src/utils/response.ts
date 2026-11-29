@@ -1,5 +1,5 @@
 import { withCors } from './cors';
-import { SJApiError } from '../features/claims/errors.ts';
+import { SJApiError, ManualClaimRequiredError } from '../features/claims/errors.ts';
 
 export interface StructuredError {
   code: string;
@@ -88,6 +88,16 @@ export const internalServerError = (error: any) => {
 };
 
 export const structuredError = (error: unknown) => {
+  if (error instanceof ManualClaimRequiredError) {
+    return {
+      statusCode: 422,
+      body: JSON.stringify({
+        error: { code: error.code, message: error.message, retryable: false } satisfies StructuredError,
+      }),
+      headers: withCors({ 'Content-Type': 'application/json' }),
+    };
+  }
+
   if (error instanceof SJApiError) {
     const statusCode = error.statusCode >= 400 && error.statusCode < 600 
       ? error.statusCode 

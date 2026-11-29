@@ -23,7 +23,7 @@ export const handler = async (event: DynamoDBStreamEvent): Promise<void> => {
     return;
   }
 
-  const adapter = createTrainDataAdapter();
+  const adapter = await createTrainDataAdapter();
   const today = new Date().toISOString().slice(0, 10);
 
   for (const userId of userIds) {

@@ -11,7 +11,10 @@ import {
   ChevronUp,
   MapPin,
   UserPlus,
+  Database,
+  ChevronRight,
 } from "lucide-react"
+import { Link } from "react-router"
 import { request, ApiError } from "@/lib/api-client"
 import { TrainLoader } from "@/components/ui/train-loader"
 
@@ -134,6 +137,17 @@ export function AdminPage() {
       </header>
 
       <div className="app-padding pb-8 space-y-6">
+        <Link
+          to="/admin/data"
+          className="flex items-center justify-between rounded-xl border border-border bg-card p-4 hover:bg-muted/50"
+        >
+          <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+            <Database className="size-4 text-muted-foreground" />
+            Tågdata: insamling, backfill och utforska
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </Link>
+
         {/* Key Stats */}
         <div className="grid grid-cols-2 gap-3">
           <StatCard icon={Users} label="Användare" value={stats.users.total} />

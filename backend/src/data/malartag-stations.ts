@@ -2,6 +2,9 @@
  * Stations on the Mälartåg network. `signature` is Trafikverket's LocationSignature,
  * which Mälardalstrafik's claim form also uses as its station code. `claimStationId` is the
  * claim form's own station id. Taken from the claim form's /api/TrainStations on 2026-11-27.
+ *
+ * The list covers UL's train lines too: since Upptåget became part of Mälartåg, the
+ * Uppsala–Gävle, Uppsala–Sala and Uppsala–Knivsta–Arlanda/Märsta trains run as Mälartåg.
  */
 export interface MalartagStation {
   name: string;
@@ -59,6 +62,17 @@ export const MALARTAG_STATIONS: MalartagStation[] = [
 ];
 
 const byUic = new Map(MALARTAG_STATIONS.filter((s) => s.uic).map((s) => [s.uic!, s]));
+
+/**
+ * Stations on SL pendeltåg's Uppsala branch that lie in UL's fare area. Between these,
+ * SL's commuter trains run on UL fares, so UL tickets and Movingo Uppsala–Arlanda/Märsta
+ * (which includes UL validity) are valid on them. Further south SL's own fares apply.
+ */
+const UL_AREA_PENDELTAG_SIGNATURES = new Set(['U', 'Kn', 'Arnc']);
+
+export function isUlAreaPendeltagStation(signature: string): boolean {
+  return UL_AREA_PENDELTAG_SIGNATURES.has(signature);
+}
 
 export function malartagStationByUic(uic: string): MalartagStation | undefined {
   return byUic.get(uic);

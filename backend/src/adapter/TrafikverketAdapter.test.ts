@@ -46,11 +46,25 @@ describe('operatorOf', () => {
   test('falls back to the information owner, then the operator', () => {
     expect(operatorOf(dep({ ProductInformation: [], InformationOwner: 'SJ' }))).toBe('sj');
     expect(operatorOf(dep({ ProductInformation: undefined, InformationOwner: undefined, Operator: 'SJ' }))).toBe('sj');
-    expect(operatorOf(dep({ ProductInformation: [{ Description: 'Pendeltåg' }], InformationOwner: 'SL', Operator: 'MTR' }))).toBe('unknown');
+    expect(operatorOf(dep({ ProductInformation: [{ Description: 'Pendeltåg' }], InformationOwner: 'SL', Operator: 'MTR' }))).toBe('sl');
+    expect(operatorOf(dep({ ProductInformation: [{ Description: 'Upptåget' }], InformationOwner: 'UL', Operator: 'Transdev' }))).toBe('malartag');
   });
 });
 
 describe('joinAnnouncements', () => {
+  test('does not pair a departure with another train that shares its number', () => {
+    // 27 Nov 2026: SJ InterCity 20 Stockholm→Uppsala, and a Snälltåget night train also numbered 20
+    // whose service day started the same date and which reached Uppsala the next morning.
+    const sj = { AdvertisedTrainIdent: '20', InformationOwner: 'SJ', ScheduledDepartureDateTime: '2026-11-27T00:00:00.000+01:00' };
+    const sjDep = dep({ ...sj, AdvertisedTimeAtLocation: '2026-11-27T13:44:00.000+01:00', LocationSignature: 'Cst' });
+    const sjArr = arr({ ...sj, AdvertisedTimeAtLocation: '2026-11-27T14:23:00.000+01:00', LocationSignature: 'U', TimeAtLocation: '2026-11-27T14:25:00.000+01:00' });
+    const nightArr = arr({ ...sj, InformationOwner: 'Snälltåget', AdvertisedTimeAtLocation: '2026-11-28T08:00:00.000+01:00', LocationSignature: 'U', TimeAtLocation: '2026-11-28T08:40:00.000+01:00' });
+    const back = { from: 'Stockholm C', fromUic: '740000001', to: 'Uppsala C', toUic: '740000005' };
+    // The later arrival comes last, as Trafikverket orders by time; it used to overwrite the right one.
+    const [run] = joinAnnouncements(back, '2026-11-27', [sjDep], [sjArr, nightArr]);
+    expect(run!.delayMinutes).toBe(2);
+  });
+
   test('measures delay at arrival', () => {
     const [run] = joinAnnouncements(route, '2026-11-25', [dep({ TimeAtLocation: '2026-11-25T07:10:00.000+01:00' })], [
       arr({ TimeAtLocation: '2026-11-25T08:11:00.000+01:00' }),
@@ -131,6 +145,31 @@ describe('TrafikverketAdapter', () => {
     const runs = await new TrafikverketAdapter('KEY', fakeFetch).fetchDepartures({ ...route, toUic: '740000002' }, '2026-11-25');
     expect(runs).toEqual([]);
     expect(called).toBe(false);
+  });
+
+  test('keeps SL pendeltåg between Uppsala and Arlanda, but not where SL fares apply', async () => {
+    const pendeltag = { ProductInformation: [{ Description: 'Pendeltåg' }], InformationOwner: 'SL', Operator: 'MTR', AdvertisedTrainIdent: '2117' };
+    const respond = (to: string) =>
+      (async () =>
+        new Response(
+          JSON.stringify({
+            RESPONSE: {
+              RESULT: [
+                { TrainAnnouncement: [dep(), dep(pendeltag)] },
+                { TrainAnnouncement: [arr({ LocationSignature: to }), arr({ ...pendeltag, LocationSignature: to })] },
+              ],
+            },
+          }),
+          { status: 200 },
+        )) as unknown as typeof fetch;
+
+    const toArlanda = { ...route, to: 'Arlanda C', toUic: '740000556' };
+    const ulRuns = await new TrafikverketAdapter('KEY', respond('Arnc')).fetchDepartures(toArlanda, '2026-11-25');
+    expect(ulRuns.map((r) => `${r.trainId}:${r.operator}`)).toEqual(['10912:malartag', '2117:sl']);
+
+    const toFlemingsberg = { ...route, to: 'Flemingsberg', toUic: '740000031' };
+    const slRuns = await new TrafikverketAdapter('KEY', respond('Flb')).fetchDepartures(toFlemingsberg, '2026-11-25');
+    expect(slRuns.map((r) => r.trainId)).toEqual(['10912']);
   });
 
   test('returns nothing on an API error', async () => {

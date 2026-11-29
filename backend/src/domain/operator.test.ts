@@ -10,7 +10,12 @@ describe('normalizeOperator', () => {
     ['Mälartåg', 'malartag'],
     ['MALARTAG', 'malartag'],
     ['Mälardalstrafik', 'malartag'],
-    ['SL', 'unknown'],
+    ['Upptåget', 'malartag'],
+    ['SL', 'sl'],
+    ['SL Pendeltåg', 'sl'],
+    ['Pendeltåg', 'sl'],
+    ['SLL', 'unknown'],
+    ['MTR', 'unknown'],
     ['', 'unknown'],
     [undefined, 'unknown'],
   ] as const)('%p → %p', (raw, expected) => {
@@ -21,6 +26,10 @@ describe('normalizeOperator', () => {
 describe('claimProviderFor', () => {
   test('sends Mälartåg trains to Mälardalstrafik', () => {
     expect(claimProviderFor('malartag')).toBe('malardalstrafik');
+  });
+
+  test('sends SL pendeltåg (only tracked in UL\'s fare area) to UL', () => {
+    expect(claimProviderFor('sl')).toBe('ul');
   });
 
   test('sends SJ and unknown trains to SJ', () => {

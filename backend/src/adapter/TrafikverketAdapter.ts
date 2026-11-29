@@ -1,6 +1,6 @@
 import type { TrainDataPort, TrainDeparture, StationPair } from '../ports/TrainDataPort.ts';
 import { normalizeOperator, type Operator } from '../domain/operator.ts';
-import { malartagStationByUic } from '../data/malartag-stations.ts';
+import { malartagStationByUic, isUlAreaPendeltagStation } from '../data/malartag-stations.ts';
 
 const API_URL = 'https://api.trafikinfo.trafikverket.se/v2/data.json';
 const SCHEMA_VERSION = '1.9';
@@ -114,13 +114,20 @@ export function joinAnnouncements(
   departures: TrainAnnouncement[],
   arrivals: TrainAnnouncement[],
 ): TrainDeparture[] {
-  const arrivalsByRun = new Map(arrivals.map((a) => [runKey(a), a]));
+  // Train numbers are not unique per day: on 27 Nov 2026 SJ InterCity 20 and a Snälltåget night
+  // train numbered 20 both reached Uppsala. Keep every candidate arrival, and pick the first one
+  // after the departure, run by the same information owner.
+  const arrivalsByRun = new Map<string, TrainAnnouncement[]>();
+  for (const a of arrivals) arrivalsByRun.set(runKey(a), [...(arrivalsByRun.get(runKey(a)) ?? []), a]);
   const result: TrainDeparture[] = [];
 
   for (const dep of departures) {
     if (dep.AdvertisedTimeAtLocation.slice(0, 10) !== date) continue;
-    const arr = arrivalsByRun.get(runKey(dep));
-    if (!arr || arr.AdvertisedTimeAtLocation <= dep.AdvertisedTimeAtLocation) continue;
+    const arr = (arrivalsByRun.get(runKey(dep)) ?? [])
+      .filter((a) => new Date(a.AdvertisedTimeAtLocation) > new Date(dep.AdvertisedTimeAtLocation))
+      .filter((a) => !a.InformationOwner || !dep.InformationOwner || a.InformationOwner === dep.InformationOwner)
+      .sort((a, b) => new Date(a.AdvertisedTimeAtLocation).getTime() - new Date(b.AdvertisedTimeAtLocation).getTime())[0];
+    if (!arr) continue;
 
     const arrivalActual = arr.TimeAtLocation ?? arr.EstimatedTimeAtLocation;
     const delayMinutes = arrivalActual ? Math.max(0, minutesBetween(arr.AdvertisedTimeAtLocation, arrivalActual)) : 0;
@@ -156,7 +163,8 @@ export function joinAnnouncements(
 /**
  * Reads train runs from Trafikverket's open API (TrainAnnouncement), which covers every
  * operator. Station pairs outside the Mälartåg network are skipped, because we only know
- * Trafikverket's station signatures for that network.
+ * Trafikverket's station signatures for that network. That network includes UL's train
+ * lines around Uppsala, and SL pendeltåg runs between Uppsala and Arlanda are kept too.
  */
 export class TrafikverketAdapter implements TrainDataPort {
   constructor(
@@ -188,7 +196,11 @@ export class TrafikverketAdapter implements TrainDataPort {
       return [];
     }
 
-    const runs = joinAnnouncements(route, date, depResult?.TrainAnnouncement ?? [], arrResult?.TrainAnnouncement ?? []);
+    const ulArea = isUlAreaPendeltagStation(from.signature) && isUlAreaPendeltagStation(to.signature);
+    const runs = joinAnnouncements(route, date, depResult?.TrainAnnouncement ?? [], arrResult?.TrainAnnouncement ?? []).filter(
+      // SL pendeltåg only counts where UL's fares apply; elsewhere neither Movingo nor UL tickets are valid on it.
+      (run) => run.operator !== 'sl' || ulArea,
+    );
     console.log(`[TrafikverketAdapter] Got ${runs.length} runs for ${route.from} -> ${route.to}`);
     return runs;
   }

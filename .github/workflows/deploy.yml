@@ -63,14 +63,9 @@ jobs:
           role-to-assume: ${{ env.AWS_ROLE }}
           aws-region: eu-north-1
 
+      # The Trafikverket API key lives in SSM Parameter Store (/tagstrul/trafikverket-api-key),
+      # not in GitHub. The Lambdas read it at startup.
       - name: Deploy Stack
         if: github.event_name == 'push'
         working-directory: backend
-        env:
-          TRAFIKVERKET_API_KEY: ${{ secrets.TRAFIKVERKET_API_KEY }}
-        run: |
-          if [[ -n "$TRAFIKVERKET_API_KEY" ]]; then
-            sam deploy --no-confirm-changeset --no-fail-on-empty-changeset --parameter-overrides "TrafikverketApiKey=${TRAFIKVERKET_API_KEY}"
-          else
-            sam deploy --no-confirm-changeset --no-fail-on-empty-changeset
-          fi
+        run: sam deploy --no-confirm-changeset --no-fail-on-empty-changeset

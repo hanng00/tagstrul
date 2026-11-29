@@ -147,3 +147,13 @@ export function createNetworkError(): SJApiError {
     isRetryable: true,
   });
 }
+
+/** The provider takes no claims through us, so the user files this one by hand. */
+export class ManualClaimRequiredError extends Error {
+  readonly code = 'MANUAL_CLAIM_REQUIRED';
+
+  constructor(message: string) {
+    super(message);
+    this.name = 'ManualClaimRequiredError';
+  }
+}

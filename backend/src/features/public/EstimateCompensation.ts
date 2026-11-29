@@ -33,7 +33,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     if (!fromStation) return badRequest(`Unknown station: ${body.data.fromStation}`);
     if (!toStation) return badRequest(`Unknown station: ${body.data.toStation}`);
 
-    const adapter = createTrainDataAdapter();
+    const adapter = await createTrainDataAdapter();
     const today = new Date();
     const dates: string[] = [];
 
