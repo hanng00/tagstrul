@@ -1,6 +1,6 @@
 import type { TrainDataPort, TrainDeparture, StationPair } from '../ports/TrainDataPort.ts';
 import { normalizeOperator, type Operator } from '../domain/operator.ts';
-import { malartagStationByUic } from '../data/malartag-stations.ts';
+import { malartagStationByUic, isUlAreaPendeltagStation } from '../data/malartag-stations.ts';
 
 const API_URL = 'https://api.trafikinfo.trafikverket.se/v2/data.json';
 const SCHEMA_VERSION = '1.9';
@@ -156,7 +156,8 @@ export function joinAnnouncements(
 /**
  * Reads train runs from Trafikverket's open API (TrainAnnouncement), which covers every
  * operator. Station pairs outside the Mälartåg network are skipped, because we only know
- * Trafikverket's station signatures for that network.
+ * Trafikverket's station signatures for that network. That network includes UL's train
+ * lines around Uppsala, and SL pendeltåg runs between Uppsala and Arlanda are kept too.
  */
 export class TrafikverketAdapter implements TrainDataPort {
   constructor(
@@ -188,7 +189,11 @@ export class TrafikverketAdapter implements TrainDataPort {
       return [];
     }
 
-    const runs = joinAnnouncements(route, date, depResult?.TrainAnnouncement ?? [], arrResult?.TrainAnnouncement ?? []);
+    const ulArea = isUlAreaPendeltagStation(from.signature) && isUlAreaPendeltagStation(to.signature);
+    const runs = joinAnnouncements(route, date, depResult?.TrainAnnouncement ?? [], arrResult?.TrainAnnouncement ?? []).filter(
+      // SL pendeltåg only counts where UL's fares apply; elsewhere neither Movingo nor UL tickets are valid on it.
+      (run) => run.operator !== 'sl' || ulArea,
+    );
     console.log(`[TrafikverketAdapter] Got ${runs.length} runs for ${route.from} -> ${route.to}`);
     return runs;
   }

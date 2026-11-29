@@ -13,7 +13,7 @@ import {
 } from '../../ingestion-repository.ts';
 
 export const handler = async (_event: ScheduledEvent): Promise<void> => {
-  const adapter = createTrainDataAdapter();
+  const adapter = await createTrainDataAdapter();
   const today = new Date().toISOString().slice(0, 10);
 
   console.log(`[PollTrainData] Starting poll for ${today}`);

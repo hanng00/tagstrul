@@ -46,7 +46,8 @@ describe('operatorOf', () => {
   test('falls back to the information owner, then the operator', () => {
     expect(operatorOf(dep({ ProductInformation: [], InformationOwner: 'SJ' }))).toBe('sj');
     expect(operatorOf(dep({ ProductInformation: undefined, InformationOwner: undefined, Operator: 'SJ' }))).toBe('sj');
-    expect(operatorOf(dep({ ProductInformation: [{ Description: 'Pendeltåg' }], InformationOwner: 'SL', Operator: 'MTR' }))).toBe('unknown');
+    expect(operatorOf(dep({ ProductInformation: [{ Description: 'Pendeltåg' }], InformationOwner: 'SL', Operator: 'MTR' }))).toBe('sl');
+    expect(operatorOf(dep({ ProductInformation: [{ Description: 'Upptåget' }], InformationOwner: 'UL', Operator: 'Transdev' }))).toBe('malartag');
   });
 });
 
@@ -131,6 +132,31 @@ describe('TrafikverketAdapter', () => {
     const runs = await new TrafikverketAdapter('KEY', fakeFetch).fetchDepartures({ ...route, toUic: '740000002' }, '2026-11-25');
     expect(runs).toEqual([]);
     expect(called).toBe(false);
+  });
+
+  test('keeps SL pendeltåg between Uppsala and Arlanda, but not where SL fares apply', async () => {
+    const pendeltag = { ProductInformation: [{ Description: 'Pendeltåg' }], InformationOwner: 'SL', Operator: 'MTR', AdvertisedTrainIdent: '2117' };
+    const respond = (to: string) =>
+      (async () =>
+        new Response(
+          JSON.stringify({
+            RESPONSE: {
+              RESULT: [
+                { TrainAnnouncement: [dep(), dep(pendeltag)] },
+                { TrainAnnouncement: [arr({ LocationSignature: to }), arr({ ...pendeltag, LocationSignature: to })] },
+              ],
+            },
+          }),
+          { status: 200 },
+        )) as unknown as typeof fetch;
+
+    const toArlanda = { ...route, to: 'Arlanda C', toUic: '740000556' };
+    const ulRuns = await new TrafikverketAdapter('KEY', respond('Arnc')).fetchDepartures(toArlanda, '2026-11-25');
+    expect(ulRuns.map((r) => `${r.trainId}:${r.operator}`)).toEqual(['10912:malartag', '2117:sl']);
+
+    const toFlemingsberg = { ...route, to: 'Flemingsberg', toUic: '740000031' };
+    const slRuns = await new TrafikverketAdapter('KEY', respond('Flb')).fetchDepartures(toFlemingsberg, '2026-11-25');
+    expect(slRuns.map((r) => r.trainId)).toEqual(['10912']);
   });
 
   test('returns nothing on an API error', async () => {

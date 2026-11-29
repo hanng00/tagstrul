@@ -1,6 +1,6 @@
 /** Who handles a claim for a delayed train. Mirrors backend/src/domain/claims.ts. */
 export interface ClaimProvider {
-  id: "sj" | "malardalstrafik"
+  id: "sj" | "malardalstrafik" | "ul"
   name: string
   /** Possessive form, e.g. "SJ:s" */
   possessive: string
@@ -27,7 +27,22 @@ const MALARDALSTRAFIK: ClaimProvider = {
   manualClaimLabel: "Mälardalstrafiks ansökan",
 }
 
-/** Mälartåg trains are claimed with Mälardalstrafik, everything else with SJ. */
+/** UL takes claims for SL pendeltåg between Uppsala and Arlanda, where UL's fares apply. */
+const UL: ClaimProvider = {
+  id: "ul",
+  name: "UL",
+  possessive: "UL:s",
+  termsUrl: "https://www.ul.se/kundservice/forseningsersattning/",
+  manualClaimUrl: "https://www.ul.se/kundservice/forseningsersattning/formular-forseningsersattning/",
+  manualClaimLabel: "UL:s ansökan",
+}
+
+/**
+ * Mälartåg trains (UL's Uppsala lines included) are claimed with Mälardalstrafik,
+ * SL pendeltåg between Uppsala and Arlanda with UL, and everything else with SJ.
+ */
 export function claimProviderFor(operator: string | undefined): ClaimProvider {
-  return operator === "malartag" ? MALARDALSTRAFIK : SJ
+  if (operator === "malartag") return MALARDALSTRAFIK
+  if (operator === "sl") return UL
+  return SJ
 }
