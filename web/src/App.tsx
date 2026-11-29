@@ -57,6 +57,9 @@ const ThankYouPage = lazy(() =>
 const AdminPage = lazy(() =>
   import("@/pages/AdminPage").then((m) => ({ default: m.AdminPage }))
 )
+const AdminDataPage = lazy(() =>
+  import("@/pages/AdminDataPage").then((m) => ({ default: m.AdminDataPage }))
+)
 
 function PageLoader() {
   return (
@@ -102,6 +105,7 @@ export function App() {
             <Route path="/storybook/frame/:screen/:delayId?" element={<StoryFramePage />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/admin" element={<AdminPage />} />
+              <Route path="/admin/data" element={<AdminDataPage />} />
               <Route element={<OnboardingGuard />}>
                 <Route path="/onboarding" element={<OnboardingPage />} />
                 <Route path="/app" element={<AppLayout />}>
