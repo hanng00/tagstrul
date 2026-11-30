@@ -3,6 +3,7 @@ import { Check, Minus, X } from "lucide-react"
 import type { Trip, TripRule } from "@/types"
 import { cn } from "@/lib/utils"
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer"
+import { usePickTrip } from "@/lib/queries/use-trips"
 import { dayHeading } from "./trip-format"
 
 /**
@@ -98,6 +99,8 @@ export function TripDetails({ trip }: { trip: Trip }) {
         </p>
       )}
 
+      <PickButton trip={trip} />
+
       <details className="mt-4 text-[15px]">
         <summary className="cursor-pointer py-2 font-semibold text-primary">Så bedömer vi ett tåg</summary>
         <RulesExplainer />
@@ -106,17 +109,43 @@ export function TripDetails({ trip }: { trip: Trip }) {
   )
 }
 
+/** "Jag åkte med detta" on another train, and its undo on a picked one. */
+function PickButton({ trip }: { trip: Trip }) {
+  const pick = usePickTrip()
+  if (trip.claimed || (trip.mine && !trip.picked)) return null
+  const undo = Boolean(trip.picked)
+  return (
+    <div className="mt-3">
+      <button
+        type="button"
+        disabled={pick.isPending}
+        onClick={() => pick.mutate({ trip, undo })}
+        className={cn(
+          "flex h-12 w-full items-center justify-center rounded-2xl text-[15px] font-semibold disabled:opacity-60",
+          undo ? "text-muted-foreground" : "border border-border bg-background text-primary"
+        )}
+      >
+        {pick.isPending ? "Sparar…" : undo ? "Jag åkte inte med detta" : "Jag åkte med detta"}
+      </button>
+      {pick.isError && <p className="mt-1 text-center text-[13px] text-destructive">Det gick inte att spara. Försök igen.</p>}
+    </div>
+  )
+}
+
 function Verdict({ trip }: { trip: Trip }) {
   const delay = trip.delayMinutes ?? 0
+  const blocker = trip.rules.find((r) => r.passed === false && r.id !== "watched")
   const v =
-    trip.verdict === "paid"
+    trip.verdict === "unpaid"
+      ? { tone: "bg-destructive/10", head: "text-destructive", title: "Sent, men ingen ersättning", body: blocker ? `${blocker.label}${blocker.detail ? `. ${blocker.detail}` : ""}.` : "En regel stoppar ersättningen." }
+      : trip.verdict === "paid"
       ? { tone: "bg-destructive/10", head: "text-destructive", title: `Ersättningsbar · ${trip.compensation?.amount} kr`, body: trip.cancelled ? "Tåget ställdes in" : `${delay} min sent vid ankomst` }
       : trip.verdict === "near"
         ? { tone: "bg-amber-100 dark:bg-amber-950", head: "text-amber-800 dark:text-amber-300", title: `Ingen ersättning · ${20 - delay} min under gränsen`, body: `${delay} min sent. Gränsen är 20 min vid ankomst.` }
         : trip.verdict === "pending"
           ? { tone: "bg-muted", head: "text-foreground", title: "Inte framme än", body: `Prognos ${trip.arrivalActual ?? "saknas"}. Vi bedömer tåget när det har kommit fram.` }
           : trip.verdict === "other"
-            ? { tone: "bg-muted", head: "text-foreground", title: "Inte din avgång", body: "Vi räknar tåget som går närmast den tid du bevakar. Åkte du med det här? Säg till." }
+            ? { tone: "bg-muted", head: "text-foreground", title: "Inte din avgång", body: "Vi räknar tåget som går närmast den tid du bevakar. Åkte du med det här i stället? Tryck på knappen nedan." }
             : { tone: "bg-muted", head: "text-foreground", title: "I tid", body: delay > 0 ? `${delay} min sent vid ankomst` : "Kom fram enligt tidtabellen" }
   return (
     <div className={cn("mt-4 rounded-xl px-4 py-3", v.tone)}>
@@ -148,7 +177,7 @@ function RuleRow({ rule }: { rule: TripRule }) {
 }
 
 const RULES = [
-  ["Är det ditt tåg?", "Tåget som går närmast den tid du bevakar, åt båda hållen."],
+  ["Är det ditt tåg?", "Tåget som går närmast den tid du bevakar, inom en timme. Åkte du med ett annat säger du det, så räknar vi det i stället."],
   ["Hur sent kom det fram?", "Vi jämför planerad och faktisk ankomst enligt Trafikverket. 20 minuter eller mer ger ersättning."],
   ["Gäller ditt kort på tåget?", "Movingo gäller bara på vissa bolags tåg. Vi kollar vem som körde det."],
   ["Var det akut?", "Ändringar aviserade mer än 72 timmar innan räknas som ny tidtabell."],

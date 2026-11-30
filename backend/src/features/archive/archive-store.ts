@@ -22,6 +22,9 @@ export const keys = {
   changesPrefix: (date: string) => `changes/date=${date}/`,
   day: (date: string) => `days/date=${date}/announcements.jsonl.gz`,
   manifest: (date: string) => `days/date=${date}/manifest.json`,
+  /** The same day split by station, so one commute reads two small files instead of the whole day. */
+  station: (date: string, signature: string) =>
+    `days/date=${date}/stations/${encodeURIComponent(signature)}.jsonl.gz`,
   changesState: 'state/changes.json',
   stations: 'ref/stations.json',
 };

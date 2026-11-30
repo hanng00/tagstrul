@@ -42,6 +42,19 @@ export const api = {
     return request<TripLog>(`/routes/${encodeURIComponent(routeId)}/trips`)
   },
 
+  /** "Jag åkte med detta": makes the train the user's own for that day and direction. */
+  async pickTrip(routeId: string, tripId: string): Promise<TripLog> {
+    return request<TripLog>(`/routes/${encodeURIComponent(routeId)}/trips/${encodeURIComponent(tripId)}/pick`, {
+      method: "POST",
+    })
+  },
+
+  async unpickTrip(routeId: string, tripId: string): Promise<TripLog> {
+    return request<TripLog>(`/routes/${encodeURIComponent(routeId)}/trips/${encodeURIComponent(tripId)}/pick`, {
+      method: "DELETE",
+    })
+  },
+
   async getRoutes(): Promise<Route[]> {
     return request<Route[]>("/routes")
   },

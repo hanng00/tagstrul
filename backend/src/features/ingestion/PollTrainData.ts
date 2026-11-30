@@ -40,7 +40,7 @@ export const handler = async (_event: ScheduledEvent): Promise<void> => {
 
   if (delays.length === 0) return;
 
-  const matches = matchDelaysToUsers(delays, userRoutes, activeCards);
+  const matches = matchDelaysToUsers(delays, userRoutes, activeCards, allDepartures);
   const claimableCount = matches.filter((m) => m.claimable).length;
   console.log(`[PollTrainData] Matched ${matches.length} to users (${claimableCount} claimable)`);
 

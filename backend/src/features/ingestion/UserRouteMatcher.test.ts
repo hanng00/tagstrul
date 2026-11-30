@@ -213,3 +213,23 @@ describe('UserRouteMatcher', () => {
     });
   });
 });
+
+describe('UserRouteMatcher with every departure of the poll', () => {
+  const dep = (trainId: string, scheduledDeparture: string, delayMinutes: number) =>
+    ({ ...makeDelay({ trainId, scheduledDeparture, delayMinutes }), source: 'trafikverket' }) as any;
+
+  it('counts only the train closest to the watched time', () => {
+    const departures = [dep('A', '07:44', 0), dep('B', '07:51', 30)];
+    const delays = [makeDelay({ trainId: 'B', scheduledDeparture: '07:51' })];
+    const routes = [makeRoute({ departureTime: '07:40' })];
+    expect(matchDelaysToUsers(delays, routes, new Map(), departures)).toHaveLength(0);
+    expect(matchDelaysToUsers(delays, routes, new Map())).toHaveLength(1);
+  });
+
+  it('matches the closest train when it is the late one', () => {
+    const departures = [dep('A', '07:44', 30), dep('B', '07:51', 0)];
+    const delays = [makeDelay({ trainId: 'A', scheduledDeparture: '07:44' })];
+    const matches = matchDelaysToUsers(delays, [makeRoute({ departureTime: '07:40' })], new Map(), departures);
+    expect(matches.map((m) => m.delay.trainId)).toEqual(['A']);
+  });
+});

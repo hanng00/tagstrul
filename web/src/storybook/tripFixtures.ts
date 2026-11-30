@@ -134,8 +134,10 @@ function percentFor(delay: number | null, cancelled: boolean) {
 /** Claims we pretend the user already sent, and trips waiting in their inbox. */
 const CLAIMED = new Set(["-4-back-850"])
 const IN_INBOX = new Set(["-4-out-817"])
+/** Days where the user said "Jag åkte med detta" on another train than the closest. */
+const PICKED: Record<string, string> = { "-2-out": "261" }
 
-function toTrip(row: Row, mine: boolean): Trip {
+function toTrip(row: Row, mine: boolean, picked = false): Trip {
   const [daysAgo, direction, train, product, dp, da, ap, aa, observed, cancelled, delay, reason] = row
   const date = isoDay(daysAgo)
   const final = observed || cancelled
@@ -145,8 +147,10 @@ function toTrip(row: Row, mine: boolean): Trip {
   const key = `${daysAgo}-${direction}-${train}`
 
   const rules: TripRule[] = [
-    mine
-      ? { id: "watched", passed: true, label: "Din avgång", detail: `Du bevakar ${watched}` }
+    picked
+      ? { id: "watched", passed: true, label: "Du åkte med detta", detail: "Du valde tåget själv" }
+      : mine
+      ? { id: "watched", passed: true, label: "Din avgång", detail: `Närmast ${watched}, som du bevakar` }
       : { id: "watched", passed: false, label: "Inte din avgång", detail: `Du bevakar ${watched}` },
     {
       id: "late",
@@ -193,6 +197,7 @@ function toTrip(row: Row, mine: boolean): Trip {
     final,
     reason: reason ?? undefined,
     mine,
+    ...(picked ? { picked } : {}),
     verdict,
     rules,
     compensation:
@@ -223,6 +228,8 @@ function buildTrips(): Trip[] {
     if (!prev || Math.abs(minutes(row[4]) - target) < Math.abs(minutes(prev[4]) - target)) closest.set(k, row)
   }
   return rows.map((row) => {
+    const pick = PICKED[`${row[0]}-${row[1]}`]
+    if (pick) return toTrip(row, row[2] === pick, row[2] === pick)
     const own = closest.get(`${row[0]}-${row[1]}`)
     return toTrip(row, own === row && Math.abs(minutes(row[4]) - minutes(WATCHED[row[1]])) <= 60)
   })

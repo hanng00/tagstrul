@@ -106,6 +106,8 @@ export function getMovingoIdError(id: string): string | null {
 export type TripVerdict =
   /** 20+ min late at arrival, or cancelled, on the user's own departure. */
   | "paid"
+  /** The user's own train, 20+ min late or cancelled, but a rule stops the money (no card, wrong operator, deadline passed). */
+  | "unpaid"
   /** 15–19 min late: close to the limit, no money. */
   | "near"
   | "onTime"
@@ -157,8 +159,10 @@ export interface Trip {
   final: boolean
   /** Trafikverket's reason, e.g. "Signalfel". */
   reason?: string
-  /** True for the user's own departure (closest to the time they watch). */
+  /** True for the user's own departure: the one closest to the time they watch, or the one they picked. */
   mine: boolean
+  /** True when the user said they rode this train ("Jag åkte med detta"). */
+  picked?: boolean
   verdict: TripVerdict
   rules: TripRule[]
   compensation?: TripCompensation

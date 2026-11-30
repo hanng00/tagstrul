@@ -16,11 +16,12 @@ export function signed(minutes: number) {
 /** The short chip at the end of a row: what happened, and the money when there is some. */
 export function tripChip(trip: Trip): { text: string; tone: "red" | "amber" | "grey" | "muted" } {
   const money = trip.compensation ? ` · ${trip.compensation.amount} kr` : ""
-  if (trip.cancelled) return { text: `Inställt${money}`, tone: trip.mine ? "red" : "grey" }
+  if (trip.cancelled) return { text: trip.verdict === "unpaid" ? "Inställt · ingen ers." : `Inställt${money}`, tone: trip.mine ? "red" : "grey" }
   if (trip.delayMinutes === null) return { text: trip.final ? "?" : "ej framme", tone: "muted" }
   const d = signed(trip.delayMinutes)
   if (trip.verdict === "pending") return { text: `${d} prognos`, tone: "muted" }
   if (trip.verdict === "paid") return { text: `${d}${money}`, tone: "red" }
+  if (trip.verdict === "unpaid") return { text: `${d} · ingen ers.`, tone: "red" }
   if (trip.verdict === "near") return { text: `${d} · nära`, tone: "amber" }
   if (trip.verdict === "other" && trip.delayMinutes >= 20) return { text: d, tone: "red" }
   if (trip.verdict === "other" && trip.delayMinutes >= 15) return { text: d, tone: "amber" }

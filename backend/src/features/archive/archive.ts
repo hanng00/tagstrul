@@ -149,6 +149,7 @@ export async function settleDay(
   }
 
   const bytes = await store.putJsonl(keys.day(date), announcements);
+  await writeStationSplit(date, announcements, store);
   const manifest: DayManifest = {
     date,
     announcements: announcements.length,
@@ -160,6 +161,21 @@ export async function settleDay(
   };
   await store.putJson(keys.manifest(date), manifest);
   return { status: 'settled', manifest };
+}
+
+/** Writes one file per station for a settled day. Runs a few uploads at a time. */
+export async function writeStationSplit(date: string, announcements: RawAnnouncement[], store: ArchiveWriter) {
+  const byStation = new Map<string, RawAnnouncement[]>();
+  for (const a of announcements) {
+    const list = byStation.get(a.LocationSignature);
+    if (list) list.push(a);
+    else byStation.set(a.LocationSignature, [a]);
+  }
+  const entries = [...byStation];
+  for (let i = 0; i < entries.length; i += 25) {
+    await Promise.all(entries.slice(i, i + 25).map(([sig, items]) => store.putJsonl(keys.station(date, sig), items)));
+  }
+  return byStation.size;
 }
 
 /** Refreshes Trafikverket's station list, used to turn signatures like "Cst" into names. */

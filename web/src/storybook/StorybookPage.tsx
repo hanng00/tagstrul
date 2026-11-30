@@ -18,6 +18,7 @@ const screens = [
   { title: "En resa: ersättningsbar", src: "trips/-4-out-817?scenario=inbox" },
   { title: "En resa: annan avgång", src: "trips/-3-out-10961?scenario=inbox" },
   { title: "En resa: inte framme än", src: "trips/-1-back-850?scenario=inbox" },
+  { title: "En resa: du åkte med detta", src: "trips/-2-out-261?scenario=inbox" },
   { title: "Profil", src: "profile?scenario=inbox" },
 ]
 
