@@ -32,13 +32,17 @@ Globals:
         VAPID_PRIVATE_KEY: "zg1-43GFet3GXQSJbhC40IFDogt7i4Nxk_MV9THMV1M"
 
 Resources:
-  PollTrainData:
+  # Fills inboxes from the trip engine (Trafikverket live + the archive).
+  SyncInbox:
     Type: AWS::Serverless::Function
     Properties:
-      Handler: src/features/ingestion/PollTrainData.handler
+      Handler: src/features/inbox/SyncInbox.handler
+      MemorySize: 1024
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref TableName
+        - S3ReadPolicy:
+            BucketName: !Ref ArchiveBucketName
         - Statement:
             - Sid: ReadTrafikverketApiKey
               Effect: Allow
@@ -55,20 +59,23 @@ Resources:
         Schedule:
           Type: ScheduleV2
           Properties:
-            ScheduleExpression: rate(1 hour)
+            ScheduleExpression: rate(15 minutes)
             State: ENABLED
     Metadata:
       BuildMethod: esbuild
       BuildProperties:
         Sourcemap: true
 
-  PollUserRoutes:
+  SyncNewRoutes:
     Type: AWS::Serverless::Function
     Properties:
-      Handler: src/features/ingestion/PollUserRoutes.handler
+      Handler: src/features/inbox/SyncNewRoutes.handler
+      MemorySize: 1024
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref TableName
+        - S3ReadPolicy:
+            BucketName: !Ref ArchiveBucketName
         - Statement:
             - Sid: ReadTrafikverketApiKey
               Effect: Allow

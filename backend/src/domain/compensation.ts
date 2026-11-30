@@ -21,7 +21,7 @@ const TRAVEL_DAYS: Record<MovingoCardType, { pre: number; post: number }> = {
 
 const DIVISOR_CUTOFF = '2025-01-08';
 
-function getTravelDays(cardType: MovingoCardType, purchaseDate: string): number {
+export function getTravelDays(cardType: MovingoCardType, purchaseDate: string): number {
   const entry = TRAVEL_DAYS[cardType];
   return purchaseDate >= DIVISOR_CUTOFF ? entry.post : entry.pre;
 }

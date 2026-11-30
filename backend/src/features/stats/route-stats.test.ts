@@ -1,0 +1,55 @@
+import { describe, expect, test } from 'bun:test';
+import { buildRouteStats, MIN_RUNS } from './route-stats.ts';
+import { buildTripLog, type TripDay } from '../trips/trip-log.ts';
+import type { TrainRun } from '../archive/runs.ts';
+import type { MovingoCard, Route } from '../../types.ts';
+
+const route: Route = { routeId: 'r1', fromStation: 'Uppsala C', fromStationUic: 'U', toStation: 'Stockholm C', toStationUic: 'S', departureTime: '07:40' };
+const card: MovingoCard = { cardId: 'c', movingoId: 'm', cardType: 'movingo-30', price: 2700, purchaseDate: '2026-10-01', expiryDate: '2026-12-31' };
+
+function run(date: string, dep: string, delay: number | null, cancelled = false): TrainRun {
+  return {
+    train: dep.replace(':', ''),
+    owner: 'Mälartåg',
+    product: 'Mälartåg',
+    departurePlanned: `${date}T${dep}:00.000+01:00`,
+    arrivalPlanned: `${date}T${dep}:00.000+01:00`,
+    delayMinutes: cancelled ? null : delay,
+    cancelled,
+    final: delay !== null || cancelled,
+    deviations: [],
+  };
+}
+
+const days: TripDay[] = [
+  { date: '2026-10-31', out: [run('2026-10-31', '07:40', 2)], back: [], fetchedAt: '' },
+  { date: '2026-11-02', out: [run('2026-11-02', '07:40', 45), run('2026-11-02', '08:10', 0)], back: [run('2026-11-02', '17:37', 0, true)], fetchedAt: '' },
+  { date: '2026-11-03', out: [run('2026-11-03', '07:40', 21), run('2026-11-03', '08:10', null)], back: [run('2026-11-03', '17:37', 8)], fetchedAt: '' },
+];
+
+describe('buildRouteStats', () => {
+  const log = buildTripLog({ route, days, cards: [card], delays: [], picks: new Map(), now: new Date('2026-11-04T12:00:00Z') });
+  const stats = buildRouteStats(days, log);
+
+  test('counts final trains in bands, newest month first', () => {
+    expect(stats.total).toMatchObject({ runs: 6, onTime: 2, minor: 1, late: 2, cancelled: 1 });
+    expect(stats.months.map((m) => m.month)).toEqual(['2026-11', '2026-10']);
+    expect(stats.months[0]!.out).toMatchObject({ runs: 3, late: 2, medianLateMinutes: 33 });
+    expect(stats).toMatchObject({ since: '2026-10-31', until: '2026-11-03', days: 3, enoughData: 6 >= MIN_RUNS });
+  });
+
+  test('late share by departure hour', () => {
+    expect(stats.byHour.out).toEqual([
+      { hour: 7, runs: 3, paying: 2 },
+      { hour: 8, runs: 1, paying: 0 },
+    ]);
+    expect(stats.byHour.back).toEqual([{ hour: 17, runs: 2, paying: 1 }]);
+  });
+
+  test('your own departures, with what they paid', () => {
+    // 2700 / 30 = 90 kr a trip: 45 min pays 75 % (68 kr), 21 min pays 50 % (45 kr).
+    expect(stats.watched).toEqual([
+      { direction: 'out', time: '07:40', runs: 3, paying: 2, medianLateMinutes: 33, earned: 113 },
+    ]);
+  });
+});

@@ -17,6 +17,8 @@ Parameters:
     Type: String
   SettleFunctionArn:
     Type: String
+  TrafikverketApiKeyParameter:
+    Type: String
 
 Globals:
   Function:
@@ -430,6 +432,26 @@ Resources:
     Properties:
       Handler: src/features/public/EstimateCompensation.handler
       Timeout: 60
+      MemorySize: 1024
+      Environment:
+        Variables:
+          ARCHIVE_BUCKET: !Ref ArchiveBucketName
+          TRAFIKVERKET_API_KEY_PARAMETER: !Ref TrafikverketApiKeyParameter
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref ArchiveBucketName
+        - Statement:
+            - Sid: ReadTrafikverketApiKey
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${TrafikverketApiKeyParameter}
+            - Sid: DecryptWithDefaultSsmKey
+              Effect: Allow
+              Action: kms:Decrypt
+              Resource: !Sub arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
       Events:
         Api:
           Type: Api
@@ -612,6 +634,132 @@ Resources:
             RestApiId: !Ref Api
             Path: /admin/archive/runs
             Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Sourcemap: true
+
+  # --- Trips ---
+
+  GetTrips:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/features/trips/GetTrips.handler
+      Timeout: 30
+      MemorySize: 1024
+      Environment:
+        Variables:
+          ARCHIVE_BUCKET: !Ref ArchiveBucketName
+          TRAFIKVERKET_API_KEY_PARAMETER: !Ref TrafikverketApiKeyParameter
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TableName
+        - S3ReadPolicy:
+            BucketName: !Ref ArchiveBucketName
+        - Statement:
+            - Sid: ReadTrafikverketApiKey
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${TrafikverketApiKeyParameter}
+            - Sid: DecryptWithDefaultSsmKey
+              Effect: Allow
+              Action: kms:Decrypt
+              Resource: !Sub arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+      Events:
+        ApiGet:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Api
+            Path: /routes/{routeId}/trips
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Sourcemap: true
+
+  GetRouteStats:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/features/stats/GetRouteStats.handler
+      Timeout: 30
+      # Reads up to 60 days of archive files.
+      MemorySize: 2048
+      Environment:
+        Variables:
+          ARCHIVE_BUCKET: !Ref ArchiveBucketName
+          TRAFIKVERKET_API_KEY_PARAMETER: !Ref TrafikverketApiKeyParameter
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TableName
+        - S3ReadPolicy:
+            BucketName: !Ref ArchiveBucketName
+        - Statement:
+            - Sid: ReadTrafikverketApiKey
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${TrafikverketApiKeyParameter}
+            - Sid: DecryptWithDefaultSsmKey
+              Effect: Allow
+              Action: kms:Decrypt
+              Resource: !Sub arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+      Events:
+        ApiGet:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Api
+            Path: /routes/{routeId}/stats
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Sourcemap: true
+
+  PickTrip:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/features/trips/PickTrip.handler
+      Timeout: 30
+      MemorySize: 1024
+      Environment:
+        Variables:
+          ARCHIVE_BUCKET: !Ref ArchiveBucketName
+          TRAFIKVERKET_API_KEY_PARAMETER: !Ref TrafikverketApiKeyParameter
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TableName
+        - S3ReadPolicy:
+            BucketName: !Ref ArchiveBucketName
+        - Statement:
+            - Sid: ReadTrafikverketApiKey
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${TrafikverketApiKeyParameter}
+            - Sid: DecryptWithDefaultSsmKey
+              Effect: Allow
+              Action: kms:Decrypt
+              Resource: !Sub arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+      Events:
+        ApiPost:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Api
+            Path: /routes/{routeId}/trips/{tripId}/pick
+            Method: POST
+        ApiDelete:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Api
+            Path: /routes/{routeId}/trips/{tripId}/pick
+            Method: DELETE
     Metadata:
       BuildMethod: esbuild
       BuildProperties:
