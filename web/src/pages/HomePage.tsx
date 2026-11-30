@@ -10,6 +10,8 @@ import { TrainLoader } from "@/components/ui/train-loader"
 import { useHomeData, HomeState } from "./home/useHomeData"
 import { ClaimRow } from "./home/ClaimRow"
 import { WalletCard } from "./home/WalletCard"
+import { WeekReceipt } from "./home/WeekReceipt"
+import { useFeatureFlag } from "@/lib/feature-flags"
 import { countWord, formatDay, formatKr } from "./home/format"
 
 function todayLabel() {
@@ -27,6 +29,7 @@ function todayLabel() {
  */
 export function HomePage() {
   const navigate = useNavigate()
+  const tripLog = useFeatureFlag("trip-log")
   const {
     state,
     refreshing,
@@ -114,6 +117,11 @@ export function HomePage() {
               Tryck på en resa för att se detaljer eller dölja den.
             </p>
 
+            {tripLog && (
+              <div className="mt-6">
+                <WeekReceipt />
+              </div>
+            )}
             <div className="mt-6">{wallet}</div>
 
             <DismissedSection delays={dismissed} onRestore={() => refetchDelays()} />
@@ -149,6 +157,11 @@ export function HomePage() {
                 : "Inga sena tåg att kräva just nu. Vi bevakar dina avgångar och säger till när ett tåg blir minst 20 minuter sent."}
             </p>
           </div>
+          {tripLog && (
+            <div className="mb-4">
+              <WeekReceipt />
+            </div>
+          )}
           {wallet}
           <DismissedSection delays={dismissed} onRestore={() => refetchDelays()} />
         </div>

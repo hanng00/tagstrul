@@ -1,4 +1,4 @@
-import type { Delay, Route, Claim, Profile, MovingoCard, TripLog, RouteStats } from "@/types"
+import type { Delay, Route, Claim, Profile, MovingoCard, TripLog, RouteStats, PairStats } from "@/types"
 import { request, publicRequest } from "@/lib/api-client"
 
 export { ApiError } from "@/lib/api-client"
@@ -40,6 +40,11 @@ export const api = {
 
   async getTrips(routeId: string): Promise<TripLog> {
     return request<TripLog>(`/routes/${encodeURIComponent(routeId)}/trips`)
+  },
+
+  /** No login: shown while adding a route. */
+  async getPairStats(from: string, to: string): Promise<PairStats> {
+    return publicRequest<PairStats>(`/public/route-stats?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)
   },
 
   async getRouteStats(routeId: string): Promise<RouteStats> {

@@ -16,6 +16,7 @@ const screens = [
   { title: "Pendlingar", src: "routes?scenario=inbox" },
   { title: "Resor på en pendling", src: "trips?scenario=inbox" },
   { title: "Statistik på en pendling", src: "stats?scenario=inbox" },
+  { title: "Ny pendling: vad sträckan är värd", src: "add-route?scenario=newUser" },
   { title: "En resa: ersättningsbar", src: "trips/-4-out-817?scenario=inbox" },
   { title: "En resa: annan avgång", src: "trips/-3-out-10961?scenario=inbox" },
   { title: "En resa: inte framme än", src: "trips/-1-back-850?scenario=inbox" },

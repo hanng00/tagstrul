@@ -10,7 +10,8 @@ import { ClaimPage } from "@/pages/ClaimPage"
 import { RoutesPage } from "@/pages/RoutesPage"
 import { ProfilePage } from "@/pages/ProfilePage"
 import { CommutePage } from "@/pages/trips/TripLogPage"
-import { routeStats } from "./statsFixtures"
+import { pairStats, routeStats } from "./statsFixtures"
+import { RoutePreviewCard } from "@/components/RoutePreview"
 import { tripLog } from "./tripFixtures"
 import { profile, scenarios, type ScenarioId } from "./fixtures"
 
@@ -22,6 +23,21 @@ const screens: Record<string, { tab: string; render: (id?: string) => ReactNode 
   profile: { tab: "/app/profile", render: () => <ProfilePage /> },
   trips: { tab: "/app/routes", render: (id?: string) => <CommutePage routeId="r1" initialTripId={id} tab="trips" /> },
   stats: { tab: "/app/routes", render: () => <CommutePage routeId="r1" tab="stats" /> },
+  "add-route": {
+    tab: "/app/routes",
+    render: () => (
+      <div className="app-padding pt-8">
+        <div className="rounded-2xl bg-card p-4">
+          <h2 className="text-lg font-bold tracking-tight">Ny pendling</h2>
+          <p className="mt-3 text-xs font-medium text-muted-foreground">Från</p>
+          <p className="text-[17px]">Uppsala C</p>
+          <p className="mt-3 text-xs font-medium text-muted-foreground">Till</p>
+          <p className="mb-4 text-[17px]">Stockholm C</p>
+          <RoutePreviewCard stats={pairStats} time="07:39" />
+        </div>
+      </div>
+    ),
+  },
 }
 
 /** A query cache pre-filled with sample data, so real screens render without the API. */
