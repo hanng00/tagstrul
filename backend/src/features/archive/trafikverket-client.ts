@@ -75,6 +75,18 @@ export function windowQuery(from: string, to: string): string {
   );
 }
 
+/** Announcements at the given stations with advertised time in [from, to), local time. */
+export function stationsWindowQuery(signatures: string[], from: string, to: string): string {
+  return (
+    `<QUERY objecttype="TrainAnnouncement" schemaversion="${ANNOUNCEMENT_SCHEMA}">` +
+    '<FILTER><AND>' +
+    `<IN name="LocationSignature" value="${signatures.map(escapeXml).join(',')}" />` +
+    `<GTE name="AdvertisedTimeAtLocation" value="${escapeXml(from)}" />` +
+    `<LT name="AdvertisedTimeAtLocation" value="${escapeXml(to)}" />` +
+    '</AND></FILTER></QUERY>'
+  );
+}
+
 export function stationsQuery(): string {
   return '<QUERY objecttype="TrainStation" schemaversion="1.4" />';
 }
@@ -115,6 +127,10 @@ export class TrafikverketClient {
 
   window(from: string, to: string) {
     return this.query<RawAnnouncement>(windowQuery(from, to), 'TrainAnnouncement');
+  }
+
+  atStations(signatures: string[], from: string, to: string) {
+    return this.query<RawAnnouncement>(stationsWindowQuery(signatures, from, to), 'TrainAnnouncement');
   }
 
   stations() {

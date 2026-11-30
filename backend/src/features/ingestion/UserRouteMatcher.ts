@@ -6,6 +6,8 @@ import {
   buildDepartureDateTime,
   type MovingoCard,
 } from '../../domain/compensation.ts';
+import { closestDeparture } from '../../domain/watched.ts';
+import type { TrainDeparture } from '../../domain/train.ts';
 
 export interface UserRoute {
   userId: string;
@@ -64,10 +66,30 @@ function expandRoutesToBothDirections(routes: UserRoute[]): UserRoute[] {
   return expanded;
 }
 
+/**
+ * The train id of the user's own departure: the one closest to the watched time, among every
+ * departure we saw on that day and direction (not only the late ones).
+ */
+function ownTrainId(departures: TrainDeparture[], route: UserRoute, date: string): string | undefined {
+  const candidates = departures.filter(
+    (d) => d.date === date && d.fromStation === route.fromStation && d.toStation === route.toStation,
+  );
+  const i = closestDeparture(
+    candidates.map((d) => d.scheduledDeparture),
+    route.departureTime,
+  );
+  return i >= 0 ? candidates[i]!.trainId : undefined;
+}
+
+/**
+ * Pass every departure of the poll as `departures` so only the user's own train (the closest
+ * to the watched time) counts. Without it, any train within an hour of the watched time does.
+ */
 export function matchDelaysToUsers(
   delays: DetectedDelay[],
   userRoutes: UserRoute[],
   activeCards: Map<string, MovingoCard>,
+  departures?: TrainDeparture[],
 ): UserDelayMatch[] {
   const matches: UserDelayMatch[] = [];
   const seen = new Set<string>();
@@ -80,7 +102,11 @@ export function matchDelaysToUsers(
       const stationMatch = delay.fromStation === route.fromStation && delay.toStation === route.toStation;
       if (!stationMatch) continue;
 
-      const timeMatch = !route.departureTime || isWithinWindow(delay.scheduledDeparture, route.departureTime);
+      const timeMatch =
+        !route.departureTime ||
+        (departures
+          ? ownTrainId(departures, route, delay.date) === delay.trainId
+          : isWithinWindow(delay.scheduledDeparture, route.departureTime));
       if (!timeMatch) continue;
 
       // Deduplicate: one delay per user per train per direction per day

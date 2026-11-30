@@ -477,3 +477,44 @@ export async function deletePushSubscription(uid: string, endpoint: string): Pro
     })
   );
 }
+
+/**
+ * Trains the user said they rode ("Jag åkte med detta"), one per route, day and direction.
+ * Returns a map from `date|direction` to trip id.
+ */
+export async function getTripPicks(uid: string, routeId: string): Promise<Map<string, string>> {
+  const result = await client.send(
+    new QueryCommand({
+      TableName: TABLE,
+      KeyConditionExpression: 'PK = :pk AND begins_with(SK, :sk)',
+      ExpressionAttributeValues: { ':pk': `USER#${uid}`, ':sk': `TRIPPICK#${routeId}#` },
+    })
+  );
+  return new Map((result.Items ?? []).map((item) => [`${item.date}|${item.direction}`, item.tripId as string]));
+}
+
+export async function putTripPick(uid: string, routeId: string, date: string, direction: string, tripId: string): Promise<void> {
+  await client.send(
+    new PutCommand({
+      TableName: TABLE,
+      Item: {
+        PK: `USER#${uid}`,
+        SK: `TRIPPICK#${routeId}#${date}#${direction}`,
+        routeId,
+        date,
+        direction,
+        tripId,
+        pickedAt: new Date().toISOString(),
+      },
+    })
+  );
+}
+
+export async function deleteTripPick(uid: string, routeId: string, date: string, direction: string): Promise<void> {
+  await client.send(
+    new DeleteCommand({
+      TableName: TABLE,
+      Key: { PK: `USER#${uid}`, SK: `TRIPPICK#${routeId}#${date}#${direction}` },
+    })
+  );
+}
