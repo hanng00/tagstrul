@@ -1,6 +1,6 @@
 export { queryKeys } from "./query-keys"
 export { useDelays, useDelay } from "./use-delays"
-export { useTrips } from "./use-trips"
+export { useTrips, usePickTrip, useRouteStats } from "./use-trips"
 export { useClaims, useSubmitClaim } from "./use-claims"
 export { useRoutes, useAddRoute, useDeleteRoute } from "./use-routes"
 export { useProfile, useUpdateProfile } from "./use-profile"

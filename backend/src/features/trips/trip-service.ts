@@ -7,7 +7,7 @@ import { writeUserDelays } from '../../ingestion-repository.ts';
 import { findCardForDate } from '../../domain/movingo.ts';
 import type { Route } from '../../types.ts';
 import { delayMatchForTrip } from '../inbox/delay-from-trip.ts';
-import { buildTripLog, type Trip, type TripLog } from './trip-log.ts';
+import { buildTripLog, type Trip, type TripDay, type TripLog } from './trip-log.ts';
 import { createLoader, findStation, loadTripDays, type Station } from './trip-source.ts';
 
 /** How far back the trip log reaches. */
@@ -34,6 +34,11 @@ export async function loadRoute(uid: string, routeId: string): Promise<Route> {
 
 /** The trip log for `dates`, or for the last TRIP_LOG_DAYS days when none are given. */
 export async function loadTripLog(uid: string, route: Route, dates?: string[], now = new Date()): Promise<TripLog> {
+  return (await loadTrips(uid, route, dates, now)).log;
+}
+
+/** The days of trains behind a trip log, and the log itself. */
+export async function loadTrips(uid: string, route: Route, dates?: string[], now = new Date()): Promise<{ days: TripDay[]; log: TripLog }> {
   const { store, client, stations } = await createTripDeps();
   const from = findStation(route.fromStation, stations, route.fromStationUic);
   const to = findStation(route.toStation, stations, route.toStationUic);
@@ -47,7 +52,7 @@ export async function loadTripLog(uid: string, route: Route, dates?: string[], n
     getDelays(uid),
     getTripPicks(uid, route.routeId),
   ]);
-  return buildTripLog({ route, days, cards, delays, picks, now });
+  return { days, log: buildTripLog({ route, days, cards, delays, picks, now }) };
 }
 
 const ignoreMissing = (err: unknown) => {
