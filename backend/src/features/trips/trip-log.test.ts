@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { buildTripLog, parseTripId, pickKey, tripIdFor, type TripDay } from './trip-log.ts';
+import { buildTripLog, parseTripId, pickKey, tripIdFor, withReturnTime, type TripDay } from './trip-log.ts';
 import type { TrainRun } from '../archive/runs.ts';
 import type { Delay, MovingoCard, Route } from '../../types.ts';
 import { closestDeparture } from '../../domain/watched.ts';
@@ -87,6 +87,17 @@ describe('buildTripLog', () => {
   test('without a watched time home, no train is yours until you pick one', () => {
     const trips = log([], { back: [run('850', '17:37', 25)] }).trips;
     expect(trips[0]).toMatchObject({ direction: 'back', mine: false, verdict: 'other', fromStation: 'Stockholm C' });
+  });
+
+  test('the route home sets the watched time home', () => {
+    const home: Route = { ...route, routeId: 'r2', fromStation: 'Stockholm C', toStation: 'Uppsala C', departureTime: '17:40' };
+    const withHome = withReturnTime(route, [route, home]);
+    expect(withHome.returnTime).toBe('17:40');
+    const trips = buildTripLog({ route: withHome, days: [day([], [run('850', '17:37', 25), run('48', '17:44', 0)])], cards: [card], delays: [], picks: new Map(), now: NOW }).trips;
+    expect(trips.map((t) => [t.train, t.mine, t.verdict])).toEqual([
+      ['850', true, 'paid'],
+      ['48', false, 'other'],
+    ]);
   });
 
   test('verdicts: near, on time, pending', () => {

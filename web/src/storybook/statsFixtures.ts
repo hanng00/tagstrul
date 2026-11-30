@@ -1,4 +1,4 @@
-import type { RouteStats } from "@/types"
+import type { PairStats, RouteStats } from "@/types"
 
 /**
  * Route stats for Uppsala C – Stockholm C, computed by the backend's route-stats.ts from
@@ -272,5 +272,479 @@ export const routeStats: RouteStats = {
       "earned": 0
     }
   ],
+  "source": "trafikverket"
+}
+
+/** Pair stats for Uppsala C – Stockholm C, by the backend's buildPairStats on 27–29 Nov 2026. */
+export const pairStats: PairStats = {
+  "stations": [
+    "Uppsala C",
+    "Stockholm C"
+  ],
+  "since": "2026-11-27",
+  "until": "2026-11-29",
+  "days": 3,
+  "total": {
+    "runs": 340,
+    "onTime": 229,
+    "minor": 88,
+    "late": 16,
+    "cancelled": 7,
+    "unknown": 0,
+    "medianLateMinutes": 31
+  },
+  "enoughData": true,
+  "departures": {
+    "out": [
+      {
+        "time": "06:39",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "07:10",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "07:39",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "08:10",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "08:44",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "09:09",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "09:44",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "10:08",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "10:44",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "11:08",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "11:44",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "11:52",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "12:09",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "12:44",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "13:09",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "13:44",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "13:51",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "14:09",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "14:44",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "15:08",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "15:35",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "15:44",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "15:51",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "16:09",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "16:44",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "17:10",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "17:36",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "17:44",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "18:09",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "18:20",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "18:38",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "18:51",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "19:09",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "19:35",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "19:39",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "19:50",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "20:08",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "20:37",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "21:10",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "21:39",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "22:02",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "22:10",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "22:37",
+        "runs": 3,
+        "paying": 1
+      }
+    ],
+    "back": [
+      {
+        "time": "06:11",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "06:44",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "07:11",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "07:38",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "07:50",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "08:11",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "08:38",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "09:11",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "09:32",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "09:38",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "09:44",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "10:11",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "10:38",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "11:11",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "11:33",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "11:38",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "11:44",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "12:09",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "12:11",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "12:38",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "13:11",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "13:32",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "13:38",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "14:11",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "14:38",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "15:11",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "15:32",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "15:38",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "15:44",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "16:11",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "16:37",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "17:32",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "17:37",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "17:44",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "18:37",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "19:11",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "19:31",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "19:37",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "20:11",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "20:37",
+        "runs": 3,
+        "paying": 0
+      },
+      {
+        "time": "21:11",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "21:37",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "22:11",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "22:37",
+        "runs": 3,
+        "paying": 1
+      },
+      {
+        "time": "23:11",
+        "runs": 3,
+        "paying": 1
+      }
+    ]
+  },
+  "monthlyKr": 180,
+  "reference": {
+    "cardLabel": "Movingo 30 dagar",
+    "cardPrice": 2650,
+    "tripsPerMonth": 42
+  },
   "source": "trafikverket"
 }

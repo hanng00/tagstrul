@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useNavigate } from "react-router"
 import { ArrowRight, Bell, Sparkles, Check, CreditCard, SkipForward, User } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { RoutePreview } from "@/components/RoutePreview"
 import { StationInput } from "@/components/StationInput"
 import { useAddRoute, useUpdateProfile, useAddMovingoCard } from "@/lib/queries"
 import { MOVINGO_CARD_LABELS, type MovingoCardType, type MovingoCard, isValidMovingoId, getMovingoIdError } from "@/types"
@@ -372,6 +373,8 @@ function RouteStep({
           placeholder="Uppsala C"
           label="Till station"
         />
+
+        <RoutePreview from={from} to={to} time={time} onPickTime={onTimeChange} />
 
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-muted-foreground">

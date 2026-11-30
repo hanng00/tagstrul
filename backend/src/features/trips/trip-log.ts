@@ -95,6 +95,17 @@ const CARD_LABELS: Record<MovingoCardType, string> = {
 
 const hhmm = (iso: string | undefined) => iso?.slice(11, 16);
 
+/**
+ * Commuters add the trip home as its own route (Stockholm C → Uppsala C at 17:40). Its time
+ * is this route's watched time home, so the closest train home counts as theirs too.
+ */
+export function withReturnTime<R extends Route>(route: R, all: Route[]): R {
+  const reverse = all.find(
+    (r) => r.routeId !== route.routeId && r.fromStation === route.toStation && r.toStation === route.fromStation && r.departureTime,
+  );
+  return reverse ? { ...route, returnTime: reverse.departureTime } : route;
+}
+
 export const pickKey = (date: string, direction: Direction) => `${date}|${direction}`;
 
 export function tripIdFor(date: string, direction: Direction, run: Pick<TrainRun, 'train' | 'departurePlanned'>): string {
@@ -124,7 +135,7 @@ function operatorRule(run: TrainRun): TripRule {
 }
 
 export function buildTripLog({ route, days, cards, delays, picks, now }: TripLogInput): TripLog {
-  const watched = { out: route.departureTime, back: undefined as string | undefined };
+  const watched = { out: route.departureTime, back: route.returnTime };
   const delaysById = new Map(delays.map((d) => [d.delayId, d]));
   const today = stockholmDate(now);
   const trips: Trip[] = [];

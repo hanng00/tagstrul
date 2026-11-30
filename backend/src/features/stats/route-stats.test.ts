@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { buildRouteStats, MIN_RUNS } from './route-stats.ts';
+import { buildPairStats, buildRouteStats, MIN_RUNS } from './route-stats.ts';
 import { buildTripLog, type TripDay } from '../trips/trip-log.ts';
 import type { TrainRun } from '../archive/runs.ts';
 import type { MovingoCard, Route } from '../../types.ts';
@@ -51,5 +51,17 @@ describe('buildRouteStats', () => {
     expect(stats.watched).toEqual([
       { direction: 'out', time: '07:40', runs: 3, paying: 2, medianLateMinutes: 33, earned: 113 },
     ]);
+  });
+});
+
+describe('buildPairStats', () => {
+  test('per departure, both ways, only times seen on 3+ days', () => {
+    const d = (date: string, delay: number): TripDay => ({ date, out: [run(date, '07:40', delay), run(date, '09:10', 0)], back: [], fetchedAt: '' });
+    const pair = buildPairStats([d('2026-11-01', 45), d('2026-11-02', 2), d('2026-11-03', 21), { ...d('2026-11-04', 0), out: [run('2026-11-04', '07:40', 0)] }], ['Uppsala C', 'Stockholm C']);
+    expect(pair.departures.out).toEqual([
+      { time: '07:40', runs: 4, paying: 2 },
+      { time: '09:10', runs: 3, paying: 0 },
+    ]);
+    expect(pair).toMatchObject({ days: 4, enoughData: false, monthlyKr: null });
   });
 });

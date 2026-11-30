@@ -5,6 +5,7 @@ import { Link } from "react-router"
 import { useFeatureFlag } from "@/lib/feature-flags"
 import { Button } from "@/components/ui/button"
 import { StationInput } from "@/components/StationInput"
+import { RoutePreview } from "@/components/RoutePreview"
 import { useRoutes, useAddRoute, useDeleteRoute, useDelays } from "@/lib/queries"
 import { events } from "@/lib/posthog"
 import { TrainLoader } from "@/components/ui/train-loader"
@@ -237,6 +238,8 @@ function AddRouteForm({
           label="Till"
           disabled={isPending}
         />
+
+        <RoutePreview from={from} to={to} time={time} onPickTime={setTime} />
 
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-muted-foreground">
