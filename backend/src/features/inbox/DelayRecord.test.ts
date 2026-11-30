@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { buildDelayUpsert, becameClaimable, delayIdFor } from './DelayRecord.ts';
-import type { UserDelayMatch } from './UserRouteMatcher.ts';
+import type { UserDelayMatch } from './DelayRecord.ts';
 
 function match(overrides: Partial<UserDelayMatch> = {}, delay: Partial<UserDelayMatch['delay']> = {}): UserDelayMatch {
   return {

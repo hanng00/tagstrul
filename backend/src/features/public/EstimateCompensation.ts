@@ -1,7 +1,8 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { z } from 'zod';
-import { createTrainDataAdapter } from '../../adapter/registry.ts';
-import { detectDelays } from '../ingestion/DelayDetector.ts';
+import { addDays, stockholmDate } from '../archive/dates.ts';
+import { createLoader, findStation, loadTripDays } from '../trips/trip-source.ts';
+import { createTripDeps } from '../trips/trip-service.ts';
 import { compensationTier, isClaimable, type MovingoCard } from '../../domain/compensation.ts';
 import { success, badRequest, internalServerError } from '../../utils/response.ts';
 import { getStationByName } from '../../data/stations.ts';
@@ -33,38 +34,19 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     if (!fromStation) return badRequest(`Unknown station: ${body.data.fromStation}`);
     if (!toStation) return badRequest(`Unknown station: ${body.data.toStation}`);
 
-    const adapter = await createTrainDataAdapter();
-    const today = new Date();
-    const dates: string[] = [];
+    // Every train both ways over the last week, from Trafikverket and the train archive.
+    const { store, client, stations } = await createTripDeps();
+    const from = findStation(fromStation.name, stations, fromStation.uic);
+    const to = findStation(toStation.name, stations, toStation.uic);
+    if (!from || !to) return badRequest(`No train data for ${fromStation.name} – ${toStation.name}`);
+    const now = new Date();
+    const dates = Array.from({ length: 7 }, (_, i) => addDays(stockholmDate(now), -i));
+    const days = await loadTripDays(createLoader(store, client), from, to, dates, now);
+    const runs = days.flatMap((d) => [...d.out, ...d.back]).filter((r) => r.final);
 
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - i);
-      dates.push(d.toISOString().slice(0, 10));
-    }
-
-    const outbound = {
-      from: fromStation.name,
-      fromUic: fromStation.uic,
-      to: toStation.name,
-      toUic: toStation.uic,
-    };
-
-    const inbound = {
-      from: toStation.name,
-      fromUic: toStation.uic,
-      to: fromStation.name,
-      toUic: fromStation.uic,
-    };
-
-    const [outboundDepartures, inboundDepartures] = await Promise.all([
-      Promise.all(dates.map((date) => adapter.fetchDepartures(outbound, date))),
-      Promise.all(dates.map((date) => adapter.fetchDepartures(inbound, date))),
-    ]);
-
-    const allDepartures = [...outboundDepartures.flat(), ...inboundDepartures.flat()];
-
-    const delays = detectDelays(allDepartures);
+    const delays = runs
+      .filter((r) => r.cancelled || (r.delayMinutes ?? 0) > 0)
+      .map((r) => ({ delayMinutes: Math.max(0, r.delayMinutes ?? 0), cancelled: r.cancelled }));
     const claimableDelays = delays.filter((d) => isClaimable(d.delayMinutes, d.cancelled));
 
     const totalCompensation = claimableDelays.reduce((sum, d) => {
@@ -75,7 +57,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     return success({
       fromStation: fromStation.name,
       toStation: toStation.name,
-      days: 7,
+      days: days.length,
       totalDelays: delays.length,
       claimableDelays: claimableDelays.length,
       estimatedCompensation: totalCompensation,

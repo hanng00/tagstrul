@@ -1,10 +1,19 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, ScanCommand, BatchWriteCommand, QueryCommand, UpdateCommand, type BatchWriteCommandInput } from '@aws-sdk/lib-dynamodb';
-import { buildDelayUpsert, becameClaimable } from './features/ingestion/DelayRecord.ts';
-import type { UserRoute, UserDelayMatch } from './features/ingestion/UserRouteMatcher.ts';
-import type { TrainDeparture } from './domain/train.ts';
+import { DynamoDBDocumentClient, ScanCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { buildDelayUpsert, becameClaimable, type UserDelayMatch } from './features/inbox/DelayRecord.ts';
 import type { MovingoCard } from './domain/compensation.ts';
 import type { PushSubscription } from './types.ts';
+
+/** A user's commute, with the user it belongs to. */
+export interface UserRoute {
+  userId: string;
+  routeId: string;
+  fromStation: string;
+  fromStationUic: string;
+  toStation: string;
+  toStationUic: string;
+  departureTime?: string;
+}
 
 const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const TABLE = process.env.TABLE_NAME!;
@@ -129,65 +138,6 @@ export async function getActiveMovingoCards(): Promise<Map<string, MovingoCard>>
   return cards;
 }
 
-import type { StationPair } from './domain/train.ts';
-
-export function uniqueRoutePairs(routes: UserRoute[]): StationPair[] {
-  const seen = new Set<string>();
-  const pairs: StationPair[] = [];
-  for (const r of routes) {
-    const forwardKey = `${r.fromStationUic}|${r.toStationUic}`;
-    const reverseKey = `${r.toStationUic}|${r.fromStationUic}`;
-
-    if (!seen.has(forwardKey)) {
-      seen.add(forwardKey);
-      pairs.push({
-        from: r.fromStation,
-        fromUic: r.fromStationUic,
-        to: r.toStation,
-        toUic: r.toStationUic,
-      });
-    }
-
-    if (!seen.has(reverseKey)) {
-      seen.add(reverseKey);
-      pairs.push({
-        from: r.toStation,
-        fromUic: r.toStationUic,
-        to: r.fromStation,
-        toUic: r.fromStationUic,
-      });
-    }
-  }
-  return pairs;
-}
-
-export async function writeTrainSnapshots(departures: TrainDeparture[]): Promise<void> {
-  const batches: Record<string, unknown>[][] = [];
-  let current: Record<string, unknown>[] = [];
-
-  for (const d of departures) {
-    current.push({
-      PutRequest: {
-        Item: {
-          PK: `TRAIN#${d.date}`,
-          SK: `DEP#${d.fromStation}#${d.toStation}#${d.scheduledDeparture}#${d.trainId}`,
-          ...d,
-          fetchedAt: new Date().toISOString(),
-        },
-      },
-    });
-    if (current.length === 25) {
-      batches.push(current);
-      current = [];
-    }
-  }
-  if (current.length > 0) batches.push(current);
-
-  for (const batch of batches) {
-    await batchWriteWithRetry(batch);
-  }
-}
-
 /**
  * Creates or refreshes each user's delay record and returns the matches that just
  * became claimable (new records, or existing ones that crossed the claimable line).
@@ -229,21 +179,3 @@ export async function getUserPushSubscriptions(userId: string): Promise<PushSubs
   }));
 }
 
-/**
- * DynamoDB may accept only part of a batch under load and return the rest as
- * UnprocessedItems. Retry those with backoff instead of dropping them silently.
- */
-async function batchWriteWithRetry(requests: NonNullable<BatchWriteCommandInput['RequestItems']>[string]): Promise<void> {
-  let pending = requests;
-  for (let attempt = 0; pending.length > 0; attempt++) {
-    if (attempt > 0) {
-      if (attempt > 5) {
-        console.warn(`[ingestion] Dropping ${pending.length} unprocessed snapshot writes after retries`);
-        return;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 100 * 2 ** attempt));
-    }
-    const result = await client.send(new BatchWriteCommand({ RequestItems: { [TABLE]: pending } }));
-    pending = result.UnprocessedItems?.[TABLE] ?? [];
-  }
-}

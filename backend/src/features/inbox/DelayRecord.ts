@@ -1,5 +1,35 @@
 import type { UpdateCommandInput } from '@aws-sdk/lib-dynamodb';
-import type { UserDelayMatch } from './UserRouteMatcher.ts';
+import type { Operator } from '../../domain/operator.ts';
+
+/** A delayed or cancelled run of the user's own train, as the trip engine judged it. */
+export interface DetectedDelay {
+  trainId: string;
+  fromStation: string;
+  toStation: string;
+  date: string;
+  scheduledDeparture: string;
+  actualDeparture?: string;
+  delayMinutes: number;
+  cancelled: boolean;
+  source: string;
+  operator?: Operator;
+  rawRef?: string;
+  announcedAt?: string;
+  disruptionReason?: string;
+}
+
+/** One delay record to write for one user. */
+export interface UserDelayMatch {
+  userId: string;
+  routeId: string;
+  delay: DetectedDelay;
+  fromStationUic: string;
+  toStationUic: string;
+  estimatedCompensation: number;
+  claimable: boolean;
+  /** True if announced >72h before departure: likely a scheduled change, not eligible. */
+  likelyScheduledChange: boolean;
+}
 
 /** Days a user has to file a claim, counted from when we first saw the delay as claimable. */
 export const CLAIM_WINDOW_DAYS = 30;

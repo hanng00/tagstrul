@@ -432,6 +432,26 @@ Resources:
     Properties:
       Handler: src/features/public/EstimateCompensation.handler
       Timeout: 60
+      MemorySize: 1024
+      Environment:
+        Variables:
+          ARCHIVE_BUCKET: !Ref ArchiveBucketName
+          TRAFIKVERKET_API_KEY_PARAMETER: !Ref TrafikverketApiKeyParameter
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref ArchiveBucketName
+        - Statement:
+            - Sid: ReadTrafikverketApiKey
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${TrafikverketApiKeyParameter}
+            - Sid: DecryptWithDefaultSsmKey
+              Effect: Allow
+              Action: kms:Decrypt
+              Resource: !Sub arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
       Events:
         Api:
           Type: Api

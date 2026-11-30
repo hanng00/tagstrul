@@ -9,7 +9,7 @@ import { averageTripPrice, compensationTier, estimateCompensation, getTravelDays
 import { findCardForDate } from '../../domain/movingo.ts';
 import { normalizeOperator } from '../../domain/operator.ts';
 import { closestDeparture } from '../../domain/watched.ts';
-import { CLAIM_WINDOW_DAYS } from '../ingestion/DelayRecord.ts';
+import { CLAIM_WINDOW_DAYS } from '../inbox/DelayRecord.ts';
 import { addDays, stockholmDate } from '../archive/dates.ts';
 
 export type Direction = 'out' | 'back';
