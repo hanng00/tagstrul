@@ -28,3 +28,13 @@ export function usePickTrip() {
       ]),
   })
 }
+
+/** How the commute has been running: bands, late share by hour, the user's own departures. */
+export function useRouteStats(routeId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.routeStats(routeId ?? ""),
+    queryFn: () => api.getRouteStats(routeId!),
+    enabled: Boolean(routeId),
+    staleTime: 30 * 60 * 1000,
+  })
+}

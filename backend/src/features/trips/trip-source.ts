@@ -11,6 +11,7 @@ import { buildRuns, type TrainRun } from '../archive/runs.ts';
 import { TrafikverketClient, type RawAnnouncement } from '../archive/trafikverket-client.ts';
 import { latestVersions } from '../archive/archive.ts';
 import type { TripDay } from './trip-log.ts';
+import { MALARTAG_STATIONS } from '../../data/malartag-stations.ts';
 
 export type Station = { signature: string; name: string };
 
@@ -19,10 +20,17 @@ export interface AnnouncementLoader {
   archived(signatures: string[], date: string): Promise<RawAnnouncement[] | null>;
 }
 
-/** Finds Trafikverket's station by the name the app stores ("Uppsala C"). */
-export function findStation(name: string, stations: Station[]): Station | undefined {
+/**
+ * Finds Trafikverket's station by the name the app stores ("Uppsala C"). Names come from SJ's
+ * station list and mostly match Trafikverket's; the Mälartåg list maps UIC codes to
+ * signatures for the ones that don't.
+ */
+export function findStation(name: string, stations: Station[], uic?: string): Station | undefined {
   const needle = name.trim().toLowerCase();
-  return stations.find((s) => s.name.toLowerCase() === needle) ?? stations.find((s) => s.signature.toLowerCase() === needle);
+  const byName = stations.find((s) => s.name.toLowerCase() === needle) ?? stations.find((s) => s.signature.toLowerCase() === needle);
+  if (byName) return byName;
+  const malartag = uic ? MALARTAG_STATIONS.find((s) => s.uic === uic) : undefined;
+  return malartag ? { signature: malartag.signature, name: malartag.name } : undefined;
 }
 
 /** Runs both ways between two stations, for departures planned on `date`. */

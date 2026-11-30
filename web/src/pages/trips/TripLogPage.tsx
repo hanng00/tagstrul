@@ -1,12 +1,56 @@
 import { useMemo, useState } from "react"
-import { Link, useParams } from "react-router"
+import { Link, useLocation, useParams } from "react-router"
 import { ChevronDown, ChevronLeft } from "lucide-react"
 import type { Trip } from "@/types"
 import { cn } from "@/lib/utils"
-import { useTrips } from "@/lib/queries"
+import { useRoutes, useTrips } from "@/lib/queries"
+import { RouteStatsPanel } from "./RouteStatsPanel"
 import { TrainLoader } from "@/components/ui/train-loader"
 import { TripSheet } from "./TripSheet"
 import { dayHeading, toneClass, tripChip, tripNote } from "./trip-format"
+
+/**
+ * One commute: the trip log and its stats, as two tabs under one header.
+ * The tab follows the URL (/trips or /stats) so either can be linked to.
+ */
+export function CommutePage({ routeId: routeIdProp, initialTripId, tab: tabProp }: { routeId?: string; initialTripId?: string; tab?: "trips" | "stats" }) {
+  const params = useParams()
+  const location = useLocation()
+  const routeId = (routeIdProp ?? params.routeId)!
+  const [tab, setTab] = useState<"trips" | "stats">(tabProp ?? (location.pathname.endsWith("/stats") ? "stats" : "trips"))
+  const route = useRoutes().data?.find((r) => r.routeId === routeId)
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <header className="app-padding pt-5">
+        <Link to="/app/routes" className="-ml-1 inline-flex items-center text-[15px] text-muted-foreground hover:text-foreground">
+          <ChevronLeft className="size-5" /> Pendlingar
+        </Link>
+        <h1 className="mt-2 text-[30px] leading-[1.1] font-extrabold tracking-tight">
+          {route ? `${route.fromStation} – ${route.toStation}` : "Pendling"}
+        </h1>
+        <div className="mt-3 grid grid-cols-2 rounded-xl bg-muted p-1 text-[15px] font-semibold" role="tablist">
+          {(["trips", "stats"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => {
+                setTab(t)
+                window.history.replaceState(null, "", location.pathname.replace(/\/(trips|stats)$/, `/${t}`))
+              }}
+              className={cn("rounded-lg py-1.5", tab === t ? "bg-background shadow-sm" : "text-muted-foreground")}
+            >
+              {t === "trips" ? "Resor" : "Statistik"}
+            </button>
+          ))}
+        </div>
+      </header>
+      {tab === "trips" ? <TripLogPage routeId={routeId} initialTripId={initialTripId} /> : <RouteStatsPanel routeId={routeId} />}
+    </div>
+  )
+}
 
 /**
  * Every train on one commute, day by day, with the verdict we reached for each. It answers
@@ -50,13 +94,7 @@ export function TripLogPage({ routeId: routeIdProp, initialTripId }: { routeId?:
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="app-padding pt-5">
-        <Link to="/app/routes" className="-ml-1 inline-flex items-center text-[15px] text-muted-foreground hover:text-foreground">
-          <ChevronLeft className="size-5" /> Pendlingar
-        </Link>
-        <h1 className="mt-2 text-[30px] leading-[1.1] font-extrabold tracking-tight">
-          {data.stations[0]} – {data.stations[1]}
-        </h1>
+      <header className="app-padding">
         <p className="mt-1.5 text-[15px] text-muted-foreground">
           {mine.length} av dina tåg senaste veckan.{" "}
           {paid.length > 0 && (

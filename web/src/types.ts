@@ -180,3 +180,43 @@ export interface TripLog {
   watched: { out?: string; back?: string }
   trips: Trip[]
 }
+
+/**
+ * Route stats: how a commute has been running. Contract for GET /routes/{routeId}/stats.
+ * Every number is a count of trains in the trip log.
+ */
+export interface RunBands {
+  runs: number
+  /** Up to 5 min late. */
+  onTime: number
+  /** 6–19 min late. */
+  minor: number
+  /** 20+ min late. */
+  late: number
+  cancelled: number
+  unknown: number
+  /** Median delay of the 20+ min late trains. */
+  medianLateMinutes: number | null
+}
+
+export interface RouteStats {
+  routeId: string
+  stations: [string, string]
+  since: string | null
+  until: string | null
+  days: number
+  total: RunBands
+  /** False below about 100 trains: show "too little data" instead of shares. */
+  enoughData: boolean
+  months: { month: string; out: RunBands; back: RunBands }[]
+  byHour: { out: { hour: number; runs: number; paying: number }[]; back: { hour: number; runs: number; paying: number }[] }
+  watched: {
+    direction: "out" | "back"
+    time?: string
+    runs: number
+    paying: number
+    medianLateMinutes: number | null
+    earned: number
+  }[]
+  source: "trafikverket"
+}

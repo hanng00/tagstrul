@@ -2,7 +2,7 @@ import type { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { deleteTripPick, putTripPick, userId } from '../../repository.ts';
 import { badRequest, internalServerError, notFound, success } from '../../utils/response.ts';
 import { parseTripId } from './trip-log.ts';
-import { loadRoute, loadTripLog, RouteNotFoundError, StationNotFoundError, syncInbox } from './trip-service.ts';
+import { loadRoute, loadTripLog, RouteNotFoundError, StationNotFoundError, followPick } from './trip-service.ts';
 
 /**
  * POST /routes/{routeId}/trips/{tripId}/pick: "Jag åkte med detta". The train becomes the
@@ -29,7 +29,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     else await putTripPick(uid, routeId, date, direction, id);
 
     const after = await loadTripLog(uid, route, [date]);
-    await syncInbox(uid, route, before.trips.filter(sameLeg), after.trips.filter(sameLeg));
+    await followPick(uid, route, before.trips.filter(sameLeg), after.trips.filter(sameLeg));
     return success(await loadTripLog(uid, route, [date]));
   } catch (error) {
     if (error instanceof RouteNotFoundError) return notFound(error.message);
