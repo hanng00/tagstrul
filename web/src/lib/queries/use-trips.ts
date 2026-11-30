@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 import type { Trip } from "@/types"
 import { queryKeys } from "./query-keys"
+import { stations } from "@/lib/stations"
 
 /** Every train on a commute over the last week, with verdicts. Both directions. */
 export function useTrips(routeId: string | undefined) {
@@ -36,5 +37,17 @@ export function useRouteStats(routeId: string | undefined) {
     queryFn: () => api.getRouteStats(routeId!),
     enabled: Boolean(routeId),
     staleTime: 30 * 60 * 1000,
+  })
+}
+
+/** Stats for a station pair while the user adds it. Only asks once both are real stations. */
+export function usePairStats(from: string, to: string) {
+  const known = (name: string) => stations.some((s) => s.name === name)
+  return useQuery({
+    queryKey: queryKeys.pairStats(from, to),
+    queryFn: () => api.getPairStats(from, to),
+    enabled: known(from) && known(to) && from !== to,
+    staleTime: 60 * 60 * 1000,
+    retry: false,
   })
 }

@@ -7,7 +7,7 @@ import { writeUserDelays } from '../../ingestion-repository.ts';
 import { findCardForDate } from '../../domain/movingo.ts';
 import type { Route } from '../../types.ts';
 import { delayMatchForTrip } from '../inbox/delay-from-trip.ts';
-import { buildTripLog, type Trip, type TripDay, type TripLog } from './trip-log.ts';
+import { buildTripLog, withReturnTime, type Trip, type TripDay, type TripLog } from './trip-log.ts';
 import { createLoader, findStation, loadTripDays, type Station } from './trip-source.ts';
 
 /** How far back the trip log reaches. */
@@ -27,9 +27,10 @@ export async function createTripDeps() {
 }
 
 export async function loadRoute(uid: string, routeId: string): Promise<Route> {
-  const route = (await getRoutes(uid)).find((r) => r.routeId === routeId);
+  const routes = await getRoutes(uid);
+  const route = routes.find((r) => r.routeId === routeId);
   if (!route) throw new RouteNotFoundError(`No route ${routeId}`);
-  return route;
+  return withReturnTime(route, routes);
 }
 
 /** The trip log for `dates`, or for the last TRIP_LOG_DAYS days when none are given. */

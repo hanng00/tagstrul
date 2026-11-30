@@ -125,3 +125,83 @@ export function buildRouteStats(days: TripDay[], log: TripLog): RouteStats {
     source: 'trafikverket',
   };
 }
+
+/**
+ * Stats for a station pair before anyone tracks it: shown while a user adds a route, so they
+ * see what the route is worth before they hand over card and bank details.
+ */
+export interface DepartureStat {
+  /** "07:40", planned departure. */
+  time: string;
+  runs: number;
+  paying: number;
+}
+
+export interface PairStats {
+  stations: [string, string];
+  since: string | null;
+  until: string | null;
+  days: number;
+  total: RunSummary;
+  enoughData: boolean;
+  /** Per train in the timetable, both ways. Only trains that ran on at least 3 days. */
+  departures: { out: DepartureStat[]; back: DepartureStat[] };
+  /** What a daily commuter would have got per month, on the reference card. Null without enough data. */
+  monthlyKr: number | null;
+  reference: { cardLabel: string; cardPrice: number; tripsPerMonth: number };
+  source: 'trafikverket';
+}
+
+/** A typical card: Movingo 30 dagar on Uppsala–Stockholm. Labelled "runt" in the app. */
+export const REFERENCE = { cardLabel: 'Movingo 30 dagar', cardPrice: 2650, travelDays: 30, tripsPerMonth: 42 };
+
+function tier(r: TrainRun): number {
+  if (r.cancelled || (r.delayMinutes ?? 0) >= 60) return 1;
+  if ((r.delayMinutes ?? 0) >= 40) return 0.75;
+  if ((r.delayMinutes ?? 0) >= 20) return 0.5;
+  return 0;
+}
+
+/**
+ * Groups by train number, which stays the same in a timetable while the minute can move
+ * (817 leaves 07:39 one day and 07:40 the next). The time shown is the most common one.
+ */
+function departures(runs: TrainRun[]): DepartureStat[] {
+  const byTrain = new Map<string, { times: Map<string, number>; runs: number; paying: number }>();
+  for (const r of runs) {
+    const s = byTrain.get(r.train) ?? { times: new Map(), runs: 0, paying: 0 };
+    const time = r.departurePlanned.slice(11, 16);
+    s.times.set(time, (s.times.get(time) ?? 0) + 1);
+    s.runs++;
+    if (isPaying(r)) s.paying++;
+    byTrain.set(r.train, s);
+  }
+  return [...byTrain.values()]
+    .filter((s) => s.runs >= 3)
+    .map((s) => ({ time: [...s.times].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]![0], runs: s.runs, paying: s.paying }))
+    .sort((a, b) => a.time.localeCompare(b.time));
+}
+
+export function buildPairStats(days: TripDay[], stations: [string, string]): PairStats {
+  const final = (runs: TrainRun[]) => runs.filter((r) => r.final);
+  const out = days.flatMap((d) => final(d.out));
+  const back = days.flatMap((d) => final(d.back));
+  const all = [...out, ...back];
+  const total = summarize(all);
+  const dates = days.map((d) => d.date).sort();
+  const tripPrice = REFERENCE.cardPrice / REFERENCE.travelDays;
+  const perTrip = all.length > 0 ? all.reduce((sum, r) => sum + tier(r), 0) / all.length : 0;
+  const enoughData = total.runs >= MIN_RUNS;
+  return {
+    stations,
+    since: dates[0] ?? null,
+    until: dates.at(-1) ?? null,
+    days: days.length,
+    total,
+    enoughData,
+    departures: { out: departures(out), back: departures(back) },
+    monthlyKr: enoughData ? Math.round((perTrip * tripPrice * REFERENCE.tripsPerMonth) / 10) * 10 : null,
+    reference: { cardLabel: REFERENCE.cardLabel, cardPrice: REFERENCE.cardPrice, tripsPerMonth: REFERENCE.tripsPerMonth },
+    source: 'trafikverket',
+  };
+}

@@ -6,4 +6,5 @@ export const queryKeys = {
   movingoCards: ["movingoCards"] as const,
   trips: (routeId: string) => ["trips", routeId] as const,
   routeStats: (routeId: string) => ["routeStats", routeId] as const,
+  pairStats: (from: string, to: string) => ["pairStats", from, to] as const,
 }

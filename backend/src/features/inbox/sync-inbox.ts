@@ -7,7 +7,7 @@ import { addDays, stockholmDate } from '../archive/dates.ts';
 import { findCardForDate } from '../../domain/movingo.ts';
 import { getDelays, getMovingoCards, getTripPicks } from '../../repository.ts';
 import { getUserPushSubscriptions, writeUserDelays, type UserRoute } from '../../ingestion-repository.ts';
-import { buildTripLog, type Trip, type TripDay } from '../trips/trip-log.ts';
+import { buildTripLog, withReturnTime, type Trip, type TripDay } from '../trips/trip-log.ts';
 import { createLoader, findStation, loadTripDays } from '../trips/trip-source.ts';
 import { createTripDeps } from '../trips/trip-service.ts';
 import { delayMatchForTrip, isInboxTrip } from './delay-from-trip.ts';
@@ -30,7 +30,8 @@ export function syncDates(now: Date): string[] {
   return [today, addDays(today, -1)];
 }
 
-export async function syncInbox(routes: UserRoute[], now = new Date()): Promise<SyncResult> {
+export async function syncInbox(allRoutes: UserRoute[], now = new Date()): Promise<SyncResult> {
+  const routes = allRoutes.map((r) => withReturnTime(r, allRoutes.filter((o) => o.userId === r.userId)));
   const { store, client, stations } = await createTripDeps();
   const loader = createLoader(store, client);
   const dates = syncDates(now);

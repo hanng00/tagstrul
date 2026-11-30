@@ -220,3 +220,19 @@ export interface RouteStats {
   }[]
   source: "trafikverket"
 }
+
+/** How a station pair has been running, before anyone tracks it. GET /public/route-stats. */
+export interface PairStats {
+  stations: [string, string]
+  since: string | null
+  until: string | null
+  days: number
+  total: RunBands
+  enoughData: boolean
+  /** One entry per train in the timetable, with its most common departure time. */
+  departures: { out: { time: string; runs: number; paying: number }[]; back: { time: string; runs: number; paying: number }[] }
+  /** Roughly what a daily commuter got per month, on the reference card. */
+  monthlyKr: number | null
+  reference: { cardLabel: string; cardPrice: number; tripsPerMonth: number }
+  source: "trafikverket"
+}

@@ -7,6 +7,11 @@ export interface Route {
   toStation: string;
   toStationUic: string;
   departureTime?: string;
+  /**
+   * The watched time home, taken from the user's route the other way between the same
+   * stations. Not stored: worked out when a route is read for the trip engine.
+   */
+  returnTime?: string;
 }
 
 export type MovingoCardType = 'movingo-30' | 'movingo-90' | 'movingo-year' | 'movingo-5-30';
