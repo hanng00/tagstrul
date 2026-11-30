@@ -14,6 +14,10 @@ const screens = [
   { title: "Kräv alla", src: "claim-all?scenario=inbox" },
   { title: "Kräv en resa", src: "claim/d1?scenario=inbox" },
   { title: "Pendlingar", src: "routes?scenario=inbox" },
+  { title: "Resor på en pendling", src: "trips?scenario=inbox" },
+  { title: "En resa: ersättningsbar", src: "trips/-4-out-817?scenario=inbox" },
+  { title: "En resa: annan avgång", src: "trips/-3-out-10961?scenario=inbox" },
+  { title: "En resa: inte framme än", src: "trips/-1-back-850?scenario=inbox" },
   { title: "Profil", src: "profile?scenario=inbox" },
 ]
 

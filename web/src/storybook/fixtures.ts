@@ -12,7 +12,7 @@ function isoDay(offset: number) {
 }
 
 export const routes: Route[] = [
-  { routeId: "r1", fromStation: "Uppsala C", toStation: "Stockholm C", departureTime: "07:12" },
+  { routeId: "r1", fromStation: "Uppsala C", toStation: "Stockholm C", departureTime: "07:40" },
   { routeId: "r2", fromStation: "Stockholm C", toStation: "Uppsala C", departureTime: "17:40" },
 ]
 

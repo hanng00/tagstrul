@@ -97,3 +97,82 @@ export function getMovingoIdError(id: string): string | null {
   if (!MOVINGO_ID_REGEX.test(id)) return "Movingo-nummer får bara innehålla bokstäver och siffror"
   return null
 }
+
+/**
+ * Trip transparency: every train on a user's commute, with the rules we judged it by.
+ * This is the contract for GET /routes/{routeId}/trips; the backend computes verdicts and
+ * rules so the app never re-implements them.
+ */
+export type TripVerdict =
+  /** 20+ min late at arrival, or cancelled, on the user's own departure. */
+  | "paid"
+  /** 15–19 min late: close to the limit, no money. */
+  | "near"
+  | "onTime"
+  /** Not arrived yet according to Trafikverket, so the delay may still change. */
+  | "pending"
+  /** Another train on the route, not the user's departure. */
+  | "other"
+
+export type TripRuleId = "watched" | "late" | "operator" | "notScheduledChange" | "card" | "deadline"
+
+export interface TripRule {
+  id: TripRuleId
+  /** null when the rule was not checked, because an earlier one already failed. */
+  passed: boolean | null
+  label: string
+  detail?: string
+  /** A short figure shown at the end of the row, e.g. "42 min" or "28 d kvar". */
+  value?: string
+}
+
+export interface TripCompensation {
+  amount: number
+  /** 50, 75 or 100. */
+  percent: number
+  tripPrice: number
+  cardLabel: string
+  cardPrice: number
+  travelDays: number
+}
+
+export interface Trip {
+  tripId: string
+  routeId: string
+  date: string
+  direction: "out" | "back"
+  fromStation: string
+  toStation: string
+  train: string
+  product?: string
+  /** HH:MM, local time. */
+  departurePlanned: string
+  departureActual?: string
+  arrivalPlanned: string
+  /** Observed, or Trafikverket's estimate while `final` is false. */
+  arrivalActual?: string
+  delayMinutes: number | null
+  cancelled: boolean
+  /** True once the arrival is observed (or the train cancelled), not estimated. */
+  final: boolean
+  /** Trafikverket's reason, e.g. "Signalfel". */
+  reason?: string
+  /** True for the user's own departure (closest to the time they watch). */
+  mine: boolean
+  verdict: TripVerdict
+  rules: TripRule[]
+  compensation?: TripCompensation
+  /** Set when the trip is in the inbox, so the sheet can link to the claim. */
+  delayId?: string
+  claimed?: boolean
+  source: "trafikverket"
+  fetchedAt: string
+}
+
+export interface TripLog {
+  routeId: string
+  stations: [string, string]
+  /** The departure times the user watches, per direction. */
+  watched: { out?: string; back?: string }
+  trips: Trip[]
+}

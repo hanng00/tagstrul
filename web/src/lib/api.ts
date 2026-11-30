@@ -1,4 +1,4 @@
-import type { Delay, Route, Claim, Profile, MovingoCard } from "@/types"
+import type { Delay, Route, Claim, Profile, MovingoCard, TripLog } from "@/types"
 import { request, publicRequest } from "@/lib/api-client"
 
 export { ApiError } from "@/lib/api-client"
@@ -36,6 +36,10 @@ export const api = {
 
   async getDelays(): Promise<Delay[]> {
     return request<Delay[]>("/delays")
+  },
+
+  async getTrips(routeId: string): Promise<TripLog> {
+    return request<TripLog>(`/routes/${encodeURIComponent(routeId)}/trips`)
   },
 
   async getRoutes(): Promise<Route[]> {

@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react"
 import type { Delay, Route } from "@/types"
-import { Trash2, Plus, X } from "lucide-react"
+import { Trash2, Plus, X, ChevronRight } from "lucide-react"
+import { Link } from "react-router"
+import { useFeatureFlag } from "@/lib/feature-flags"
 import { Button } from "@/components/ui/button"
 import { StationInput } from "@/components/StationInput"
 import { useRoutes, useAddRoute, useDeleteRoute, useDelays } from "@/lib/queries"
@@ -141,9 +143,15 @@ function CommuteCard({
   deleting: boolean
 }) {
   const monthName = new Date().toLocaleDateString("sv-SE", { month: "long" })
+  const tripLog = useFeatureFlag("trip-log")
+  const Header = tripLog ? Link : "div"
   return (
     <section className="animate-fade-up overflow-hidden rounded-2xl bg-card">
-      <div className="px-4 pt-4 pb-3">
+      <Header
+        to={`/app/routes/${encodeURIComponent(commute.routes[0]!.routeId)}/trips`}
+        className={`flex items-center gap-3 px-4 pt-4 pb-3 ${tripLog ? "transition-colors hover:bg-muted/50" : ""}`}
+      >
+       <div className="min-w-0 flex-1">
         <h2 className="text-lg font-bold tracking-tight">
           {commute.stations[0]} – {commute.stations[1]}
         </h2>
@@ -158,7 +166,9 @@ function CommuteCard({
             </>
           )}
         </p>
-      </div>
+       </div>
+        {tripLog && <ChevronRight className="size-5 shrink-0 text-muted-foreground" />}
+      </Header>
       <ul className="divide-y divide-border border-t border-border">
         {commute.routes.map((route) => (
           <li key={route.routeId} className="flex items-center gap-3 py-1 pr-2 pl-4">

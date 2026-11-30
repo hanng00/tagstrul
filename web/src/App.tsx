@@ -45,6 +45,9 @@ const StoryFramePage = lazy(() =>
 const RoutesPage = lazy(() =>
   import("@/pages/RoutesPage").then((m) => ({ default: m.RoutesPage }))
 )
+const TripLogPage = lazy(() =>
+  import("@/pages/trips/TripLogPage").then((m) => ({ default: m.TripLogPage }))
+)
 const ProfilePage = lazy(() =>
   import("@/pages/ProfilePage").then((m) => ({ default: m.ProfilePage }))
 )
@@ -113,6 +116,7 @@ export function App() {
                   <Route path="claim/:delayId" element={<ClaimPage />} />
                   <Route path="claim-all" element={<ClaimAllPage />} />
                   <Route path="routes" element={<RoutesPage />} />
+                  <Route path="routes/:routeId/trips" element={<TripLogPage />} />
                   <Route path="profile" element={<ProfilePage />} />
                 </Route>
               </Route>

@@ -9,14 +9,17 @@ import { ClaimAllPage } from "@/pages/ClaimAllPage"
 import { ClaimPage } from "@/pages/ClaimPage"
 import { RoutesPage } from "@/pages/RoutesPage"
 import { ProfilePage } from "@/pages/ProfilePage"
+import { TripLogPage } from "@/pages/trips/TripLogPage"
+import { tripLog } from "./tripFixtures"
 import { profile, scenarios, type ScenarioId } from "./fixtures"
 
-const screens: Record<string, { tab: string; render: () => ReactNode }> = {
+const screens: Record<string, { tab: string; render: (id?: string) => ReactNode }> = {
   home: { tab: "/app", render: () => <HomePage /> },
   "claim-all": { tab: "/app", render: () => <ClaimAllPage /> },
   claim: { tab: "/app", render: () => <ClaimPage /> },
   routes: { tab: "/app/routes", render: () => <RoutesPage /> },
   profile: { tab: "/app/profile", render: () => <ProfilePage /> },
+  trips: { tab: "/app/routes", render: (id?: string) => <TripLogPage routeId="r1" initialTripId={id} /> },
 }
 
 /** A query cache pre-filled with sample data, so real screens render without the API. */
@@ -46,6 +49,7 @@ function seededClient(scenarioId: ScenarioId) {
   client.setQueryData(queryKeys.routes, scenario.routes)
   client.setQueryData(queryKeys.movingoCards, scenario.cards)
   client.setQueryData(queryKeys.profile, profile)
+  for (const r of scenario.routes) client.setQueryData(queryKeys.trips(r.routeId), tripLog)
   return client
 }
 
@@ -54,7 +58,7 @@ function seededClient(scenarioId: ScenarioId) {
  * Links are disabled so a click can't leave the preview.
  */
 export function StoryFramePage() {
-  const { screen = "home" } = useParams()
+  const { screen = "home", delayId } = useParams()
   const [params] = useSearchParams()
   const scenarioId = (params.get("scenario") ?? "inbox") as ScenarioId
   const [client] = useState(() => seededClient(scenarioId))
@@ -70,7 +74,7 @@ export function StoryFramePage() {
           if ((e.target as HTMLElement).closest("a")) e.preventDefault()
         }}
       >
-        <AppChrome activeTab={entry.tab}>{entry.render()}</AppChrome>
+        <AppChrome activeTab={entry.tab}>{entry.render(delayId)}</AppChrome>
       </div>
     </QueryClientProvider>
   )
