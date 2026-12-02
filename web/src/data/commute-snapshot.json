@@ -1,0 +1,152 @@
+[
+  {
+    "stations": [
+      "Uppsala C",
+      "Stockholm C"
+    ],
+    "since": "2026-11-26",
+    "until": "2026-12-01",
+    "days": 6,
+    "total": {
+      "runs": 719,
+      "onTime": 418,
+      "minor": 143,
+      "late": 26,
+      "cancelled": 132,
+      "unknown": 0,
+      "medianLateMinutes": 29
+    },
+    "enoughData": true,
+    "departures": {
+      "out": [],
+      "back": []
+    },
+    "monthlyKr": 760,
+    "reference": {
+      "cardLabel": "Movingo 30 dagar",
+      "cardPrice": 2650,
+      "tripsPerMonth": 42
+    },
+    "source": "trafikverket"
+  },
+  {
+    "stations": [
+      "Västerås C",
+      "Stockholm C"
+    ],
+    "since": "2026-11-26",
+    "until": "2026-12-01",
+    "days": 6,
+    "total": {
+      "runs": 324,
+      "onTime": 282,
+      "minor": 27,
+      "late": 9,
+      "cancelled": 6,
+      "unknown": 0,
+      "medianLateMinutes": 29
+    },
+    "enoughData": true,
+    "departures": {
+      "out": [],
+      "back": []
+    },
+    "monthlyKr": 140,
+    "reference": {
+      "cardLabel": "Movingo 30 dagar",
+      "cardPrice": 2650,
+      "tripsPerMonth": 42
+    },
+    "source": "trafikverket"
+  },
+  {
+    "stations": [
+      "Eskilstuna C",
+      "Stockholm C"
+    ],
+    "since": "2026-11-26",
+    "until": "2026-12-01",
+    "days": 6,
+    "total": {
+      "runs": 250,
+      "onTime": 190,
+      "minor": 39,
+      "late": 18,
+      "cancelled": 3,
+      "unknown": 0,
+      "medianLateMinutes": 25
+    },
+    "enoughData": true,
+    "departures": {
+      "out": [],
+      "back": []
+    },
+    "monthlyKr": 190,
+    "reference": {
+      "cardLabel": "Movingo 30 dagar",
+      "cardPrice": 2650,
+      "tripsPerMonth": 42
+    },
+    "source": "trafikverket"
+  },
+  {
+    "stations": [
+      "Enköping",
+      "Stockholm C"
+    ],
+    "since": "2026-11-26",
+    "until": "2026-12-01",
+    "days": 6,
+    "total": {
+      "runs": 324,
+      "onTime": 284,
+      "minor": 25,
+      "late": 9,
+      "cancelled": 6,
+      "unknown": 0,
+      "medianLateMinutes": 29
+    },
+    "enoughData": true,
+    "departures": {
+      "out": [],
+      "back": []
+    },
+    "monthlyKr": 140,
+    "reference": {
+      "cardLabel": "Movingo 30 dagar",
+      "cardPrice": 2650,
+      "tripsPerMonth": 42
+    },
+    "source": "trafikverket"
+  },
+  {
+    "stations": [
+      "Örebro C",
+      "Stockholm C"
+    ],
+    "since": "2026-11-26",
+    "until": "2026-12-01",
+    "days": 6,
+    "total": {
+      "runs": 279,
+      "onTime": 203,
+      "minor": 47,
+      "late": 25,
+      "cancelled": 4,
+      "unknown": 0,
+      "medianLateMinutes": 28
+    },
+    "enoughData": true,
+    "departures": {
+      "out": [],
+      "back": []
+    },
+    "monthlyKr": 250,
+    "reference": {
+      "cardLabel": "Movingo 30 dagar",
+      "cardPrice": 2650,
+      "tripsPerMonth": 42
+    },
+    "source": "trafikverket"
+  }
+]

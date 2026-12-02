@@ -20,6 +20,7 @@ import {
   IconButton,
   InlineEditRow,
   Leading,
+  LineMap,
   ListCard,
   ListGroup,
   ListRow,
@@ -483,9 +484,15 @@ export const Sidhuvud: Story = {
 }
 
 export const Stracka: Story = {
-  name: "RouteWorth, RouteRoller",
+  name: "LineMap, RouteWorth, RouteRoller",
   render: () => (
     <>
+      <Variant name="LineMap: Mälartågens linjer, en sträcka tänd">
+        <LineMap from="Västerås C" to="Stockholm C" />
+      </Variant>
+      <Variant name="LineMap utan sträcka">
+        <LineMap />
+      </Variant>
       <Variant name="RouteWorth: vad en sträcka gett, i Ny pendling och Kom igång">
         <RouteWorth stats={pairStats} time="07:40" onPickTime={() => {}} />
       </Variant>
