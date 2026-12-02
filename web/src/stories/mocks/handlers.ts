@@ -1,7 +1,7 @@
 import { delay, http, HttpResponse } from "msw"
 import type { Claim, MovingoCard, Profile, Route } from "@/types"
-import { pairStats, routeStats } from "@/storybook/statsFixtures"
-import { db, type ProtoRoute } from "./db"
+import { pairStats, routeStats } from "../fixtures/statsFixtures"
+import { db } from "./db"
 
 /** A little latency, so loading states show the way they do on a phone. */
 const LATENCY = 350
@@ -30,12 +30,6 @@ export const handlers = [
     return HttpResponse.json(route)
   }),
   // Prototype only, no such endpoint yet: edit a departure's time, window and pause.
-  http.put("*/routes/:id", async ({ params, request }) => {
-    await delay(LATENCY)
-    const body = (await request.json()) as Partial<ProtoRoute>
-    db().routes = db().routes.map((r) => (r.routeId === params.id ? { ...r, ...body } : r))
-    return HttpResponse.json(db().routes.find((r) => r.routeId === params.id))
-  }),
   http.delete("*/routes/:id", ({ params }) => {
     db().routes = db().routes.filter((r) => r.routeId !== params.id)
     return HttpResponse.json({})
@@ -74,13 +68,6 @@ export const handlers = [
     return HttpResponse.json({})
   }),
   // Prototype only, no such endpoint yet: "Inte än, fråga igen om en vecka".
-  http.put("*/claims/:id/snooze", async ({ params, request }) => {
-    await delay(LATENCY)
-    const { until } = (await request.json()) as { until: string }
-    db().claims = db().claims.map((c) => (c.claimId === params.id ? { ...c, snoozedUntil: until } : c))
-    return HttpResponse.json({})
-  }),
-
   http.post("*/claims/start", async ({ request }) => {
     await delay(LATENCY)
     const { delayId } = (await request.json()) as { delayId: string }
@@ -138,14 +125,6 @@ export const handlers = [
     })
   }),
 
-  // Prototype only: tips to colleagues.
-  http.get("*/tips", () => HttpResponse.json(db().tips)),
-  http.post("*/tips", async ({ request }) => {
-    const { name } = (await request.json()) as { name: string }
-    const tip = { tipId: `t-${Date.now()}`, name, sentAt: new Date().toISOString().slice(0, 10), stage: "sent" as const }
-    db().tips.unshift(tip)
-    return HttpResponse.json(tip)
-  }),
   http.get("*/profile", () => HttpResponse.json(db().profile)),
   http.put("*/profile", async ({ request }) => {
     await delay(LATENCY)

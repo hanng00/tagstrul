@@ -22,14 +22,3 @@ export function useAddRoute() {
   })
 }
 
-export function useDeleteRoute() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (routeId: string) => api.deleteRoute(routeId),
-    onSuccess: (_, routeId) => {
-      queryClient.setQueryData<Route[]>(queryKeys.routes, (old) =>
-        old?.filter((r) => r.routeId !== routeId),
-      )
-    },
-  })
-}

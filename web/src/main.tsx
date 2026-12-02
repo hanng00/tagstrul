@@ -5,7 +5,6 @@ import { HelmetProvider } from "react-helmet-async"
 
 import "./index.css"
 import App from "./App.tsx"
-import { ThemeProvider } from "@/components/theme-provider.tsx"
 import { PostHogProvider } from "@/components/PostHogProvider.tsx"
 import { queryClient } from "@/lib/query-client"
 
@@ -61,9 +60,7 @@ createRoot(document.getElementById("root")!).render(
     <HelmetProvider>
       <PostHogProvider>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider defaultTheme="light">
-            <App />
-          </ThemeProvider>
+          <App />
         </QueryClientProvider>
       </PostHogProvider>
     </HelmetProvider>

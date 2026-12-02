@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router"
-import { AppIcon, LockScreen, Notification } from "../../ds"
+import { AppIcon, LockScreen, Notification } from "@/ds"
 
 /** The push that starts the flow. Tapping it opens Hem at Pengar, scrolled to it and highlighted. */
 export function PushToClaims() {

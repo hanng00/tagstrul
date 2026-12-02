@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { Toaster } from "@/components/ui/sonner"
-import { formatKr } from "@/pages/home/format"
+import { formatKr } from "@/ds"
 import {
   Hero,
   LockScreen,
@@ -17,21 +17,20 @@ import {
   Steps,
   StickyAction,
   TrainCard,
-} from "../../ds"
+} from "@/ds"
 import { storyClient } from "../../mocks/client"
 import { resetFakeAuth } from "../../mocks/auth"
 import { onDbChange, resetDb } from "../../mocks/db"
-import { tipMessage } from "../data"
-import { ProtoLayout } from "../nav"
-import { prototypeScreens } from "../prototypes"
-import { LoginScreen } from "../screens/LoginScreen"
-import { StartScreen } from "../screens/StartScreen"
+import { tipMessage } from "@/screens/tips"
+import AppSection from "@/screens/routes"
+import { LoginScreen } from "@/screens/LoginScreen"
+import { StartScreen } from "@/screens/StartScreen"
 import { atLeast, inviteLink, inviter, sharedTrain as train, useInvite } from "./state"
 
 const NEW_USER = { firstName: "", lastName: "", email: "", phone: "", swishPhone: "", personalNumber: "", onboardingComplete: false }
 
 /**
- * Sara's phone, all prototype screens: the text from Hannes, the invite page, Logga in,
+ * PROTOTYPE. Sara's phone: the text from Hannes, the invite page, Logga in,
  * Kom igång with the commute filled in from the link, then her Hem and Kräv ersättning.
  */
 export function InviteePhone() {
@@ -64,12 +63,8 @@ export function InviteePhone() {
           <Route path="/messages" element={<Messages />} />
           <Route path="/" element={<InviteLanding />} />
           <Route path="/login" element={<LoginScreen back={{ label: "Tipset", to: "/" }} />} />
-          <Route path="/start" element={<StartScreen prefill={{ from: train.fromStation, to: train.toStation, time: train.scheduledDeparture, source: `${inviter} tips` }} />} />
-          <Route path="/app" element={<ProtoLayout />}>
-            {Object.entries(prototypeScreens()).map(([path, el]) =>
-              path === "" ? <Route key="index" index element={el} /> : <Route key={path} path={path} element={el} />
-            )}
-          </Route>
+          <Route path="/onboarding" element={<StartScreen prefill={{ from: train.fromStation, to: train.toStation, time: train.scheduledDeparture, source: `${inviter} tips` }} />} />
+          <Route path="/app/*" element={<AppSection />} />
         </Routes>
       </MemoryRouter>
       <Toaster position="bottom-center" />

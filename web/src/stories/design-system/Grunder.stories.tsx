@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { Button } from "@/components/ui/button"
 import { TrainLoader } from "@/components/ui/train-loader"
 
 /** The basics every screen is built from: colour tokens, type scale and buttons. */
@@ -49,28 +48,6 @@ export const Typografi: Story = {
       <p className="text-[17px] text-muted-foreground">Sammanlagt 297 kr att hämta</p>
       <p className="text-[15px]">Brödtext och listor, 15 px.</p>
       <p className="text-[13px] text-muted-foreground">Hjälptext och detaljer, 13 px.</p>
-    </div>
-  ),
-}
-
-export const Knappar: Story = {
-  render: () => (
-    <div className="flex max-w-sm flex-col gap-3">
-      <Button className="h-14 w-full rounded-2xl bg-primary text-[17px] font-bold text-primary-foreground hover:bg-primary/90">
-        Huvudknapp, en per skärm
-      </Button>
-      <Button variant="outline" className="h-12 w-full rounded-lg">
-        Tillbaka
-      </Button>
-      <button className="flex h-12 items-center justify-center rounded-2xl border border-border bg-card text-[15px] font-semibold">
-        Lägg till nytt kort
-      </button>
-      <button className="flex h-11 items-center justify-center rounded-xl text-[15px] font-medium text-muted-foreground hover:bg-muted">
-        Dölj resan, jag vill inte kräva den
-      </button>
-      <Button className="h-12 w-full rounded-lg bg-foreground text-[15px] font-semibold text-background hover:bg-foreground/90">
-        Före inloggning: landning och login
-      </Button>
     </div>
   ),
 }

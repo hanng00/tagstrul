@@ -1,11 +1,9 @@
-import { useParams, useNavigate } from "react-router"
-import { ArrowLeft, Calendar, Clock, ChevronRight } from "lucide-react"
-import { Logo } from "@/components/Logo"
-import { Button } from "@/components/ui/button"
-import { useAuth } from "@/lib/queries"
+import { useParams } from "react-router"
 import { SEO } from "@/components/SEO"
 import { BreadcrumbSchema } from "@/components/StructuredData"
 import { blogPosts } from "@/data/blog-posts"
+import { useAuth } from "@/lib/queries"
+import { EmptyState, Hero, Note, Page, PrimaryButton, Prose, PublicFooter, PublicHeader, Screen, Section } from "@/ds"
 
 interface BlogContent {
   title: string
@@ -225,43 +223,29 @@ const blogContent: Record<string, BlogContent> = {
 
 export function BlogPostPage() {
   const { slug } = useParams<{ slug: string }>()
-  const navigate = useNavigate()
-  const { isAuthenticated, isLoading } = useAuth()
-
+  const { isAuthenticated } = useAuth()
   const post = slug ? blogContent[slug] : null
   const postMeta = blogPosts.find((p) => p.slug === slug)
-
-  const handleAuthAction = () => {
-    navigate(isAuthenticated ? "/app" : "/login")
-  }
+  const header = <PublicHeader back={{ label: "Blogg", to: "/blogg" }} action={isAuthenticated ? { label: "Till appen", to: "/app" } : { label: "Logga in", to: "/login" }} />
 
   if (!post || !postMeta) {
     return (
-      <div className="flex min-h-svh flex-col bg-background">
+      <Page>
         <SEO title="Artikel hittades inte" noindex />
-        <header className="flex items-center justify-between section-padding py-4">
-          <Logo size="small" />
-        </header>
-        <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
-          <h1 className="text-xl font-semibold text-foreground">
-            Artikeln hittades inte
-          </h1>
-          <Button onClick={() => navigate("/blogg")} className="mt-6">
-            Till bloggen
-          </Button>
-        </div>
-      </div>
+        {header}
+        <Screen>
+          <Section title="Bloggen">
+            <EmptyState title="Artikeln finns inte" action={<PrimaryButton to="/blogg">Till bloggen</PrimaryButton>} />
+          </Section>
+        </Screen>
+      </Page>
     )
   }
 
+  const date = new Date(post.date).toLocaleDateString("sv-SE", { day: "numeric", month: "long", year: "numeric" })
   return (
-    <div className="flex min-h-svh flex-col bg-background">
-      <SEO
-        title={post.title}
-        description={post.description}
-        canonical={`/blogg/${slug}`}
-        ogType="article"
-      />
+    <Page>
+      <SEO title={post.title} description={post.description} canonical={`/blogg/${slug}`} ogType="article" />
       <BreadcrumbSchema
         items={[
           { name: "Hem", url: "/" },
@@ -269,103 +253,18 @@ export function BlogPostPage() {
           { name: post.title, url: `/blogg/${slug}` },
         ]}
       />
-
-      <header className="flex items-center justify-between section-padding py-4">
-        <Logo size="small" />
-        <nav className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleAuthAction}
-            className="h-10 px-4 text-sm sm:h-9"
-          >
-            {isLoading ? "" : isAuthenticated ? "Till appen" : "Logga in"}
-          </Button>
-        </nav>
-      </header>
-
-      <main className="flex-1">
-        <article className="section-padding py-8 sm:py-12">
-          <div className="mx-auto max-w-2xl">
-            <button
-              onClick={() => navigate("/blogg")}
-              className="mb-6 flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <ArrowLeft className="size-4" />
-              Blogg
-            </button>
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Calendar className="size-3" />
-                {new Date(post.date).toLocaleDateString("sv-SE", {
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                })}
-              </span>
-              <span className="flex items-center gap-1">
-                <Clock className="size-3" />
-                {post.readTime}
-              </span>
-            </div>
-            <h1 className="mt-4 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              {post.title}
-            </h1>
-            <p className="mt-3 text-lg text-muted-foreground">
-              {post.description}
-            </p>
-
-            <div className="prose-custom mt-8">{post.content}</div>
-          </div>
+      {header}
+      <Hero eyebrow={`${date} · ${post.readTime}`} title={post.title} lead={post.description} />
+      <Screen>
+        <article>
+          <Prose>{post.content}</Prose>
         </article>
-
-        <section className="border-t border-border bg-muted/30 section-padding py-8 sm:py-10">
-          <div className="mx-auto max-w-2xl">
-            <div className="rounded-2xl border border-border bg-card p-6 text-center sm:p-8">
-              <h2 className="text-lg font-semibold text-foreground">
-                Få ersättning automatiskt
-              </h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Registrera ditt Movingo-kort så bevakar vi dina resor och hjälper dig kräva
-                tillbaka pengar vid förseningar.
-              </p>
-              <Button
-                onClick={handleAuthAction}
-                className="mt-6 h-12 w-full rounded-lg bg-foreground px-6 text-[15px] font-semibold text-background transition-transform hover:bg-foreground/90 active:scale-[0.98] sm:w-auto"
-              >
-                {isAuthenticated ? "Till appen" : "Kom igång gratis"}
-                <ChevronRight className="ml-1 size-4" />
-              </Button>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="border-t border-border section-padding py-6">
-        <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 sm:flex-row sm:justify-between">
-          <Logo size="small" />
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            <a
-              href="/om"
-              className="text-xs text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Om oss
-            </a>
-            <a
-              href="/integritet"
-              className="text-xs text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Integritet
-            </a>
-            <a
-              href="/villkor"
-              className="text-xs text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Villkor
-            </a>
-          </div>
-        </div>
-      </footer>
-    </div>
+        <Section title="Få pengarna utan att tänka på det">
+          <PrimaryButton to={isAuthenticated ? "/app" : "/login"}>{isAuthenticated ? "Till appen" : "Kom igång gratis"}</PrimaryButton>
+          <Note>Lägg in ditt Movingo-kort, så bevakar vi tågen och fyller i kravet när de är sena.</Note>
+        </Section>
+      </Screen>
+      <PublicFooter />
+    </Page>
   )
 }

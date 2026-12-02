@@ -9,7 +9,7 @@ const config: StorybookConfig = {
   addons: ["@storybook/addon-docs"],
   framework: { name: "@storybook/react-vite", options: {} },
   staticDirs: ["../public"],
-  storySorts: [{ order: ["Introduktion", "Flöden", ["Hem", "Kräv ersättning", "Har du fått pengarna?", "Pendlingar", "Tipsa en kollega", "Bjud in", "Kom igång"], "Designsystem", ["Principer", "Komponenter", "Grunder"], "I appen idag", ["Skärmar", "Komponenter"]] }],
+  storySorts: [{ order: ["Introduktion", "Flöden", ["Startsidan", "Hem", "Kräv ersättning", "Har du fått pengarna?", "Pendlingar", "Tipsa en kollega", "Bjud in", "Kom igång"], "Designsystem", ["Principer", "Komponenter", "Grunder"]] }],
   core: { disableTelemetry: true },
   // Never let a story reach the real API or analytics, whatever .env says.
   // Login uses a stand-in for Cognito (src/stories/mocks/auth.ts).

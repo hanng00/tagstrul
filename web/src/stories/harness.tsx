@@ -1,18 +1,13 @@
 import { useState, type ReactNode } from "react"
 import { MemoryRouter, Route, Routes } from "react-router"
 import { QueryClientProvider } from "@tanstack/react-query"
-import { AppLayout } from "@/components/AppLayout"
 import { Toaster } from "@/components/ui/sonner"
-import { HomePage } from "@/pages/HomePage"
-import { ClaimPage } from "@/pages/ClaimPage"
-import { ClaimAllPage } from "@/pages/ClaimAllPage"
-import { RoutesPage } from "@/pages/RoutesPage"
-import { CommutePage } from "@/pages/trips/TripLogPage"
-import { ProfilePage } from "@/pages/ProfilePage"
+import { PhoneContainerCtx } from "@/ds/phone-context"
+import AppSection from "@/screens/routes"
+import { LoginScreen } from "@/screens/LoginScreen"
+import { StartScreen } from "@/screens/StartScreen"
 import { resetDb, type DbOverrides } from "./mocks/db"
 import { storyClient } from "./mocks/client"
-import { PhoneContainerCtx } from "./phone-context"
-import { ProtoLayout } from "./flows/nav"
 
 /**
  * A phone-sized screen. `transform` makes it the containing block for `position: fixed`,
@@ -42,52 +37,31 @@ export interface AppStoryProps {
   path?: string
   /** What the fake backend holds when the story starts. */
   data?: DbOverrides
-  /**
-   * Swap one screen for a prototype, keyed by route path below /app (e.g. "claim/:delayId").
-   * A key the app doesn't have adds a new screen inside the app; a key starting with "/"
-   * adds one outside it, like the lock screen.
-   */
-  screens?: Record<string, ReactNode>
-  /** The prototype frame: tab bar always lit, slide transitions. Off shows the app's own. */
-  protoNav?: boolean
+  /** Signed out, for flows that start at Logga in. */
+  signedOut?: boolean
+  /** Pages outside the app, keyed by path, e.g. the lock screen at "/lock". */
+  outside?: Record<string, ReactNode>
 }
 
-const REAL_SCREENS = ["", "claim/:delayId", "claim-all", "routes", "profile"]
-
 /**
- * The real app below /app, on a fake backend. Everything is clickable: claiming a trip,
- * adding a card or hiding a trip changes the data, and the screens follow.
+ * The app's real routes and screens, on a fake backend. Everything is clickable: claiming a
+ * trip, adding a card or answering a question changes the data, and the screens follow.
  */
-export function AppStory({ path = "/app", data = {}, screens = {}, protoNav = false }: AppStoryProps) {
+export function AppStory({ path = "/app", data = {}, signedOut, outside = {} }: AppStoryProps) {
   const [client] = useState(() => {
     resetDb(data)
-    return storyClient()
+    return storyClient({ signedIn: !signedOut })
   })
-  const pick = (key: string, real: ReactNode) => screens[key] ?? real
-
   return (
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="/app" element={protoNav ? <ProtoLayout /> : <AppLayout />}>
-            <Route index element={pick("", <HomePage />)} />
-            <Route path="claim/:delayId" element={pick("claim/:delayId", <ClaimPage />)} />
-            <Route path="claim-all" element={pick("claim-all", <ClaimAllPage />)} />
-            <Route path="routes" element={pick("routes", <RoutesPage />)} />
-            <Route path="routes/:routeId/trips" element={<CommutePage />} />
-            <Route path="routes/:routeId/stats" element={<CommutePage />} />
-            <Route path="profile" element={pick("profile", <ProfilePage />)} />
-            {Object.entries(screens)
-              .filter(([k]) => !k.startsWith("/") && !REAL_SCREENS.includes(k))
-              .map(([k, el]) => (
-                <Route key={k} path={k} element={el} />
-              ))}
-          </Route>
-          {Object.entries(screens)
-            .filter(([k]) => k.startsWith("/"))
-            .map(([k, el]) => (
-              <Route key={k} path={k} element={el} />
-            ))}
+          <Route path="/app/*" element={<AppSection />} />
+          <Route path="/login" element={<LoginScreen />} />
+          <Route path="/onboarding" element={<StartScreen />} />
+          {Object.entries(outside).map(([k, el]) => (
+            <Route key={k} path={k} element={el} />
+          ))}
           <Route path="*" element={<LeftTheApp />} />
         </Routes>
       </MemoryRouter>
