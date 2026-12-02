@@ -42,6 +42,9 @@ const StorybookPage = lazy(() =>
 const StoryFramePage = lazy(() =>
   import("@/storybook/StoryFramePage").then((m) => ({ default: m.StoryFramePage }))
 )
+const FlowFramePage = lazy(() =>
+  import("@/storybook/flows/FlowFramePage").then((m) => ({ default: m.FlowFramePage }))
+)
 const RoutesPage = lazy(() =>
   import("@/pages/RoutesPage").then((m) => ({ default: m.RoutesPage }))
 )
@@ -106,6 +109,7 @@ export function App() {
             <Route path="/tack" element={<ThankYouPage />} />
             <Route path="/storybook" element={<StorybookPage />} />
             <Route path="/storybook/frame/:screen/:delayId?" element={<StoryFramePage />} />
+            <Route path="/storybook/flow/:start" element={<FlowFramePage />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/admin/data" element={<AdminDataPage />} />

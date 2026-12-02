@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { useParams, useSearchParams } from "react-router"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { QueryClientProvider } from "@tanstack/react-query"
 import { Helmet } from "react-helmet-async"
-import { queryKeys } from "@/lib/queries"
 import { AppChrome } from "@/components/AppLayout"
 import { HomePage } from "@/pages/HomePage"
 import { ClaimAllPage } from "@/pages/ClaimAllPage"
@@ -10,10 +9,10 @@ import { ClaimPage } from "@/pages/ClaimPage"
 import { RoutesPage } from "@/pages/RoutesPage"
 import { ProfilePage } from "@/pages/ProfilePage"
 import { CommutePage } from "@/pages/trips/TripLogPage"
-import { pairStats, routeStats } from "./statsFixtures"
+import { pairStats } from "./statsFixtures"
 import { RoutePreviewCard } from "@/components/RoutePreview"
-import { tripLog } from "./tripFixtures"
-import { profile, scenarios, type ScenarioId } from "./fixtures"
+import type { ScenarioId } from "./fixtures"
+import { seededClient } from "./seeded-client"
 
 const screens: Record<string, { tab: string; render: (id?: string) => ReactNode }> = {
   home: { tab: "/app", render: () => <HomePage /> },
@@ -38,40 +37,6 @@ const screens: Record<string, { tab: string; render: (id?: string) => ReactNode 
       </div>
     ),
   },
-}
-
-/** A query cache pre-filled with sample data, so real screens render without the API. */
-function seededClient(scenarioId: ScenarioId) {
-  const scenario = scenarios[scenarioId] ?? scenarios.inbox
-  const client = new QueryClient({
-    defaultOptions: {
-      queries: {
-        staleTime: Infinity,
-        gcTime: Infinity,
-        retry: false,
-        refetchOnMount: false,
-        refetchOnWindowFocus: false,
-        refetchOnReconnect: false,
-      },
-      mutations: { retry: false },
-    },
-  })
-  client.setQueryData(["auth", "tokens"], {
-    idToken: "storybook",
-    accessToken: "storybook",
-    refreshToken: "storybook",
-    expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 365,
-  })
-  client.setQueryData(queryKeys.delays, scenario.delays)
-  client.setQueryData(queryKeys.claims, scenario.claims)
-  client.setQueryData(queryKeys.routes, scenario.routes)
-  client.setQueryData(queryKeys.movingoCards, scenario.cards)
-  client.setQueryData(queryKeys.profile, profile)
-  for (const r of scenario.routes) {
-    client.setQueryData(queryKeys.trips(r.routeId), tripLog)
-    client.setQueryData(queryKeys.routeStats(r.routeId), { ...routeStats, routeId: r.routeId })
-  }
-  return client
 }
 
 /**
