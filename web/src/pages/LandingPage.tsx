@@ -2,12 +2,16 @@ import { useState } from "react"
 import { useNavigate } from "react-router"
 import { SEO } from "@/components/SEO"
 import { FAQSchema, HowToSchema, OrganizationSchema, SoftwareApplicationSchema, WebSiteSchema } from "@/components/StructuredData"
+import snapshot from "@/data/commute-snapshot.json"
+import { COMMUTES } from "@/data/commutes"
 import { faqItems } from "@/data/faq"
 import { popularRoutes, stationToSlug } from "@/data/popular-routes"
 import { useAuth } from "@/lib/queries"
+import type { PairStats } from "@/types"
 import {
   ExpandRow,
   Hero,
+  LineMap,
   ListCard,
   ListRow,
   Note,
@@ -18,22 +22,23 @@ import {
   PublicHeader,
   QuietButton,
   RouteRoller,
+  RouteWorth,
   Screen,
   Section,
   SheetField,
   Stack,
   StationInput,
   Steps,
+  formatKr,
+  shortDate,
 } from "@/ds"
 
-/** The commutes most people have, rolled through above the fold. */
-const COMMUTES = [
-  { from: "Uppsala C", to: "Stockholm C" },
-  { from: "Västerås C", to: "Stockholm C" },
-  { from: "Eskilstuna C", to: "Stockholm C" },
-  { from: "Enköping", to: "Stockholm C" },
-  { from: "Örebro C", to: "Stockholm C" },
-]
+/**
+ * What the commutes paid, saved with the site (scripts/snapshot-commutes.ts), so the numbers
+ * are there the moment the page is: the live endpoint takes seconds.
+ */
+const STATS = snapshot as unknown as PairStats[]
+const statsFor = (r: { from: string; to: string }) => STATS.find((s) => s.stations[0] === r.from && s.stations[1] === r.to) ?? STATS[0]
 
 /**
  * The start page. Above the fold: what Tågstrul does in one line, then what the common
@@ -69,12 +74,16 @@ export function LandingPage() {
           <RouteRoller routes={COMMUTES}>
             {(route) => (
               <Stack>
-                <PairWorth from={route.from} to={route.to} size="lg" />
+                <LineMap from={route.from} to={route.to} />
+                <RouteWorth stats={statsFor(route)} size="lg" source={false} />
                 <PrimaryButton onClick={() => start(route)}>Bevaka {route.from.replace(/ C$/, "")} – {route.to.replace(/ C$/, "")}</PrimaryButton>
               </Stack>
             )}
           </RouteRoller>
-          <Note>Riktiga tåg, inte en uppskattning: varje avgång på sträckan, som Trafikverket rapporterat den.</Note>
+          <Note>
+            Riktiga tåg, inte en uppskattning: varje avgång {shortDate(STATS[0].since ?? "")}–{shortDate(STATS[0].until ?? "")}, som Trafikverket rapporterat
+            den. Räknat på {STATS[0].reference.cardLabel} för {formatKr(STATS[0].reference.cardPrice)}.
+          </Note>
         </Section>
 
         <OtherRoute onStart={start} />

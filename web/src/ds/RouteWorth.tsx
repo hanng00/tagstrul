@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { ArrowRight } from "lucide-react"
 import { usePairStats } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 import type { PairStats } from "@/types"
@@ -13,7 +12,20 @@ const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)
  * line is why anyone would bother. With `onPickTime`, the departures nearest `time` show
  * with their own record, so picking one is an informed choice.
  */
-export function RouteWorth({ stats, size = "md", time, onPickTime }: { stats: PairStats; size?: "md" | "lg"; time?: string; onPickTime?: (time: string) => void }) {
+export function RouteWorth({
+  stats,
+  size = "md",
+  time,
+  onPickTime,
+  source = true,
+}: {
+  stats: PairStats
+  size?: "md" | "lg"
+  time?: string
+  onPickTime?: (time: string) => void
+  /** The line on where the numbers come from. Off when the page says it once, below. */
+  source?: boolean
+}) {
   if (!stats.enoughData) {
     return (
       <div className="rounded-2xl bg-muted px-4 py-3">
@@ -68,10 +80,12 @@ export function RouteWorth({ stats, size = "md", time, onPickTime }: { stats: Pa
           ))}
         </div>
       )}
+      {source && (
       <p className={cn("text-[12px] text-muted-foreground", size === "lg" ? "mt-4" : "mt-2")}>
         {stats.total.runs} tåg åt båda hållen senaste {stats.days} dagarna, enligt Trafikverket. Räknat på {stats.reference.cardLabel} för{" "}
         {formatKr(stats.reference.cardPrice)}.
       </p>
+      )}
     </div>
   )
 }
@@ -89,7 +103,8 @@ const short = (station: string) => station.replace(/ C$/, "")
 
 /**
  * A few routes, one at a time, rolling on by themselves so a page shows what the app does
- * before anyone types. Tapping a route's name stops the rolling on that one.
+ * before anyone types: the names on top, the route's content under them. Tapping a name
+ * stops the rolling on that route.
  */
 export function RouteRoller({
   routes,
@@ -128,10 +143,7 @@ export function RouteRoller({
           </button>
         ))}
       </div>
-      <p key={`${route.from}-${route.to}`} className="animate-fade-in mt-4 flex items-center gap-2 px-1 text-lg font-bold tracking-tight">
-        {route.from} <ArrowRight className="size-4 text-muted-foreground" aria-label="till" /> {route.to}
-      </p>
-      <div key={index} className="animate-fade-in mt-3">
+      <div key={index} className="animate-fade-in mt-2">
         {children(route)}
       </div>
     </div>
