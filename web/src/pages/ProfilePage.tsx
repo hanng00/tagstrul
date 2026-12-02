@@ -441,7 +441,7 @@ export function MovingoCardView({ card, onDelete }: { card: MovingoCard; onDelet
   )
 }
 
-function AddMovingoCardForm({
+export function AddMovingoCardForm({
   onAdd,
   onCancel,
 }: {

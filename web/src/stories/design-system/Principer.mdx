@@ -1,0 +1,51 @@
+import { Meta } from "@storybook/addon-docs/blocks"
+
+<Meta title="Designsystem/Principer" />
+
+# Principer
+
+Reglerna bakom varje skärm under Flöden. Komponenterna under **Designsystem / Komponenter** är byggda för att följa dem; en skärm som behöver något annat är en signal att regeln eller komponenten ska ändras, inte att skärmen ska få en egen lösning.
+
+## 1. Hem är en fast stapel
+
+Statusrad, sedan **Att kräva**, **Pengar** och **Dina tåg**. Alltid i den ordningen. Bara innehållet i varje sektion ändras. Inget skjuts in mellan sektionerna när det händer något, så Hem ser likadan ut varje gång man öppnar appen.
+
+## 2. Ett mönster för en sektion
+
+`Rubrik  ●  Visa mer ›` och under det det viktigaste just nu: ett kort eller högst tre rader. "Visa mer" öppnar en skärm som **heter samma sak** som rubriken. Komponent: `Section` med `SectionHeader`.
+
+## 3. Frågor bor där de hör hemma
+
+"Har du fått 170 kr?" handlar om pengar, så den är första raden i **Pengar**, inte en egen sektion. Rubriken får en räknare (`CountDot`) så länge en fråga väntar.
+
+## 4. En push landar i sin sektion
+
+En notis öppnar platsen där innehållet redan bor, scrollad dit och markerad (`Section highlight`). Det finns inga skärmar som bara finns för en push. Förseningsnotisen med "Tipsa" öppnar Profil › Tipsa en kollega; "Har du fått pengarna?" öppnar Hem vid Pengar.
+
+## 5. Undersidor säger var de kommer ifrån
+
+`‹ Hem` ovanför rubriken (`BackHeader`), och tillbaka går alltid dit. Flikens rot har `TabHeader`. Sidor utanför appen (tipslänken, Logga in, Kom igång) har `PublicHeader`.
+
+## 6. Varje flik har sin egen stack
+
+Det man öppnar från Hem ligger i Hems stack: Pengar, Dina tåg, en pendlings resor (`‹ Dina tåg`), Kräv ersättning. Samma resor från Pendlingar ligger i Pendlingars stack (`‹ Pendlingar`). Fliken man är i lyser alltid.
+
+## 7. Lådor för att ändra en sak, skärmar för listor
+
+En `Sheet` ändrar en sak: en avgång, vilket kort, en ny pendling, en resa ("Det här var mitt tåg"). Listor och översikter är skärmar.
+
+## 8. En primär handling per skärm
+
+En `PrimaryButton` per skärm, i en `StickyAction` när den är skärmens mål (Skicka, Börja bevaka). Andra vägar är `SecondaryButton` eller `QuietButton`. Ta bort är en röd `QuietButton`, aldrig primär.
+
+## 9. Fyll i det vi vet
+
+Kräv ersättning och Kom igång är en skärm var. Det vi redan vet visas som fakta med "Ändra" för undantagen (`InlineEditRow`); bara det vi inte kan veta är ett fält.
+
+## 10. Ändra på plats
+
+En rad ändras i raden, aldrig ett stort fält. "Ändra" gör värdet till ett litet fält på samma plats, med ✓ och ✕ där länken satt; raden behåller sin höjd (`InlineEditRow`). Det man väljer ur en lista, som ett kort eller en station, öppnar en låda (`PickerRow`). Fyller man i något för första gången (Kom igång, Logga in) är raderna fält direkt (`InlineEditRow live`).
+
+## 11. Bara appens tokens
+
+Färger, radier och typografi kommer från appens tokens (se Grunder). Skärmar har inga egna klassträngar; allt utseende bor i `src/stories/ds`. Telefonen runt appen (låsskärm, notiser, sms, delningsark) är undantaget: den ska se ut som telefonen.
