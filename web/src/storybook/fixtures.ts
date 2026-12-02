@@ -29,6 +29,7 @@ function delay(partial: Partial<Delay> & Pick<Delay, "delayId">): Delay {
     claimable: true,
     claimed: false,
     claimDeadline: isoDay(80),
+    operator: "malartag",
     ...partial,
   }
 }
