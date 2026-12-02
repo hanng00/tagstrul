@@ -3,12 +3,12 @@ import { AppStory } from "../harness"
 import { flowRender } from "./flow-story"
 
 /**
- * Tipsa en kollega. Its home is under Profil, with "Dina tips har gett X kr": what your tips
- * did for others. It's also offered at the two high points: on Skickat ("Satt någon mer på
+ * Tipsa en kollega. Its home is under Profil. It's also offered at the two high points: on Skickat ("Satt någon mer på
  * tåget?") and after "Ja, pengarna kom" on Hem. From Hem it opens in Hem's stack (‹ Hem).
  *
- * Tågstrul is free, so the reason to tip is that the colleague gets the same money, and the
- * counter shows it. Tips are stored only in the fake backend.
+ * Tågstrul is free, so the reason to tip is that the colleague gets the same money. "Skicka
+ * tipset" opens the phone's share sheet with the train and a link to the line's page. Tips
+ * aren't tracked yet; Bjud in shows how following them could work.
  *
  * The two-phone version, with the colleague's side, is under Bjud in.
  */
@@ -16,7 +16,7 @@ const meta = {
   title: "Flöden/Tipsa en kollega",
   component: AppStory,
   render: flowRender(),
-  argTypes: { screens: { table: { disable: true } }, protoNav: { table: { disable: true } } },
+  argTypes: { outside: { table: { disable: true } } },
 } satisfies Meta<typeof AppStory>
 
 export default meta

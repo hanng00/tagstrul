@@ -14,6 +14,7 @@ import {
   DetailRow,
   DirectionIcon,
   EmptyState,
+  ExpandRow,
   FieldRow,
   Hero,
   IconButton,
@@ -33,6 +34,9 @@ import {
   Notification,
   Panel,
   PickerRow,
+  PublicFooter,
+  RouteRoller,
+  RouteWorth,
   PublicHeader,
   PrimaryButton,
   QuestionCard,
@@ -54,13 +58,14 @@ import {
   ToggleRow,
   TrainCard,
   TrainRow,
-} from "../ds"
+} from "@/ds"
 import { storyClient } from "../mocks/client"
 import { isoDay } from "../mocks/db"
-import { PhoneContainerCtx } from "../phone-context"
+import { PhoneContainerCtx } from "@/ds/phone-context"
+import { pairStats } from "../fixtures/statsFixtures"
 
 /**
- * The design system every flow is built from (src/stories/ds). Screens use only these, so a
+ * The design system the app is built from (src/ds). Screens use only these, so a
  * change here shows up everywhere. Colours, radius and type come from the app's tokens.
  *
  * - **Hem is a fixed stack of Sections.** Each one is `SectionHeader` (title, CountDot, "Visa
@@ -474,6 +479,47 @@ export const Sidhuvud: Story = {
         <Loading />
       </Variant>
     </div>
+  ),
+}
+
+export const Stracka: Story = {
+  name: "RouteWorth, RouteRoller",
+  render: () => (
+    <>
+      <Variant name="RouteWorth: vad en sträcka gett, i Ny pendling och Kom igång">
+        <RouteWorth stats={pairStats} time="07:40" onPickTime={() => {}} />
+      </Variant>
+      <Variant name="RouteWorth size=lg">
+        <RouteWorth stats={pairStats} size="lg" />
+      </Variant>
+      <Variant name="RouteRoller: rullar själv på startsidan, tryck för att stanna">
+        <RouteRoller routes={[{ from: "Uppsala C", to: "Stockholm C" }, { from: "Västerås C", to: "Stockholm C" }, { from: "Eskilstuna C", to: "Stockholm C" }]}>
+          {() => <RouteWorth stats={pairStats} size="lg" />}
+        </RouteRoller>
+      </Variant>
+      <Variant name="RouteWorth: för lite data">
+        <RouteWorth stats={{ ...pairStats, enoughData: false, total: { ...pairStats.total, runs: 42 } }} />
+      </Variant>
+    </>
+  ),
+}
+
+export const Fragor: Story = {
+  name: "ExpandRow, PublicFooter",
+  render: () => (
+    <>
+      <Variant name="ExpandRow: vanliga frågor">
+        <ListCard>
+          <ExpandRow title="Behöver jag spara kvitto?">Nej, med Movingo-kort räcker kortnumret.</ExpandRow>
+          <ExpandRow title="Är tjänsten gratis?">Ja, just nu är Tågstrul helt gratis.</ExpandRow>
+        </ListCard>
+      </Variant>
+      <div className="-mx-5">
+        <Variant name="PublicFooter">
+          <PublicFooter />
+        </Variant>
+      </div>
+    </>
   ),
 }
 

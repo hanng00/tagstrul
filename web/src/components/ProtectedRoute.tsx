@@ -1,21 +1,11 @@
-import { Navigate, Outlet } from "react-router"
+import { Navigate, Outlet, useLocation } from "react-router"
 import { useAuth } from "@/lib/queries"
-import { TrainLoader } from "@/components/ui/train-loader"
+import { Loading } from "@/ds"
 
 export function ProtectedRoute() {
+  const { search } = useLocation()
   const { isAuthenticated, isLoading } = useAuth()
-
-  if (isLoading) {
-    return (
-      <div className="flex min-h-svh items-center justify-center bg-background">
-        <TrainLoader size="lg" />
-      </div>
-    )
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />
-  }
-
+  if (isLoading) return <Loading />
+  if (!isAuthenticated) return <Navigate to={`/login${search}`} replace />
   return <Outlet />
 }

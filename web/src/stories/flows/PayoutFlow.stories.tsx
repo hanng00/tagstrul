@@ -11,14 +11,14 @@ import { flowRender } from "./flow-story"
  * "de sa nej"). Fått tillbaka updates right there. Pengar › Visa mer has every question and
  * the history.
  *
- * "Fråga igen om en vecka" is stored only in the fake backend.
+ * "Fråga igen om en vecka" is kept on the phone, since the API has no field for it yet.
  */
 const meta = {
   title: "Flöden/Har du fått pengarna?",
   component: AppStory,
   render: flowRender({ "/lock": <PushToClaims /> }),
   parameters: { navPath: "Push → Hem, Pengar (markerad)" },
-  argTypes: { screens: { table: { disable: true } }, protoNav: { table: { disable: true } } },
+  argTypes: { outside: { table: { disable: true } } },
 } satisfies Meta<typeof AppStory>
 
 export default meta

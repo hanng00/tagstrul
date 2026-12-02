@@ -1,9 +1,10 @@
+import { useState } from "react"
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router"
 import { Users } from "lucide-react"
 import { Toaster } from "@/components/ui/sonner"
-import { AppIcon, EmptyState, LockScreen, Notification, NotificationBanner, PrimaryButton, Screen, TabHeader } from "../../ds"
-import { ProtoLayout } from "../nav"
-import { TipsaView } from "../screens/TipsaScreen"
+import { AppLayout } from "@/components/AppLayout"
+import { AppIcon, EmptyState, LockScreen, Notification, NotificationBanner, PrimaryButton, Screen, ShareSheet, TabHeader } from "@/ds"
+import { TipsaView } from "@/screens/TipsaScreen"
 import { atLeast, invitee, inviteeContact, invitersTips, inviteLink, sharedTrain as train, useInvite } from "./state"
 
 const TIPSA = "/app/profile/tipsa"
@@ -17,7 +18,7 @@ export function InviterPhone() {
     <MemoryRouter initialEntries={["/lock"]}>
       <Routes>
         <Route path="/lock" element={<Lock />} />
-        <Route path="/app" element={<ProtoLayout />}>
+        <Route path="/app" element={<AppLayout />}>
           <Route path="profile/tipsa" element={<Tipsa />} />
           <Route path="*" element={<OutsideFlow />} />
           <Route index element={<OutsideFlow />} />
@@ -51,17 +52,22 @@ function Lock() {
 function Tipsa() {
   const { stage, reach } = useInvite()
   const { tips, sara } = invitersTips(stage)
+  const [sharing, setSharing] = useState(false)
   return (
-    <TipsaView
-      parent={{ label: "Profil", to: "/app/profile" }}
-      tips={tips}
-      train={train}
-      link={inviteLink}
-      contacts={[inviteeContact, "Maja Holm", "Erik Sund", "Omar Ali"]}
-      enabled={atLeast(stage, "sent") ? [] : [inviteeContact]}
-      following={sara}
-      onSend={() => reach("sent")}
-    />
+    <>
+      <TipsaView parent={{ label: "Profil", to: "/app/profile" }} tips={tips} train={train} link={inviteLink} following={sara} onShare={() => setSharing(true)} />
+      {sharing && (
+        <ShareSheet
+          contacts={[inviteeContact, "Maja Holm", "Erik Sund", "Omar Ali"]}
+          enabled={atLeast(stage, "sent") ? [] : [inviteeContact]}
+          onClose={() => setSharing(false)}
+          onPick={() => {
+            setSharing(false)
+            reach("sent")
+          }}
+        />
+      )}
+    </>
   )
 }
 
