@@ -15,7 +15,7 @@ const meta = {
   component: AppStory,
   render: flowRender(),
   parameters: { navPath: "Hem → Kräv ersättning" },
-  argTypes: { screens: { table: { disable: true } }, protoNav: { table: { disable: true } } },
+  argTypes: { outside: { table: { disable: true } } },
 } satisfies Meta<typeof AppStory>
 
 export default meta
@@ -58,7 +58,7 @@ export const ForstaGangen: Story = {
     docs: {
       description: {
         story:
-          "Kortnumret är det enda att skriva. Prova BWTF8E962. Kortet sparas på profilen. (I prototypen blir det ett 30-dagarskort från resdagen; på riktigt behöver vi korttyp och datum också.)",
+          "Kortnumret är det enda att skriva. Prova BWTF8E962. Kortet sparas på profilen som ett 30-dagarskort från resdagen, och kan ändras där.",
       },
     },
   },

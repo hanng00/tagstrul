@@ -17,7 +17,7 @@ const meta = {
   component: AppStory,
   render: flowRender(),
   parameters: { navPath: "Hem → Pengar / Dina tåg (Visa mer)" },
-  argTypes: { screens: { table: { disable: true } }, protoNav: { table: { disable: true } } },
+  argTypes: { outside: { table: { disable: true } } },
 } satisfies Meta<typeof AppStory>
 
 export default meta

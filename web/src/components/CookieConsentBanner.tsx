@@ -1,7 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { Link } from "react-router"
-import { X } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { QuietButton, SecondaryButton } from "@/ds"
 import { setGaConsent } from "@/lib/ga"
 
 const COOKIE_CONSENT_KEY = "cookie-consent"
@@ -61,51 +60,21 @@ export function CookieConsentBanner() {
     return null
   }
 
+  // Small and at the bottom, so the start page's numbers stay in view.
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 p-4 sm:p-6">
-      <div className="mx-auto max-w-lg animate-fade-up rounded-xl border border-border bg-card p-4 shadow-lg sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex-1">
-            <p className="text-sm font-medium text-foreground">
-              Vi använder cookies
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Vi använder cookies för att förbättra din upplevelse och analysera
-              hur tjänsten används.{" "}
-              <Link
-                to="/cookies"
-                className="underline underline-offset-2 hover:text-foreground"
-              >
-                Läs mer
-              </Link>
-            </p>
-          </div>
-          <button
-            onClick={handleReject}
-            className="shrink-0 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            aria-label="Stäng"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-          <Button
-            variant="outline"
-            onClick={handleReject}
-            className="flex-1"
-          >
-            Endast nödvändiga
-          </Button>
-          <Button
-            onClick={handleAccept}
-            className="flex-1"
-          >
-            Acceptera alla
-          </Button>
+    <div className="fixed inset-x-0 bottom-0 z-50 p-3">
+      <div className="animate-fade-up mx-auto max-w-lg rounded-2xl bg-card p-4 shadow-lg">
+        <p className="text-[13px] leading-snug text-muted-foreground">
+          Vi använder cookies för att se hur tjänsten används.{" "}
+          <Link to="/cookies" className="font-semibold text-primary underline underline-offset-2">
+            Läs mer
+          </Link>
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <QuietButton onClick={handleReject}>Bara nödvändiga</QuietButton>
+          <SecondaryButton onClick={handleAccept}>Okej</SecondaryButton>
         </div>
       </div>
     </div>
   )
 }
-

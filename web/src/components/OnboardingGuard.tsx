@@ -1,30 +1,16 @@
 import { Navigate, Outlet, useLocation } from "react-router"
 import { useProfile } from "@/lib/queries"
-import { TrainLoader } from "@/components/ui/train-loader"
+import { Loading } from "@/ds"
 
+/** New users go to Kom igång first; once that's done, it sends them on to Hem. */
 export function OnboardingGuard() {
-  const location = useLocation()
+  const { pathname, search } = useLocation()
   const { data: profile, isLoading } = useProfile()
+  if (isLoading) return <Loading />
 
-  const isOnboardingPage = location.pathname === "/onboarding"
-
-  if (isLoading) {
-    return (
-      <div className="flex min-h-svh items-center justify-center bg-background">
-        <TrainLoader size="lg" />
-      </div>
-    )
-  }
-
-  const hasCompletedOnboarding = profile?.onboardingComplete === true
-
-  if (!hasCompletedOnboarding && !isOnboardingPage) {
-    return <Navigate to="/onboarding" replace />
-  }
-
-  if (hasCompletedOnboarding && isOnboardingPage) {
-    return <Navigate to="/app" replace />
-  }
-
+  const done = profile?.onboardingComplete === true
+  const onOnboarding = pathname === "/onboarding"
+  if (!done && !onOnboarding) return <Navigate to={`/onboarding${search}`} replace />
+  if (done && onOnboarding) return <Navigate to="/app" replace />
   return <Outlet />
 }

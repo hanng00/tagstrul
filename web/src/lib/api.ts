@@ -3,26 +3,7 @@ import { request, publicRequest } from "@/lib/api-client"
 
 export { ApiError } from "@/lib/api-client"
 
-export interface EstimateResult {
-  fromStation: string
-  toStation: string
-  days: number
-  totalDelays: number
-  claimableDelays: number
-  estimatedCompensation: number
-}
-
 export const api = {
-  async estimateCompensation(
-    fromStation: string,
-    toStation: string,
-  ): Promise<EstimateResult> {
-    return publicRequest<EstimateResult>("/public/estimate", {
-      method: "POST",
-      body: JSON.stringify({ fromStation, toStation }),
-    })
-  },
-
   async submitFeedback(data: {
     message: string
     email?: string
@@ -83,20 +64,6 @@ export const api = {
     return request<Claim[]>("/claims")
   },
 
-  async submitClaim(delay: Delay): Promise<Claim> {
-    return request<Claim>("/claims", {
-      method: "POST",
-      body: JSON.stringify({
-        delayId: delay.delayId,
-        fromStation: delay.fromStation,
-        toStation: delay.toStation,
-        date: delay.date,
-        scheduledDeparture: delay.scheduledDeparture,
-        delayMinutes: delay.delayMinutes,
-        estimatedCompensation: delay.estimatedCompensation,
-      }),
-    })
-  },
 
   async getProfile(): Promise<Profile | null> {
     try {
@@ -141,17 +108,7 @@ export const api = {
     })
   },
 
-  async dismissDelay(delayId: string): Promise<void> {
-    await request(`/delays/${delayId}/dismiss`, {
-      method: "POST",
-    })
-  },
 
-  async undismissDelay(delayId: string): Promise<void> {
-    await request(`/delays/${delayId}/undismiss`, {
-      method: "POST",
-    })
-  },
 
   async getVapidKey(): Promise<{ publicKey: string }> {
     return request<{ publicKey: string }>("/push/vapid-key")
