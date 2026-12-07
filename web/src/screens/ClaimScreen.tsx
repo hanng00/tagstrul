@@ -199,7 +199,7 @@ function Sent({ trips, onDone }: { trips: Delay[]; onDone: () => void }) {
       <Hero
         icon={<Check className="size-7" strokeWidth={2.75} />}
         title="Skickat."
-        lead={`${trips.length === 1 ? "Kravet" : `${trips.length} krav`} på ~${formatKr(total)} ligger hos ${provider.name}. Vi frågar dig om ungefär fyra veckor om pengarna har kommit.`}
+        lead={`${trips.length === 1 ? "Kravet" : `${trips.length} krav`} på ~${formatKr(total)} ligger hos ${provider.name}. Vi frågar dig om ungefär en vecka om pengarna har kommit.`}
       />
       <Screen>
         <Section title="Satt någon mer på tåget?">

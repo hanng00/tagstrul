@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { CircleCheck, CircleX } from "lucide-react"
 import { useClaims } from "@/lib/queries"
 import {
@@ -11,6 +12,7 @@ import {
   Loading,
   Meter,
   Note,
+  QuietButton,
   Screen,
   Section,
   Stack,
@@ -35,14 +37,16 @@ import {
  */
 export function PengarScreen() {
   const { data: claims = [], isLoading } = useClaims()
+  // Claims the user chose to answer before we asked: the money can come early.
+  const [answering, setAnswering] = useState<string[]>([])
   if (isLoading) {
     return <Loading />
   }
   const totalReceived = receivedKr(claims)
-  const questions = claims.filter(needsAnswer)
-  const waiting = claims.filter(
-    (c) => c.status === "submitted" && !needsAnswer(c)
-  )
+  const asked = (c: (typeof claims)[number]) =>
+    c.status === "submitted" && (needsAnswer(c) || answering.includes(c.claimId))
+  const questions = claims.filter(asked)
+  const waiting = claims.filter((c) => c.status === "submitted" && !asked(c))
   const done = claims
     .filter((c) => c.status !== "submitted")
     .sort((a, b) => (b.resolvedAt ?? "").localeCompare(a.resolvedAt ?? ""))
@@ -91,13 +95,20 @@ export function PengarScreen() {
                       }
                     >
                       <Meter value={waitProgress(c)} label="Väntetid" />
+                      <QuietButton
+                        onClick={() =>
+                          setAnswering((ids) => [...ids, c.claimId])
+                        }
+                      >
+                        Har pengarna kommit? Svara nu
+                      </QuietButton>
                     </TrainRow>
                   )
                 })}
               </ListCard>
               <Note>
-                {PROVIDER} brukar betala inom två till fyra veckor. Vi frågar
-                dig när pengarna borde ha kommit.
+                Pengarna kommer ofta tidigare än väntat. Vi frågar dig efter en
+                vecka, men du kan svara när du vill.
               </Note>
             </>
           ) : (
