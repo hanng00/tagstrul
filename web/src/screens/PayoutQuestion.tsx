@@ -21,7 +21,7 @@ export function PayoutQuestion({ claim, onPaid }: { claim: Claim; onPaid?: (kr: 
     <QuestionCard
       eyebrow={`Skickat ${shortDate(claim.submittedAt)} till ${PROVIDER}`}
       question={`Har du fått ${formatKr(kr)}?`}
-      context={`${claim.scheduledDeparture} ${claim.fromStation} → ${claim.toStation}, ${shortDate(claim.date)}. Borde ha kommit runt ${shortDate(expectedBy(claim))}. Kolla din Swish.`}
+      context={`${claim.scheduledDeparture} ${claim.fromStation} → ${claim.toStation}, ${shortDate(claim.date)}. ${expectedBy(claim) <= today() ? "Borde ha kommit" : "Väntas"} runt ${shortDate(expectedBy(claim))}. Kolla din Swish.`}
       primary={{ label: `Ja, ${formatKr(kr)}`, onSelect: () => paid(kr) }}
       secondary={[
         { label: "Annat belopp", then: () => <OtherAmount initial={kr} busy={answer.isPending} onSave={paid} /> },
