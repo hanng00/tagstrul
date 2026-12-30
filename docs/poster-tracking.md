@@ -26,14 +26,16 @@ Lowercase, no å, ä or ö. PostHog reads all five by itself. Build the address 
 
 Events are sent from the action (the mutation), not the screen, so a redesign doesn't break them.
 
-In PostHog: break the funnel down by `utm_content` or `utm_term` with **first step** attribution, since only the scan is sure to carry the tags. Use a window of at least 60 days, because payouts take weeks. For everyone who ever came from a poster, filter on the person property `$initial_utm_source`.
+The dashboard: https://eu.posthog.com/project/143529/dashboard/1262180 (`train_picked` is left out until something sends it).
+
+For new charts: break the funnel down by `utm_content` or `utm_term` with **first step** attribution, since only the scan is sure to carry the tags. Use a window of at least 60 days, because payouts take weeks. For everyone who ever came from a poster, filter on the person property `$initial_utm_source`.
 
 ## The cookie banner
 
 | Answer | What PostHog gets |
 |---|---|
 | None yet | Everything, kept in memory. Nothing is stored on the device. Logging in ties the scan to the account |
-| Okej | Same, and a cookie remembers the visitor between visits |
+| Okej | Same, and a cookie remembers the visitor between visits. Session replay records, with all text masked |
 | Bara nödvändiga | Page views only, never tied to an account |
 
 Without a cookie, reloading or closing the page before logging in loses the poster.

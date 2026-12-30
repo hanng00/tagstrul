@@ -7,7 +7,8 @@ const POSTHOG_HOST = import.meta.env.VITE_POSTHOG_HOST || "https://eu.i.posthog.
 /*
  * What we may do depends on the cookie banner:
  * - no answer yet: count, but keep everything in memory. Nothing is stored on the device.
- * - "Okej": also remember the visitor between visits, in a cookie and localStorage.
+ * - "Okej": also remember the visitor between visits, in a cookie and localStorage, and
+ *   record the screen with all text masked.
  * - "Bara nödvändiga": page views only, in memory, never tied to an account.
  */
 let consent: ConsentStatus = "pending"
@@ -32,6 +33,9 @@ export function initPostHog() {
     mask_all_text: true,
     persistence: consent === "accepted" ? "localStorage+cookie" : "memory",
     capture_exceptions: true,
+    // Session replay is switched on in the PostHog project.
+    disable_session_recording: consent !== "accepted",
+    session_recording: { maskAllInputs: true, maskTextSelector: "*" },
     before_send: (event) => (consent === "rejected" && event?.event !== "$pageview" ? null : event),
   })
 }
@@ -41,7 +45,7 @@ export function setPostHogConsent(status: "accepted" | "rejected") {
   consent = status
   if (!POSTHOG_KEY) return
   if (status === "accepted") {
-    posthog.set_config({ persistence: "localStorage+cookie" })
+    posthog.set_config({ persistence: "localStorage+cookie", disable_session_recording: false })
   } else {
     posthog.reset()
   }
