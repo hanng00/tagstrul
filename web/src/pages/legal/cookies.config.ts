@@ -42,7 +42,7 @@ export const cookiesConfig: LegalPageConfig = {
           type: "card",
           title: "Analyscookies",
           description:
-            "Vi använder PostHog för att förstå hur tjänsten används och förbättra den. Dessa cookies samlar in anonymiserad information om sidvisningar och användningsmönster.",
+            "Vi använder PostHog för att förstå hur tjänsten används och förbättra den. Cookien sätts först när du svarar Okej, och gör att vi känner igen din webbläsare mellan besök. Innan du svarat räknar vi besök och klick utan att spara något på din enhet. Väljer du Bara nödvändiga räknar vi bara sidvisningar, utan cookies och utan koppling till ditt konto.",
           details: [
             { label: "Leverantör", value: "PostHog (EU-hosting)" },
             { label: "Lagringstid", value: "Upp till 1 år" },

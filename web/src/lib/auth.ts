@@ -25,6 +25,8 @@ export interface AuthSession {
   session: string
   email: string
   type: "otp" | "confirm_signup"
+  /** This sign-in created the account. */
+  newAccount?: boolean
 }
 
 const TOKEN_KEY = "auth_tokens"
@@ -87,7 +89,7 @@ export async function signIn(email: string): Promise<AuthSession> {
       if (error.name === "UserNotFoundException") {
         await signUp(email)
         // With auto-confirm Lambda, user is now confirmed - retry sign in
-        return signIn(email)
+        return { ...(await signIn(email)), newAccount: true }
       }
       if (error.name === "UserNotConfirmedException") {
         // Legacy: user signed up before auto-confirm was enabled. The code from

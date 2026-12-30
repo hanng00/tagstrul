@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 import { claimProviderFor } from "@/lib/claim-provider"
+import { events } from "@/lib/posthog"
 import { queryKeys } from "@/lib/queries"
 import type { Claim } from "@/types"
 
@@ -67,6 +68,10 @@ export function useAnswerClaim() {
         // Private mode: we ask again next time.
       }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.claims }),
+    onSuccess: (_result, a) => {
+      if (a.answer === "paid") events.payoutConfirmed({ kr: a.kr })
+      if (a.answer === "rejected") events.payoutRejected()
+      return queryClient.invalidateQueries({ queryKey: queryKeys.claims })
+    },
   })
 }
