@@ -1,9 +1,13 @@
 import { useParams } from "react-router"
 import { SEO } from "@/components/SEO"
 import { BreadcrumbSchema } from "@/components/StructuredData"
+import { EXAMPLE_CARD, TIERS } from "@/data/compensation"
 import { blogPosts } from "@/data/blog-posts"
 import { useAuth } from "@/lib/queries"
 import { EmptyState, Hero, Note, Page, PrimaryButton, Prose, PublicFooter, PublicHeader, Screen, Section } from "@/ds"
+
+const [low, mid, high] = TIERS
+const cardPrice = `${EXAMPLE_CARD.price.toLocaleString("sv-SE")} kr`
 
 interface BlogContent {
   title: string
@@ -47,15 +51,15 @@ const blogContent: Record<string, BlogContent> = {
         </ul>
 
         <h2>Hur mycket får jag?</h2>
-        <p>Ersättningen baseras på ditt korts dagspris och förseningens längd:</p>
+        <p>Ersättningen är en andel av kortets snittpris per resa, och beror på hur sent tåget var:</p>
         <ul>
-          <li><strong>20–39 min:</strong> 50 kr</li>
-          <li><strong>40–59 min:</strong> 75 kr</li>
-          <li><strong>60+ min eller inställt:</strong> 100% av dagens resevärde</li>
+          <li><strong>20–39 min:</strong> 50 % av snittpriset</li>
+          <li><strong>40–59 min:</strong> 75 % av snittpriset</li>
+          <li><strong>60+ min eller inställt:</strong> 100 % av snittpriset</li>
         </ul>
         <p>
-          Dagspriset beräknas genom att dela kortets totalpris med antalet giltiga dagar.
-          Ett årskort på 27 900 kr ger ett dagspris på cirka 76 kr.
+          Snittpriset är kortets pris delat med antalet dagar. Ett 30-dagarskort för {cardPrice} ger
+          ett snittpris på cirka {high.exampleKr} kr per resa.
         </p>
 
         <h2>Hur kräver jag ersättning?</h2>
@@ -81,7 +85,7 @@ const blogContent: Record<string, BlogContent> = {
   "hur-mycket-ersattning-forsening": {
     title: "Hur mycket ersättning får jag vid tågförsening?",
     description:
-      "Ersättningsnivåer för Movingo-kort: 50 kr vid 20 min, 75 kr vid 40 min, 100% vid 60+ min. Se exakt vad du har rätt till.",
+      "Ersättningsnivåer för Movingo-kort: 50 % av snittpriset per resa vid 20 min, 75 % vid 40 min, 100 % vid 60+ min. Se exakt vad du har rätt till.",
     date: "2026-03-18",
     readTime: "4 min",
     content: (
@@ -107,41 +111,42 @@ const blogContent: Record<string, BlogContent> = {
           <tbody>
             <tr>
               <td>20–39 minuter</td>
-              <td>50 kr</td>
+              <td>50 % av snittpriset per resa</td>
             </tr>
             <tr>
               <td>40–59 minuter</td>
-              <td>75 kr</td>
+              <td>75 % av snittpriset per resa</td>
             </tr>
             <tr>
               <td>60+ minuter</td>
-              <td>100% av dagsvärdet</td>
+              <td>100 % av snittpriset per resa</td>
             </tr>
             <tr>
               <td>Inställd avgång</td>
-              <td>100% av dagsvärdet</td>
+              <td>100 % av snittpriset per resa</td>
             </tr>
           </tbody>
         </table>
 
-        <h2>Vad är dagsvärdet?</h2>
+        <h2>Vad är snittpriset per resa?</h2>
         <p>
-          Dagsvärdet beräknas genom att dela kortets pris med antalet giltiga dagar.
+          Snittpriset är kortets pris delat med ett antal dagar, som beror på när du köpte kortet:
         </p>
         <ul>
-          <li><strong>Månadskort (2 790 kr / 30 dagar):</strong> ~93 kr/dag</li>
-          <li><strong>90-dagarskort (7 470 kr / 90 dagar):</strong> ~83 kr/dag</li>
-          <li><strong>Årskort (27 900 kr / 365 dagar):</strong> ~76 kr/dag</li>
+          <li><strong>30 dagar:</strong> delat med 30 (22 om du köpte det före 8 januari 2026)</li>
+          <li><strong>90 dagar:</strong> delat med 90 (66 före 8 januari 2026)</li>
+          <li><strong>År:</strong> delat med 365 (264 före 8 januari 2026)</li>
         </ul>
 
         <h2>Räkneexempel</h2>
         <p>
-          Du har ett årskort och tåget är 45 minuter försenat. Då får du 75 kr i ersättning.
-          Om samma tåg hade varit 65 minuter försenat hade du fått hela dagsvärdet, cirka 76 kr.
+          Du har ett 30-dagarskort på Uppsala–Stockholm för {cardPrice}, och tåget är 45 minuter
+          försenat. Då får du cirka {mid.exampleKr} kr. Hade tåget varit 65 minuter försenat hade du
+          fått hela snittpriset, cirka {high.exampleKr} kr.
         </p>
         <p>
-          Pendlar du varje dag och drabbas av en 20-minutersförsening per vecka blir det
-          50 kr × 52 veckor = <strong>2 600 kr per år</strong> som du kan kräva tillbaka.
+          Drabbas du av en 20-minutersförsening i veckan blir det {low.exampleKr} kr × 52 veckor ={" "}
+          <strong>{(low.exampleKr * 52).toLocaleString("sv-SE")} kr per år</strong> som du kan kräva tillbaka.
         </p>
 
         <h2>Varför missar folk ersättning?</h2>

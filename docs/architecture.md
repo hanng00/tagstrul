@@ -328,7 +328,7 @@ Movingo cardholders have "förstärkta rättigheter" — compensation regardless
 
 Travel days depend on card type AND purchase date:
 
-| Card type | Purchased ≥ 2025-01-08 | Purchased before |
+| Card type | Purchased ≥ 2026-01-08 | Purchased before |
 |-----------|----------------------|-----------------|
 | Movingo År | ÷ 365 | ÷ 264 |
 | Movingo 90 dagar | ÷ 90 | ÷ 66 |

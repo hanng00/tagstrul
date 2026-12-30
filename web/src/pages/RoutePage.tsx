@@ -1,6 +1,7 @@
 import { useParams } from "react-router"
 import { SEO } from "@/components/SEO"
 import { BreadcrumbSchema, FAQSchema } from "@/components/StructuredData"
+import { compensationAnswer } from "@/data/compensation"
 import { stationToSlug } from "@/data/popular-routes"
 import { usePairStats } from "@/lib/queries"
 import {
@@ -53,8 +54,7 @@ function slugToStation(slug: string): string {
 const routeFaqItems = [
   {
     question: "Hur mycket ersättning får jag med Movingo?",
-    answer:
-      "50 kr vid 20–39 min försening, 75 kr vid 40–59 min, och 100% av dagsvärdet vid 60+ min eller inställd avgång.",
+    answer: compensationAnswer,
   },
   {
     question: "Hur lång tid tar det att få pengarna?",

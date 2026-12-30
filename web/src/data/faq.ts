@@ -1,3 +1,5 @@
+import { compensationAnswer } from "./compensation"
+
 /** The questions people ask before signing up. On the start page and Om oss. */
 export const faqItems = [
   {
@@ -7,8 +9,7 @@ export const faqItems = [
   },
   {
     question: "Hur mycket ersättning får jag?",
-    answer:
-      "Med Movingo-kort får du 50% vid 20–39 min försening, 75% vid 40–59 min, och 100% av dagsvärdet vid 60+ min eller inställd avgång.",
+    answer: compensationAnswer,
   },
   {
     question: "Hur lång tid tar det att få pengarna?",

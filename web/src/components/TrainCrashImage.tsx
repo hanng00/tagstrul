@@ -1,7 +1,10 @@
+import { TIERS } from "@/data/compensation"
+
+/** One popup per level, with what the example card pays. */
 const moneyPopups = [
-  { amount: "+50 kr", top: "25%", left: "15%", rotate: "-3deg" },
-  { amount: "+50 kr", top: "45%", right: "12%", rotate: "4deg" },
-  { amount: "+50 kr", bottom: "30%", left: "25%", rotate: "2deg" },
+  { amount: `+${TIERS[0].exampleKr} kr`, top: "25%", left: "15%", rotate: "-3deg" },
+  { amount: `+${TIERS[1].exampleKr} kr`, top: "45%", right: "12%", rotate: "4deg" },
+  { amount: `+${TIERS[2].exampleKr} kr`, bottom: "30%", left: "25%", rotate: "2deg" },
 ]
 
 export function TrainCrashImage({ 
