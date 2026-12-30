@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 import type { Trip } from "@/types"
 import { queryKeys } from "./query-keys"
@@ -40,14 +40,23 @@ export function useRouteStats(routeId: string | undefined) {
   })
 }
 
-/** Stats for a station pair while the user adds it. Only asks once both are real stations. */
-export function usePairStats(from: string, to: string) {
+function pairStatsOptions(from: string, to: string) {
   const known = (name: string) => stations.some((s) => s.name === name)
-  return useQuery({
+  return {
     queryKey: queryKeys.pairStats(from, to),
     queryFn: () => api.getPairStats(from, to),
     enabled: known(from) && known(to) && from !== to,
     staleTime: 60 * 60 * 1000,
     retry: false,
-  })
+  }
+}
+
+/** Stats for a station pair, before anyone tracks it. Only asks once both are real stations. */
+export function usePairStats(from: string, to: string) {
+  return useQuery(pairStatsOptions(from, to))
+}
+
+/** Fetches several pairs up front, so each is there when its turn comes to show. */
+export function usePreloadPairStats(pairs: { from: string; to: string }[]) {
+  useQueries({ queries: pairs.map((p) => pairStatsOptions(p.from, p.to)) })
 }

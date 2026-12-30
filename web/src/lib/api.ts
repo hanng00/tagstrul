@@ -93,6 +93,13 @@ export const api = {
     })
   },
 
+  async updateMovingoCardPrice(cardId: string, price: number): Promise<void> {
+    await request(`/movingo-cards/${cardId}`, {
+      method: "PUT",
+      body: JSON.stringify({ price }),
+    })
+  },
+
   async deleteMovingoCard(cardId: string): Promise<void> {
     await request(`/movingo-cards/${cardId}`, { method: "DELETE" })
   },

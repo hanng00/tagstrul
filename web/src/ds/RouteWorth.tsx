@@ -17,14 +17,11 @@ export function RouteWorth({
   size = "md",
   time,
   onPickTime,
-  source = true,
 }: {
   stats: PairStats
   size?: "md" | "lg"
   time?: string
   onPickTime?: (time: string) => void
-  /** The line on where the numbers come from. Off when the page says it once, below. */
-  source?: boolean
 }) {
   if (!stats.enoughData) {
     return (
@@ -80,12 +77,10 @@ export function RouteWorth({
           ))}
         </div>
       )}
-      {source && (
       <p className={cn("text-[12px] text-muted-foreground", size === "lg" ? "mt-4" : "mt-2")}>
         {stats.total.runs} tåg åt båda hållen senaste {stats.days} dagarna, enligt Trafikverket. Räknat på {stats.reference.cardLabel} för{" "}
         {formatKr(stats.reference.cardPrice)}.
       </p>
-      )}
     </div>
   )
 }
@@ -93,7 +88,7 @@ export function RouteWorth({
 /** RouteWorth for two stations, fetched. Nothing until both are real stations. */
 export function PairWorth({ from, to, ...props }: { from: string; to: string } & Omit<Parameters<typeof RouteWorth>[0], "stats">) {
   const { data, isLoading, isError } = usePairStats(from, to)
-  if (isLoading) return <div className={cn("animate-pulse rounded-2xl bg-muted", props.size === "lg" ? "h-[172px]" : "h-[88px]")} aria-label="Kollar sträckan" />
+  if (isLoading) return <div className={cn("animate-pulse rounded-2xl bg-muted", props.size === "lg" ? "h-[192px]" : "h-[88px]")} aria-label="Kollar sträckan" />
   if (isError || !data) return null
   return <RouteWorth stats={data} {...props} />
 }

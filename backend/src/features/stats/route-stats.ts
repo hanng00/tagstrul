@@ -152,8 +152,14 @@ export interface PairStats {
   source: 'trafikverket';
 }
 
-/** A typical card: Movingo 30 dagar on Uppsala–Stockholm. Labelled "runt" in the app. */
-export const REFERENCE = { cardLabel: 'Movingo 30 dagar', cardPrice: 2650, travelDays: 30, tripsPerMonth: 42 };
+/**
+ * A typical card: Movingo 30 dagar, adult, on Uppsala–Stockholm. Other routes cost more.
+ * 2 560 kr from 8 Jan 2026, 2 610 kr from 12 Jan 2027:
+ * https://www.malardalstrafik.se/en/news/new-prices-from-8-january-2026/
+ * https://www.malardalstrafik.se/en/news/new-fares-from-12-january-2027/
+ * The web app's example amounts (web/src/data/compensation.ts) use the same price.
+ */
+export const REFERENCE = { cardLabel: 'Movingo 30 dagar', cardPrice: 2560, travelDays: 30, tripsPerMonth: 42 };
 
 function tier(r: TrainRun): number {
   if (r.cancelled || (r.delayMinutes ?? 0) >= 60) return 1;

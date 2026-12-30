@@ -13,6 +13,7 @@ const schema = z.object({
     .regex(MOVINGO_ID_REGEX, 'Movingo-nummer får bara innehålla bokstäver och siffror'),
   cardType: z.enum(['movingo-30', 'movingo-90', 'movingo-year', 'movingo-5-30']),
   price: z.number().positive(),
+  priceConfirmed: z.boolean().optional(),
   purchaseDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   expiryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });

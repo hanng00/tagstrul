@@ -2,8 +2,8 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, QueryCommand, PutCommand, DeleteCommand, GetCommand, UpdateCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb';
 import type { Route, Delay, Claim, Profile, MovingoCard } from './types.ts';
 import type { ClaimProviderId } from './domain/claims.ts';
-import { estimateCompensation, isClaimable } from './domain/compensation.ts';
-import { getUserMovingoCard } from './ingestion-repository.ts';
+import { isClaimable } from './domain/compensation.ts';
+import { claimEstimate, estimateForTrip, isPriceConfirmed } from './domain/movingo.ts';
 
 const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const TABLE = process.env.TABLE_NAME!;
@@ -63,7 +63,7 @@ export async function deleteRoute(uid: string, routeId: string): Promise<void> {
 }
 
 export async function getDelays(uid: string): Promise<Delay[]> {
-  const [result, card] = await Promise.all([
+  const [result, cards] = await Promise.all([
     client.send(
       new QueryCommand({
         TableName: TABLE,
@@ -71,16 +71,14 @@ export async function getDelays(uid: string): Promise<Delay[]> {
         ExpressionAttributeValues: { ':pk': `USER#${uid}`, ':sk': 'DELAY#' },
       })
     ),
-    getUserMovingoCard(uid),
+    getMovingoCards(uid),
   ]);
 
   return (result.Items ?? []).map((item) => {
     const delayMinutes = item.delayMinutes as number;
     const cancelled = (item.cancelled ?? false) as boolean;
     const claimable = isClaimable(delayMinutes, cancelled);
-    const compensation = card && claimable
-      ? estimateCompensation(delayMinutes, cancelled, card)
-      : 0;
+    const compensation = claimable ? estimateForTrip(cards, item.date, delayMinutes, cancelled) : 0;
 
     return {
       delayId: item.SK.replace('DELAY#', ''),
@@ -106,14 +104,14 @@ export async function getDelays(uid: string): Promise<Delay[]> {
 }
 
 export async function getDelay(uid: string, delayId: string): Promise<(Delay & { trainId?: string; fromStationUic?: string; toStationUic?: string }) | null> {
-  const [result, card] = await Promise.all([
+  const [result, cards] = await Promise.all([
     client.send(
       new GetCommand({
         TableName: TABLE,
         Key: { PK: `USER#${uid}`, SK: `DELAY#${delayId}` },
       })
     ),
-    getUserMovingoCard(uid),
+    getMovingoCards(uid),
   ]);
 
   if (!result.Item) return null;
@@ -121,9 +119,7 @@ export async function getDelay(uid: string, delayId: string): Promise<(Delay & {
   const delayMinutes = result.Item.delayMinutes as number;
   const cancelled = (result.Item.cancelled ?? false) as boolean;
   const claimable = isClaimable(delayMinutes, cancelled);
-  const compensation = card && claimable
-    ? estimateCompensation(delayMinutes, cancelled, card)
-    : 0;
+  const compensation = claimable ? estimateForTrip(cards, result.Item.date, delayMinutes, cancelled) : 0;
 
   return {
     delayId: result.Item.SK.replace('DELAY#', ''),
@@ -165,27 +161,35 @@ export async function markDelayClaimed(uid: string, delayId: string): Promise<vo
 }
 
 export async function getClaims(uid: string): Promise<Claim[]> {
-  const result = await client.send(
-    new QueryCommand({
-      TableName: TABLE,
-      KeyConditionExpression: 'PK = :pk AND begins_with(SK, :sk)',
-      ExpressionAttributeValues: { ':pk': `USER#${uid}`, ':sk': 'CLAIM#' },
-    })
-  );
-  return (result.Items ?? []).map((item) => ({
-    claimId: item.SK.replace('CLAIM#', ''),
-    delayId: item.delayId,
-    fromStation: item.fromStation,
-    toStation: item.toStation,
-    date: item.date,
-    scheduledDeparture: item.scheduledDeparture,
-    delayMinutes: item.delayMinutes,
-    estimatedCompensation: item.estimatedCompensation,
-    status: item.status,
-    submittedAt: item.submittedAt,
-    actualCompensation: item.actualCompensation,
-    resolvedAt: item.resolvedAt,
-  }));
+  const query = (sk: string) =>
+    client.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :sk)',
+        ExpressionAttributeValues: { ':pk': `USER#${uid}`, ':sk': sk },
+      })
+    );
+  const [claims, delays, cards] = await Promise.all([query('CLAIM#'), query('DELAY#'), getMovingoCards(uid)]);
+  // A claim doesn't say whether the train was cancelled; its delay does.
+  const cancelled = new Set((delays.Items ?? []).filter((d) => d.cancelled).map((d) => d.SK.replace('DELAY#', '')));
+
+  return (claims.Items ?? []).map((item) => {
+    const claim: Claim = {
+      claimId: item.SK.replace('CLAIM#', ''),
+      delayId: item.delayId,
+      fromStation: item.fromStation,
+      toStation: item.toStation,
+      date: item.date,
+      scheduledDeparture: item.scheduledDeparture,
+      delayMinutes: item.delayMinutes,
+      estimatedCompensation: item.estimatedCompensation,
+      status: item.status,
+      submittedAt: item.submittedAt,
+      actualCompensation: item.actualCompensation,
+      resolvedAt: item.resolvedAt,
+    };
+    return { ...claim, estimatedCompensation: claimEstimate(claim, cancelled.has(claim.delayId), cards) };
+  });
 }
 
 /** Thrown when a delay is already claimed, or another claim for it is in progress. */
@@ -399,6 +403,7 @@ export async function getMovingoCards(uid: string): Promise<MovingoCard[]> {
     movingoId: item.movingoId,
     cardType: item.cardType,
     price: item.price,
+    priceConfirmed: isPriceConfirmed({ price: item.price, priceConfirmed: item.priceConfirmed }),
     purchaseDate: item.purchaseDate,
     expiryDate: item.expiryDate,
   }));
@@ -414,11 +419,31 @@ export async function putMovingoCard(uid: string, card: MovingoCard): Promise<vo
         movingoId: card.movingoId,
         cardType: card.cardType,
         price: card.price,
+        ...(card.priceConfirmed ? { priceConfirmed: true } : {}),
         purchaseDate: card.purchaseDate,
         expiryDate: card.expiryDate,
       },
     })
   );
+}
+
+/** Sets what the user paid for a card. False when they have no such card. */
+export async function updateMovingoCardPrice(uid: string, cardId: string, price: number): Promise<boolean> {
+  try {
+    await client.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { PK: `USER#${uid}`, SK: `MOVINGO#${cardId}` },
+        UpdateExpression: 'SET price = :price, priceConfirmed = :true',
+        ConditionExpression: 'attribute_exists(PK)',
+        ExpressionAttributeValues: { ':price': price, ':true': true },
+      })
+    );
+    return true;
+  } catch (err) {
+    if ((err as { name?: string }).name === 'ConditionalCheckFailedException') return false;
+    throw err;
+  }
 }
 
 export async function deleteMovingoCard(uid: string, cardId: string): Promise<void> {

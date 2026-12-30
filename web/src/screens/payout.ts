@@ -4,8 +4,8 @@ import { claimProviderFor } from "@/lib/claim-provider"
 import { queryKeys } from "@/lib/queries"
 import type { Claim } from "@/types"
 
-/** The train company usually pays within two to four weeks. We ask after four. */
-export const PAYOUT_DAYS = 28
+/** The train company often pays within a week or two. We ask after one; the user can answer sooner. */
+export const PAYOUT_DAYS = 7
 
 const DAY = 86_400_000
 

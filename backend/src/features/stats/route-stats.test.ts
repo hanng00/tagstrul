@@ -64,4 +64,11 @@ describe('buildPairStats', () => {
     ]);
     expect(pair).toMatchObject({ days: 4, enoughData: false, monthlyKr: null });
   });
+
+  test('a month is worth 42 trips on the Uppsala–Stockholm card', () => {
+    // 100 trains, 20 of them 25 min late: 20 % x 50 % x (2560 / 30) kr x 42 trips = 358 kr.
+    const out = Array.from({ length: 100 }, (_, i) => run('2026-11-02', '07:40', i < 20 ? 25 : 0));
+    const pair = buildPairStats([{ date: '2026-11-02', out, back: [], fetchedAt: '' }], ['Uppsala C', 'Stockholm C']);
+    expect(pair).toMatchObject({ enoughData: true, monthlyKr: 360, reference: { cardPrice: 2560 } });
+  });
 });

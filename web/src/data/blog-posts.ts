@@ -19,7 +19,7 @@ export const blogPosts: BlogPost[] = [
     slug: "hur-mycket-ersattning-forsening",
     title: "Hur mycket ersättning får jag vid tågförsening?",
     description:
-      "Ersättningsnivåer för Movingo-kort: 50 kr vid 20 min, 75 kr vid 40 min, 100% vid 60+ min. Se exakt vad du har rätt till.",
+      "Ersättningsnivåer för Movingo-kort: 50 % av snittpriset per resa vid 20 min, 75 % vid 40 min, 100 % vid 60+ min. Se exakt vad du har rätt till.",
     date: "2026-03-18",
     readTime: "4 min",
   },

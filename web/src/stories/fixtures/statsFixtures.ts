@@ -743,7 +743,7 @@ export const pairStats: PairStats = {
   "monthlyKr": 180,
   "reference": {
     "cardLabel": "Movingo 30 dagar",
-    "cardPrice": 2650,
+    "cardPrice": 2560,
     "tripsPerMonth": 42
   },
   "source": "trafikverket"

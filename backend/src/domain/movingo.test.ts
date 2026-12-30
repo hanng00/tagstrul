@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { findCardForDate } from './movingo.ts';
+import { claimEstimate, estimateForTrip, findCardForDate, isPriceConfirmed } from './movingo.ts';
 import type { MovingoCard } from '../types.ts';
 
 const card = (cardId: string, purchaseDate: string, expiryDate: string): MovingoCard => ({
@@ -39,5 +39,58 @@ describe('findCardForDate', () => {
 
   test('returns undefined with no cards', () => {
     expect(findCardForDate([], '2026-11-01')).toBeUndefined();
+  });
+});
+
+describe('estimateForTrip', () => {
+  const cheap = { ...card('nov', '2026-11-01', '2026-11-30'), price: 2550 };
+  const dear = { ...card('dec', '2026-12-01', '2026-12-30'), price: 3600 };
+
+  test('uses the price of the card that covered the trip, not the newest card', () => {
+    expect(estimateForTrip([cheap, dear], '2026-11-10', 65, false)).toBe(85); // 2550 / 30
+    expect(estimateForTrip([cheap, dear], '2026-12-10', 25, false)).toBe(60); // 3600 / 30 x 50 %
+  });
+
+  test('no card covers the day: a rough estimate from the newest card', () => {
+    expect(estimateForTrip([cheap, dear], '2026-10-10', 65, false)).toBe(120);
+  });
+
+  test('nothing without a card, or under 20 minutes', () => {
+    expect(estimateForTrip([], '2026-11-10', 65, false)).toBe(0);
+    expect(estimateForTrip([cheap], '2026-11-10', 19, false)).toBe(0);
+  });
+});
+
+describe('claimEstimate', () => {
+  const nov = { ...card('nov', '2026-11-01', '2026-11-30'), price: 2550 };
+  const claim = { date: '2026-11-10', delayMinutes: 65, estimatedCompensation: 120, status: 'submitted' as const };
+
+  test('a claim waiting for an answer follows the current price', () => {
+    expect(claimEstimate(claim, false, [nov])).toBe(85);
+  });
+
+  test('a cancelled train counts in full', () => {
+    expect(claimEstimate({ ...claim, delayMinutes: 0 }, true, [nov])).toBe(85);
+  });
+
+  test('an answered claim keeps its amount', () => {
+    expect(claimEstimate({ ...claim, status: 'approved' }, false, [nov])).toBe(120);
+    expect(claimEstimate({ ...claim, status: 'rejected' }, false, [nov])).toBe(120);
+  });
+
+  test('keeps its amount when the card is gone or the trip no longer adds up', () => {
+    expect(claimEstimate(claim, false, [])).toBe(120);
+    expect(claimEstimate({ ...claim, delayMinutes: 0 }, false, [nov])).toBe(120);
+  });
+});
+
+describe('isPriceConfirmed', () => {
+  test('the prices the app filled in by itself are not confirmed', () => {
+    expect(isPriceConfirmed({ price: 3600 })).toBe(false);
+    expect(isPriceConfirmed({ price: 36000 })).toBe(false);
+  });
+  test('any other price, or one the user saved, is', () => {
+    expect(isPriceConfirmed({ price: 2560 })).toBe(true);
+    expect(isPriceConfirmed({ price: 3600, priceConfirmed: true })).toBe(true);
   });
 });

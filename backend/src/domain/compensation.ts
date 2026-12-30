@@ -10,7 +10,8 @@ export interface MovingoCard {
 
 /**
  * Travel days divisor per card type.
- * Cards purchased on/after 2025-01-08 use new divisors.
+ * Cards purchased on/after 2026-01-08 use the new divisors:
+ * https://www.malardalstrafik.se/en/news/change-in-compensation-for-delays-for-movingo/
  */
 const TRAVEL_DAYS: Record<MovingoCardType, { pre: number; post: number }> = {
   'movingo-year': { pre: 264, post: 365 },
@@ -19,7 +20,7 @@ const TRAVEL_DAYS: Record<MovingoCardType, { pre: number; post: number }> = {
   'movingo-5-30': { pre: 10, post: 10 },
 };
 
-const DIVISOR_CUTOFF = '2025-01-08';
+const DIVISOR_CUTOFF = '2026-01-08';
 
 export function getTravelDays(cardType: MovingoCardType, purchaseDate: string): number {
   const entry = TRAVEL_DAYS[cardType];
