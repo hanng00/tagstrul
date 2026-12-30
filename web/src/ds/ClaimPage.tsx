@@ -9,9 +9,9 @@ export function StartPage({ header, top, children, action }: { header: ReactNode
     <div className="mx-auto w-full max-w-xl overflow-x-clip bg-background">
       <div className="rounded-b-4xl bg-primary text-primary-foreground">
         <header className="flex h-16 items-center justify-between px-6">{header}</header>
-        <div className="px-6 pt-8 pb-14">{top}</div>
+        <div className="px-6 pt-4 pb-10">{top}</div>
       </div>
-      <main className="px-6 pt-16 pb-20">{children}</main>
+      <main className="px-6 pt-10 pb-20">{children}</main>
       <ActionBar>{action}</ActionBar>
     </div>
   )

@@ -56,8 +56,12 @@ Det man kräver är en `Ticket`, från startsidan till utbetalningen. I `ClaimPa
 
 ## 13. Allt följer fingret
 
-Det man kan dra i rör sig med fingret och fjädrar tillbaka om man släpper för tidigt: biljettens stubbe, förseningsreglaget, stegen i ett krav, lådor. Varje drag har en knapp som gör samma sak. Mellan skärmar flyttar sig biljetten, den byts inte ut, och belopp räknar sig fram till det nya. Rörelserna stängs av med "minska rörelse".
+Det man kan dra i rör sig med fingret och fjädrar tillbaka om man släpper för tidigt: förseningsreglaget, stegen i ett krav, lådor. Varje drag har en knapp som gör samma sak. Mellan skärmar flyttar sig biljetten, den byts inte ut, och belopp räknar sig fram till det nya. Rörelserna stängs av med "minska rörelse".
 
-## 14. Bara appens tokens
+## 14. Ungefärlig tid, exakt tåg
+
+Man pendlar "mellan fyra och sex", inte med 17:36. Man drar genom dagen (`DayRoller`) och känner igen sitt tåg bland dem som strulade. Vi frågar aldrig efter en avgång. Det exakta tåget behövs först i ett krav, och då är det redan valt, högst ett per dag och håll (`PickDay`). Sena tåg är aldrig användarens pengar förrän hen sagt "jag åkte med det".
+
+## 15. Bara appens tokens
 
 Färger, radier och typografi kommer från appens tokens (se Grunder). Skärmar har inga egna klassträngar; allt utseende bor i `src/ds`. Telefonen runt appen (låsskärm, notiser, sms, delningsark) är undantaget: den ska se ut som telefonen.
