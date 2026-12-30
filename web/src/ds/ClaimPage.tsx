@@ -3,15 +3,17 @@ import { Link } from "react-router"
 import { ChevronLeft } from "lucide-react"
 import { Logo } from "@/components/Logo"
 
-/** The start page: the ticket on green, then more to scroll to, with the action always there. */
-export function StartPage({ header, top, children, action }: { header: ReactNode; top: ReactNode; children: ReactNode; action: ReactNode }) {
+/** The start page: one ticket, one action, and one line about what comes after. */
+export function StartPage({ header, top, note, action }: { header: ReactNode; top: ReactNode; note: ReactNode; action: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-xl overflow-x-clip bg-background">
-      <div className="rounded-b-4xl bg-primary text-primary-foreground">
+    <div className="mx-auto flex min-h-svh w-full max-w-xl flex-col overflow-x-clip bg-primary text-primary-foreground">
+      <div className="flex flex-1 flex-col">
         <header className="flex h-16 items-center justify-between px-6">{header}</header>
-        <div className="px-6 pt-4 pb-10">{top}</div>
+        <div className="flex flex-1 flex-col justify-center px-6 pb-5">
+          {top}
+          <p className="mt-4 text-center text-body text-primary-foreground/80">{note}</p>
+        </div>
       </div>
-      <main className="px-6 pt-10 pb-20">{children}</main>
       <ActionBar>{action}</ActionBar>
     </div>
   )

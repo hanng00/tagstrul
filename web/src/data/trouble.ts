@@ -21,6 +21,13 @@ export const inWindow = (t: { time: string }, hour: number) => {
   return h >= hour && h < hour + WINDOW_HOURS
 }
 
+/** The last 30 days, oldest first. Yesterday is 29 Dec 2026, where the data ends. */
+export const YESTERDAY = "2026-12-29"
+export const DATES = Array.from({ length: 30 }, (_, i) => new Date(Date.UTC(2026, 10, 30 + i)).toISOString().slice(0, 10))
+
+/** The 30-day card's price where we know it, to start from. The user can always change it. */
+export const cardPrice = (from: string, to: string) => ([from, to].sort().join() === "Stockholm C,Uppsala C" ? 2560 : undefined)
+
 export interface LateTrain {
   id: string
   /** YYYY-MM-DD */

@@ -56,12 +56,16 @@ Det man kräver är en `Ticket`, från startsidan till utbetalningen. I `ClaimPa
 
 ## 13. Allt följer fingret
 
-Det man kan dra i rör sig med fingret och fjädrar tillbaka om man släpper för tidigt: förseningsreglaget, stegen i ett krav, lådor. Varje drag har en knapp som gör samma sak. Mellan skärmar flyttar sig biljetten, den byts inte ut, och belopp räknar sig fram till det nya. Rörelserna stängs av med "minska rörelse".
+Det man kan dra i rör sig med fingret och fjädrar tillbaka om man släpper för tidigt: hjulen för dag och tid, stegen i ett krav, lådor. Varje drag har en knapp som gör samma sak. Mellan skärmar flyttar sig biljetten, den byts inte ut, och belopp räknar sig fram till det nya. Rörelserna stängs av med "minska rörelse".
 
 ## 14. Ungefärlig tid, exakt tåg
 
-Man pendlar "mellan fyra och sex", inte med 17:36. Man drar genom dagen (`DayRoller`) och känner igen sitt tåg bland dem som strulade. Vi frågar aldrig efter en avgång. Det exakta tåget behövs först i ett krav, och då är det redan valt, högst ett per dag och håll (`PickDay`). Sena tåg är aldrig användarens pengar förrän hen sagt "jag åkte med det".
+Man pendlar "mellan fyra och sex", inte med 17:36. Man snurrar fram en dag och ett ungefärligt fönster (`Wheel`), och vi frågar aldrig efter en avgång. Det exakta tåget behövs först i ett krav, och då är det bara att svara ja, eller välja bland de få som var sena just då. Pengarna räknas först när hen sagt "jag åkte med det".
 
-## 15. Bara appens tokens
+## 15. Ett val i taget
+
+Startsidan har ett jobb: en dag, ett fönster, kräv. Den öppnar med ett svar som redan stämmer, så att man kan trycka direkt. Fler resor kommer i appen, inte här. En knapp är aldrig död: finns inget att kräva leder den till närmaste sena tåg.
+
+## 16. Bara appens tokens
 
 Färger, radier och typografi kommer från appens tokens (se Grunder). Skärmar har inga egna klassträngar; allt utseende bor i `src/ds`. Telefonen runt appen (låsskärm, notiser, sms, delningsark) är undantaget: den ska se ut som telefonen.

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils"
 import { tick } from "./touch"
 
 /** One of a few answers to a question. The picked one fills with green. */
-export function Choice({ label, selected, onSelect }: { label: string; selected: boolean; onSelect: () => void }) {
+export function Choice({ label, amount, selected, onSelect }: { label: string; amount?: string; selected: boolean; onSelect: () => void }) {
   return (
     <button
       type="button"
@@ -19,7 +19,8 @@ export function Choice({ label, selected, onSelect }: { label: string; selected:
       )}
     >
       <span className="flex-1">{label}</span>
-      <Check className={cn("size-5 transition-[scale,opacity] duration-300", selected ? "scale-100 opacity-100" : "scale-50 opacity-0")} strokeWidth={3} aria-hidden />
+      {amount && <span className={cn("tabular-nums", !selected && "text-primary")}>{amount}</span>}
+      <Check className={cn("size-5 shrink-0 transition-[scale,opacity] duration-300", selected ? "scale-100 opacity-100" : amount ? "hidden" : "scale-50 opacity-0")} strokeWidth={3} aria-hidden />
     </button>
   )
 }
