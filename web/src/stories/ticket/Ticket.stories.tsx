@@ -10,7 +10,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Startsidan: Story = {}
-export const AnnanStracka: Story = { name: "Startsidan, annan sträcka", args: { route: 2 } }
-export const Fraga: Story = { name: "Fråga, innan svar", args: { path: "/krav" } }
-export const FragaSvar: Story = { name: "Fråga, med svar", args: { path: "/krav", price: "2490" } }
+export const Startsidan: Story = { name: "Hela flödet, från startsidan" }
+export const IngetDirekttag: Story = { name: "Startsidan, inget direkttåg", args: { from: "Uppsala C", to: "Enköping" } }
+export const ValjTag: Story = { name: "Steg 1, välj tåg", args: { step: 0, picked: [0, 1] } }
+export const Kortpris: Story = { name: "Steg 2, kortpris", args: { step: 1, picked: [0, 1], price: "2490" } }

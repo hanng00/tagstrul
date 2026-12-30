@@ -1,5 +1,7 @@
-import type { ReactNode } from "react"
-import { ArrowLeftRight, ArrowRight, ChevronDown } from "lucide-react"
+import { useRef, type PointerEvent, type ReactNode } from "react"
+import { ArrowLeftRight, ArrowRight, Check, ChevronDown, ChevronsRight } from "lucide-react"
+import { RollingKr } from "./RollingKr"
+import { tick } from "./touch"
 
 /** "Uppsala C" → "Uppsala" */
 const short = (station: string) => station.replace(/ C$/, "")
@@ -10,16 +12,66 @@ const short = (station: string) => station.replace(/ C$/, "")
  * through the paper, so it works on any background.
  */
 export function Ticket({ children }: { children: ReactNode }) {
-  return <article className="text-foreground drop-shadow-[0_10px_18px_rgb(0_0_0/0.18)]">{children}</article>
+  return <article className="ticket-shared text-foreground">{children}</article>
 }
 
-/** One part of a Ticket. Parts are torn apart by the perforation between them. */
-export function TicketPart({ children, collapses }: { children: ReactNode; collapses?: boolean }) {
-  const part = <div className="ticket-part bg-card px-6 py-5">{children}</div>
-  if (!collapses) return part
+/** One part of a Ticket. */
+export function TicketPart({ children, slim }: { children: ReactNode; slim?: boolean }) {
+  return <div className={`ticket-part bg-card px-6 ${slim ? "ticket-route py-3" : "py-6"}`}>{children}</div>
+}
+
+const TEAR_AT = 110
+
+/**
+ * The last part, which tears off sideways: it follows the finger along the perforation, and
+ * springs back if let go early. `torn` makes it come off by itself, for the button that does
+ * the same thing.
+ */
+export function TicketStub({ children, torn, onTear }: { children: ReactNode; torn: boolean; onTear: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ x: number; at: number; past: boolean } | null>(null)
+
+  const release = (e: PointerEvent, cancelled = false) => {
+    const d = drag.current
+    if (!d || !ref.current) return
+    drag.current = null
+    const dx = e.clientX - d.x
+    const flick = dx > 40 && dx / (e.timeStamp - d.at) > 0.6
+    delete ref.current.dataset.dragging
+    ref.current.style.transform = ""
+    if (!cancelled && (dx > TEAR_AT || flick)) onTear()
+  }
+
   return (
-    <div className="ticket-collapse">
-      <div>{part}</div>
+    <div
+      ref={ref}
+      className="ticket-part ticket-tear bg-card px-6 py-6 select-none"
+      data-torn={torn || undefined}
+      onPointerDown={(e) => {
+        if (torn) return
+        drag.current = { x: e.clientX, at: e.timeStamp, past: false }
+        e.currentTarget.setPointerCapture(e.pointerId)
+        e.currentTarget.dataset.dragging = ""
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current
+        if (!d) return
+        const raw = e.clientX - d.x
+        // The wrong way it only gives a little.
+        const dx = raw > 0 ? raw : raw / 8
+        e.currentTarget.style.transform = `translate(${dx}px, ${Math.max(0, dx) * 0.06}px) rotate(${dx * 0.03}deg)`
+        if (dx > TEAR_AT !== d.past) {
+          d.past = dx > TEAR_AT
+          tick()
+        }
+      }}
+      onPointerUp={(e) => release(e)}
+      onPointerCancel={(e) => release(e, true)}
+    >
+      <div className="ticket-nudge flex items-center justify-between gap-3">
+        {children}
+        <ChevronsRight className="size-6 shrink-0 text-primary/50" strokeWidth={2.5} aria-hidden />
+      </div>
     </div>
   )
 }
@@ -31,9 +83,9 @@ export function TicketPart({ children, collapses }: { children: ReactNode; colla
 export function TicketRoute({ from, to, onPick, onSwap }: { from: string; to: string; onPick?: (end: "from" | "to") => void; onSwap?: () => void }) {
   if (!onPick) {
     return (
-      <p className="flex items-center gap-2 text-lead">
+      <p className="flex items-center gap-2 text-body font-bold">
         {short(from)}
-        <ArrowRight className="size-5 text-primary" strokeWidth={3} aria-label="till" />
+        <ArrowRight className="size-4 text-primary" strokeWidth={3} aria-label="till" />
         {short(to)}
       </p>
     )
@@ -46,7 +98,7 @@ export function TicketRoute({ from, to, onPick, onSwap }: { from: string; to: st
           type="button"
           onClick={onSwap}
           aria-label="Byt håll"
-          className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary transition-transform active:scale-95 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary transition-[rotate,scale] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <ArrowLeftRight className="size-5" strokeWidth={2.5} />
         </button>
@@ -63,7 +115,7 @@ function Station({ label, name, onClick, end }: { label: string; name: string; o
         {label}
         <ChevronDown className="size-4" strokeWidth={2.5} aria-hidden />
       </span>
-      <span className="block text-lead">{name}</span>
+      <span key={name} className="animate-fade-in block text-lead">{name}</span>
     </button>
   )
 }
@@ -76,26 +128,67 @@ export function TicketTrouble({ time, times, others }: { time: string; times: nu
   return (
     <div key={time} className="animate-fade-in">
       <p className="text-display tabular-nums">{time}</p>
-      <p className="mt-1 text-title">{times > 1 ? "strulade igen." : "strulade."}</p>
-      <p className="mt-3 text-lead text-muted-foreground">
-        {others > 0 && <span className="block">Och {others} tåg till i rusningen.</span>}
-        Senaste 30 dagarna.
+      <p className="mt-2 text-lead">
+        strulade{times > 1 && " igen"}
+        {others > 0 && `, och ${others} tåg till`}
       </p>
+      <p className="mt-1 text-body text-muted-foreground">I rusningen, senaste 30 dagarna</p>
     </div>
+  )
+}
+
+/** The ticket's middle when there's no late train to show: what's so, and what to do about it. */
+export function TicketNote({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="animate-fade-in">
+      <p className="text-title">{title}</p>
+      <p className="mt-2 text-body text-muted-foreground">{children}</p>
+    </div>
+  )
+}
+
+/** One end of the trip: every station in big rows, the current one ticked. Goes in a Sheet. */
+export function StationList({ stations, current, onPick, hint }: { stations: string[]; current: string; onPick: (station: string) => void; hint?: (station: string) => string | undefined }) {
+  return (
+    <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card">
+      {stations.map((s) => {
+        const note = hint?.(s)
+        return (
+          <li key={s}>
+            <button
+              type="button"
+              aria-current={s === current}
+              onClick={() => onPick(s)}
+              className="flex min-h-16 w-full items-center gap-3 px-5 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted focus-visible:outline-none"
+            >
+              <span className="flex-1 text-lead">{short(s)}</span>
+              {note && <span className="text-body text-muted-foreground">{note}</span>}
+              {s === current && <Check className="size-6 text-primary" strokeWidth={3} aria-hidden />}
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
 /**
  * The money on a ticket. A range while we know neither the trains nor the card, "ca" when we
- * know the trains, and exact once the card's price is in.
+ * know the trains, and exact once the card's price is in. A changed amount counts there.
  */
-export function TicketAmount({ amount, note, big }: { amount: string; note: ReactNode; big?: boolean }) {
+export function TicketAmount({ range, kr, approx, note, big }: { range?: [number, number]; kr?: number; approx?: boolean; note: ReactNode; big?: boolean }) {
   return (
-    <div aria-live="polite" className="ticket-amount">
-      <p key={amount} className={`animate-fade-in whitespace-nowrap text-primary tabular-nums ${big ? "text-display" : "text-title"}`}>
-        {amount}
+    <div>
+      <p className={`whitespace-nowrap text-primary tabular-nums ${big ? "text-display" : "text-title"}`}>
+        {range ? (
+          <span className="animate-fade-in block">
+            {range[0]}–{range[1]} kr
+          </span>
+        ) : (
+          <RollingKr kr={kr ?? 0} approx={approx} />
+        )}
       </p>
-      <p className="mt-1.5 text-body text-muted-foreground">{note}</p>
+      <p className="mt-1 text-body text-muted-foreground">{note}</p>
     </div>
   )
 }

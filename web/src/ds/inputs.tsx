@@ -19,7 +19,7 @@ export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement> & {
 export function MoneyInput({ value, onChange, label, placeholder }: { value: string; onChange: (digits: string) => void; label: string; placeholder?: string }) {
   const grouped = (s: string) => (s ? Number(s).toLocaleString("sv-SE") : "")
   return (
-    <label className="flex h-20 items-center gap-3 rounded-2xl border-2 border-input bg-card px-5 text-title focus-within:border-primary">
+    <label className="flex h-18 items-center gap-3 rounded-2xl border-2 border-input bg-card px-5 text-title focus-within:border-primary">
       <input
         aria-label={label}
         inputMode="numeric"

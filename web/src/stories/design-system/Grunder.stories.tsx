@@ -43,19 +43,19 @@ export const Typografi: Story = {
     <div className="max-w-md space-y-8">
       <div>
         <p className="text-display text-primary">104 kr</p>
-        <p className="mt-2 text-body text-muted-foreground">display, 64 px: skärmens enda siffra</p>
+        <p className="mt-2 text-body text-muted-foreground">display, 52 px: skärmens enda siffra</p>
       </div>
       <div>
         <p className="text-title">Vad kostade ditt kort?</p>
-        <p className="mt-2 text-body text-muted-foreground">title, 40 px: skärmens rubrik eller fråga</p>
+        <p className="mt-2 text-body text-muted-foreground">title, 32 px: skärmens rubrik eller fråga</p>
       </div>
       <div>
         <p className="text-lead">Du får tillbaka en del av priset.</p>
-        <p className="mt-2 text-body text-muted-foreground">lead, 20 px: sektioner, knappar, varför vi frågar</p>
+        <p className="mt-2 text-body text-muted-foreground">lead, 18 px: sektioner, knappar, varför vi frågar</p>
       </div>
       <div>
         <p className="text-body">för 2 sena tåg, räknat på ditt kort</p>
-        <p className="mt-2 text-body text-muted-foreground">body, 16 px: allt annat</p>
+        <p className="mt-2 text-body text-muted-foreground">body, 15 px: allt annat</p>
       </div>
     </div>
   ),

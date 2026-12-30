@@ -15,13 +15,13 @@ type ActionProps = {
 }
 
 const base =
-  "inline-flex w-full items-center justify-center gap-2 transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+  "inline-flex w-full items-center justify-center gap-2 transition-[background-color,scale] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 
 const styles = {
-  primary: "h-16 rounded-2xl bg-primary text-lead text-primary-foreground hover:bg-primary/90",
-  secondary: "h-14 rounded-2xl border border-border bg-card text-body font-semibold text-foreground hover:bg-muted",
+  primary: "h-14 rounded-2xl bg-primary text-lead text-primary-foreground hover:bg-primary/90",
+  secondary: "h-13 rounded-2xl border border-border bg-card text-body font-semibold text-foreground hover:bg-muted",
   quiet: "h-11 rounded-xl text-body font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
-  onGreen: "h-16 rounded-2xl bg-card text-lead text-primary hover:bg-primary-soft",
+  onGreen: "h-14 rounded-2xl bg-card text-lead text-primary hover:bg-primary-soft",
   danger: "h-11 rounded-xl text-body font-semibold text-destructive hover:bg-destructive/5",
 }
 
