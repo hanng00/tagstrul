@@ -2,7 +2,7 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, ScanCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { buildDelayUpsert, becameClaimable, type UserDelayMatch } from './features/inbox/DelayRecord.ts';
 import type { MovingoCard } from './domain/compensation.ts';
-import type { PushSubscription } from './types.ts';
+import type { Hours, PushSubscription } from './types.ts';
 
 /** A user's commute, with the user it belongs to. */
 export interface UserRoute {
@@ -13,6 +13,7 @@ export interface UserRoute {
   toStation: string;
   toStationUic: string;
   departureTime?: string;
+  hours?: Hours;
 }
 
 const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
@@ -35,6 +36,7 @@ export async function getUserRoutes(userId: string): Promise<UserRoute[]> {
     toStation: item.toStation as string,
     toStationUic: item.toStationUic as string,
     departureTime: item.departureTime as string | undefined,
+    hours: item.hours as Hours | undefined,
   }));
 }
 
@@ -61,6 +63,7 @@ export async function getAllUserRoutes(): Promise<UserRoute[]> {
         toStation: item.toStation as string,
         toStationUic: item.toStationUic as string,
         departureTime: item.departureTime as string | undefined,
+        hours: item.hours as Hours | undefined,
       });
     }
 

@@ -6,9 +6,11 @@
 import type { TrainRun } from '../archive/runs.ts';
 import type { Delay, MovingoCard, MovingoCardType, Route } from '../../types.ts';
 import { averageTripPrice, compensationTier, estimateCompensation, getTravelDays } from '../../domain/compensation.ts';
-import { findCardForDate } from '../../domain/movingo.ts';
+import { findCardForDate, payingDelay } from '../../domain/movingo.ts';
 import { normalizeOperator } from '../../domain/operator.ts';
 import { closestDeparture } from '../../domain/watched.ts';
+import { inHours } from '../../domain/hours.ts';
+import { lateness, operatorOf } from '../days/day-trains.ts';
 import { CLAIM_WINDOW_DAYS } from '../inbox/DelayRecord.ts';
 import { addDays, stockholmDate } from '../archive/dates.ts';
 
@@ -50,6 +52,8 @@ export interface Trip {
   cancelled: boolean;
   final: boolean;
   reason?: string;
+  /** For a cancelled train on a route with rough hours, how much later the next train got there. */
+  arrivalDelayMinutes?: number;
   mine: boolean;
   /** True when the user said they rode this train, instead of the closest one. */
   picked?: boolean;
@@ -97,13 +101,19 @@ const hhmm = (iso: string | undefined) => iso?.slice(11, 16);
 
 /**
  * Commuters add the trip home as its own route (Stockholm C → Uppsala C at 17:40). Its time
- * is this route's watched time home, so the closest train home counts as theirs too.
+ * and rough hours are this route's for the way home, so the closest train home counts as theirs too.
  */
 export function withReturnTime<R extends Route>(route: R, all: Route[]): R {
   const reverse = all.find(
     (r) => r.routeId !== route.routeId && r.fromStation === route.toStation && r.toStation === route.fromStation && r.departureTime,
   );
-  return reverse ? { ...route, returnTime: reverse.departureTime } : route;
+  return reverse ? { ...route, returnTime: reverse.departureTime, returnHours: reverse.hours } : route;
+}
+
+/** Late enough to pay, on a train the card is valid on, and settled. */
+function isLate(runs: TrainRun[], run: TrainRun): boolean {
+  const { late, final } = lateness(runs, run);
+  return final && late >= 20 && operatorOf(run) !== 'unknown';
 }
 
 export const pickKey = (date: string, direction: Direction) => `${date}|${direction}`;
@@ -146,7 +156,10 @@ export function buildTripLog({ route, days, cards, delays, picks, now }: TripLog
       const watchedTime = watched[direction];
       const picked = picks.get(pickKey(day.date, direction));
       const pickedIndex = picked ? runs.findIndex((r) => tripIdFor(day.date, direction, r) === picked) : -1;
-      const own = pickedIndex >= 0 ? pickedIndex : closestDeparture(runs.map((r) => hhmm(r.departurePlanned)!), watchedTime);
+      const hours = direction === 'out' ? route.hours : route.returnHours;
+      const lateInHours = hours ? runs.findIndex((r) => inHours(hhmm(r.departurePlanned)!, hours) && isLate(day[direction], r)) : -1;
+      const own =
+        pickedIndex >= 0 ? pickedIndex : lateInHours >= 0 ? lateInHours : closestDeparture(runs.map((r) => hhmm(r.departurePlanned)!), watchedTime);
       const [from, to] = direction === 'out' ? [route.fromStation, route.toStation] : [route.toStation, route.fromStation];
       const [fromUic, toUic] =
         direction === 'out' ? [route.fromStationUic, route.toStationUic] : [route.toStationUic, route.fromStationUic];
@@ -170,6 +183,7 @@ export function buildTripLog({ route, days, cards, delays, picks, now }: TripLog
             delay,
             today,
             fetchedAt: day.fetchedAt,
+            arrivalDelayMinutes: hours && run.cancelled ? lateness(day[direction], run).late : undefined,
           }),
         );
       });
@@ -194,11 +208,12 @@ interface JudgeInput {
   delay?: Delay;
   today: string;
   fetchedAt: string;
+  arrivalDelayMinutes?: number;
 }
 
 function judge(i: JudgeInput): Trip {
   const { run, card, delay } = i;
-  const late = run.cancelled || (run.delayMinutes ?? 0) >= 20;
+  const late = run.cancelled ? (i.arrivalDelayMinutes ?? 60) >= 20 : (run.delayMinutes ?? 0) >= 20;
 
   const watchedRule: TripRule = i.picked
     ? { id: 'watched', passed: true, label: 'Du åkte med detta', detail: 'Du valde tåget själv' }
@@ -250,11 +265,12 @@ function judge(i: JudgeInput): Trip {
           ? 'near'
           : 'onTime';
 
+  const paying = payingDelay({ delayMinutes: run.delayMinutes ?? 0, cancelled: run.cancelled, arrivalDelayMinutes: i.arrivalDelayMinutes });
   const compensation: TripCompensation | undefined =
     verdict === 'paid' && card
       ? {
-          amount: estimateCompensation(run.delayMinutes ?? 0, run.cancelled, card),
-          percent: Math.round(compensationTier(run.delayMinutes ?? 0, run.cancelled) * 100),
+          amount: estimateCompensation(...paying, card),
+          percent: Math.round(compensationTier(...paying) * 100),
           tripPrice: Math.round(averageTripPrice(card)),
           cardLabel: CARD_LABELS[card.cardType],
           cardPrice: card.price,
@@ -279,6 +295,7 @@ function judge(i: JudgeInput): Trip {
     cancelled: run.cancelled,
     final: run.final,
     reason: run.deviations[0],
+    ...(i.arrivalDelayMinutes !== undefined ? { arrivalDelayMinutes: i.arrivalDelayMinutes } : {}),
     mine: i.mine,
     ...(i.picked ? { picked: true } : {}),
     verdict,

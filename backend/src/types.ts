@@ -12,7 +12,14 @@ export interface Route {
    * stations. Not stored: worked out when a route is read for the trip engine.
    */
   returnTime?: string;
+  /** Rough hours the user leaves, [from, to). Any late train between them counts as theirs. */
+  hours?: Hours;
+  /** The hours of the route home. Worked out like returnTime. */
+  returnHours?: Hours;
 }
+
+/** Whole hours, e.g. [16, 18] for between 16 and 18. */
+export type Hours = [number, number];
 
 export type MovingoCardType = 'movingo-30' | 'movingo-90' | 'movingo-year' | 'movingo-5-30';
 
@@ -26,6 +33,9 @@ export interface MovingoCard {
   priceConfirmed?: boolean;
   purchaseDate: string;
   expiryDate: string;
+  /** The two stations the card covers. Missing on cards saved before we asked. */
+  fromStation?: string;
+  toStation?: string;
 }
 
 export interface Delay {
@@ -52,6 +62,10 @@ export interface Delay {
   operator?: Operator;
   /** True if announced >72h before departure — likely a scheduled change, not eligible for delay compensation */
   likelyScheduledChange?: boolean;
+  /** For a cancelled train, how late the user got there. */
+  arrivalDelayMinutes?: number;
+  /** The user said they were on this train. */
+  ridden?: boolean;
 }
 
 export interface Claim {

@@ -15,6 +15,14 @@ export function findCardForDate(cards: MovingoCard[], date: string): MovingoCard
 }
 
 /**
+ * The delay a trip is paid for. A cancelled train counts for how late the user got there on
+ * another one, when we know it, and otherwise in full.
+ */
+export function payingDelay(d: { delayMinutes: number; cancelled: boolean; arrivalDelayMinutes?: number }): [number, boolean] {
+  return d.cancelled && d.arrivalDelayMinutes !== undefined ? [d.arrivalDelayMinutes, false] : [d.delayMinutes, d.cancelled];
+}
+
+/**
  * What a trip should pay, from the current price of the card that covered it. Worked out when
  * read, never stored, so changing a card's price corrects every estimate. With no card for that
  * day, a rough figure from the newest one.
@@ -32,10 +40,11 @@ export function claimEstimate(
   claim: Pick<Claim, 'date' | 'delayMinutes' | 'estimatedCompensation' | 'status'>,
   cancelled: boolean,
   cards: MovingoCard[],
+  arrivalDelayMinutes?: number,
 ): number {
   if (claim.status !== 'submitted') return claim.estimatedCompensation;
   const card = findCardForDate(cards, claim.date);
-  return (card && estimateCompensation(claim.delayMinutes, cancelled, card)) || claim.estimatedCompensation;
+  return (card && estimateCompensation(...payingDelay({ delayMinutes: claim.delayMinutes, cancelled, arrivalDelayMinutes }), card)) || claim.estimatedCompensation;
 }
 
 /** Prices the web app filled in without asking, until 30 Dec 2026. */
