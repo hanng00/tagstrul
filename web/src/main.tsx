@@ -5,7 +5,7 @@ import { HelmetProvider } from "react-helmet-async"
 
 import "./index.css"
 import App from "./App.tsx"
-import { PostHogProvider } from "@/components/PostHogProvider.tsx"
+import { initPostHog } from "@/lib/posthog"
 import { queryClient } from "@/lib/query-client"
 
 // Patch DOM methods to handle Google Translate and other extensions that modify the DOM.
@@ -55,14 +55,15 @@ if ("serviceWorker" in navigator) {
   })
 }
 
+// Before rendering: the first page view carries the UTM tags.
+initPostHog()
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <HelmetProvider>
-      <PostHogProvider>
-        <QueryClientProvider client={queryClient}>
-          <App />
-        </QueryClientProvider>
-      </PostHogProvider>
+      <QueryClientProvider client={queryClient}>
+        <App />
+      </QueryClientProvider>
     </HelmetProvider>
   </StrictMode>,
 )
