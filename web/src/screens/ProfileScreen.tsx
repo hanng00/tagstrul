@@ -1,10 +1,10 @@
 import { useState } from "react"
-import { useNavigate } from "react-router"
+import { useNavigate, useSearchParams } from "react-router"
 import { Bell, CreditCard, Info, LogOut, Plus, Users } from "lucide-react"
 import { toast } from "sonner"
 import { usePushNotifications } from "@/hooks/usePushNotifications"
-import { useAddMovingoCard, useAuth, useDeleteMovingoCard, useMovingoCards, useProfile, useUpdateProfile } from "@/lib/queries"
-import { MOVINGO_CARD_LABELS, type MovingoCard, type Profile } from "@/types"
+import { useAddMovingoCard, useAuth, useDeleteMovingoCard, useMovingoCards, useProfile, useUpdateMovingoCardPrice, useUpdateProfile } from "@/lib/queries"
+import { MOVINGO_CARD_LABELS, type Profile } from "@/types"
 import {
   AddCardForm,
   DetailRow,
@@ -24,7 +24,9 @@ import {
   TabHeader,
   ToggleRow,
   cardDates,
+  checkCardPrice,
   formatKr,
+  parseCardPrice,
 } from "@/ds"
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -32,7 +34,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 /**
  * Profil as snippets: Tipsa en kollega, Movingo-kort, Dina uppgifter, Utbetalning and
  * Notiser. Facts are filled in; "Ändra" on a row edits
- * that row in place, and a card opens in a drawer.
+ * that row in place, and a card opens in a drawer. `?kort=<cardId>` opens that card.
  */
 export function ProfileScreen() {
   const navigate = useNavigate()
@@ -42,13 +44,17 @@ export function ProfileScreen() {
   const update = useUpdateProfile()
   const addCard = useAddMovingoCard()
   const deleteCard = useDeleteMovingoCard()
-  const [cardSheet, setCardSheet] = useState<MovingoCard | "new" | null>(null)
+  const updatePrice = useUpdateMovingoCardPrice()
+  const [params] = useSearchParams()
+  /** The open card's id, or "new". */
+  const [cardSheet, setCardSheet] = useState<string | null>(params.get("kort"))
   const push = usePushNotifications()
 
   if (!profile) return <Loading />
 
   const active = cards.filter((c) => c.expiryDate >= today())
   const expired = cards.filter((c) => c.expiryDate < today())
+  const openCard = cards.find((c) => c.cardId === cardSheet)
   const name = [profile.firstName, profile.lastName].filter(Boolean).join(" ")
 
   const save = (key: keyof Profile) => (v: string) => update.mutate({ [key]: v }, { onSuccess: () => toast.success("Sparat") })
@@ -84,7 +90,8 @@ export function ProfileScreen() {
                 title={MOVINGO_CARD_LABELS[c.cardType]}
                 badge={<StatusBadge tone="success">Gäller</StatusBadge>}
                 subtitle={`${c.movingoId} · ${cardDates(c)}`}
-                onClick={() => setCardSheet(c)}
+                trailing={c.priceConfirmed === false && <StatusBadge tone="strong">Kolla priset</StatusBadge>}
+                onClick={() => setCardSheet(c.cardId)}
               />
             ))}
             {expired.map((c) => (
@@ -95,7 +102,8 @@ export function ProfileScreen() {
                 title={MOVINGO_CARD_LABELS[c.cardType]}
                 badge={<StatusBadge>Utgånget</StatusBadge>}
                 subtitle={`${c.movingoId} · ${cardDates(c)}`}
-                onClick={() => setCardSheet(c)}
+                trailing={c.priceConfirmed === false && <StatusBadge tone="strong">Kolla priset</StatusBadge>}
+                onClick={() => setCardSheet(c.cardId)}
               />
             ))}
             <ListRow accent leading={<Leading tone="outline"><Plus className="size-4" /></Leading>} title="Lägg till kort" onClick={() => setCardSheet("new")} />
@@ -182,17 +190,35 @@ export function ProfileScreen() {
           />
         </Sheet>
       )}
-      {cardSheet && cardSheet !== "new" && (
-        <Sheet title={MOVINGO_CARD_LABELS[cardSheet.cardType]} onClose={() => setCardSheet(null)}>
+      {openCard && (
+        <Sheet title={MOVINGO_CARD_LABELS[openCard.cardType]} onClose={() => setCardSheet(null)}>
           <ListCard>
-            <DetailRow label="Kortnummer" value={cardSheet.movingoId} />
-            <DetailRow label="Gäller" value={cardDates(cardSheet)} />
-            <DetailRow label="Pris" value={formatKr(cardSheet.price)} />
+            <DetailRow label="Kortnummer" value={openCard.movingoId} />
+            <DetailRow label="Gäller" value={cardDates(openCard)} />
+            <InlineEditRow
+              label="Pris, hela kortet"
+              kind="number"
+              value={openCard.priceConfirmed === false ? "" : String(openCard.price)}
+              display={openCard.priceConfirmed === false ? `${formatKr(openCard.price)}?` : formatKr(openCard.price)}
+              placeholder="T.ex. 2560 kr"
+              validate={checkCardPrice}
+              onSave={(v) =>
+                updatePrice.mutate(
+                  { cardId: openCard.cardId, price: parseCardPrice(v) },
+                  { onSuccess: () => toast.success("Priset är sparat"), onError: () => toast.error("Priset kunde inte sparas. Försök igen.") }
+                )
+              }
+            />
           </ListCard>
+          <Note>
+            {openCard.priceConfirmed === false
+              ? "Vi har gissat priset. Fyll i vad du betalade, så räknar vi om det du har att hämta."
+              : "Ändrar du priset räknar vi om det du har att hämta. Pengar du redan fått ändras inte."}
+          </Note>
           <QuietButton
             danger
             loading={deleteCard.isPending}
-            onClick={() => deleteCard.mutate(cardSheet.cardId, { onSuccess: () => (setCardSheet(null), toast("Kortet är borttaget")) })}
+            onClick={() => deleteCard.mutate(openCard.cardId, { onSuccess: () => (setCardSheet(null), toast("Kortet är borttaget")) })}
           >
             Ta bort kortet
           </QuietButton>

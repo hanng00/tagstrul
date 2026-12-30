@@ -144,6 +144,12 @@ export const handlers = [
     db().cards.push(card)
     return HttpResponse.json(card)
   }),
+  http.put("*/movingo-cards/:id", async ({ params, request }) => {
+    await delay(LATENCY)
+    const { price } = (await request.json()) as { price: number }
+    db().cards = db().cards.map((c) => (c.cardId === params.id ? { ...c, price, priceConfirmed: true } : c))
+    return HttpResponse.json({})
+  }),
   http.delete("*/movingo-cards/:id", ({ params }) => {
     db().cards = db().cards.filter((c) => c.cardId !== params.id)
     return HttpResponse.json({})

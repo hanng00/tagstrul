@@ -8,5 +8,6 @@ export {
   useMovingoCards,
   useAddMovingoCard,
   useDeleteMovingoCard,
+  useUpdateMovingoCardPrice,
 } from "./use-movingo-cards"
 export { useAuth } from "./use-auth"

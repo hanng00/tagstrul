@@ -28,6 +28,15 @@ export function activeCardOf(cards: MovingoCard[], now = Date.now()) {
   return cards.filter((c) => new Date(c.expiryDate).getTime() >= now).sort((a, b) => b.expiryDate.localeCompare(a.expiryDate))[0] ?? null
 }
 
+/**
+ * A card whose price we guessed and that still decides an amount on screen: it covers a trip to
+ * claim or a claim waiting for an answer, or it is in use today.
+ */
+export function cardToCheck(cards: MovingoCard[], dates: string[], today = new Date().toISOString().slice(0, 10)) {
+  const covers = (c: MovingoCard, date: string) => c.purchaseDate <= date && date <= c.expiryDate
+  return cards.find((c) => c.priceConfirmed === false && [...dates, today].some((d) => covers(c, d))) ?? null
+}
+
 /** Days left to claim, or null when there's no deadline. */
 export function daysLeft(delay: Delay) {
   return delay.claimDeadline ? Math.max(0, daysUntil(delay.claimDeadline)) : null
@@ -58,5 +67,6 @@ export function useHomeData() {
     totalToClaim: sumKr(toClaim),
     totalReceived: receivedKr(claims.data ?? []),
     activeCard: activeCardOf(cards),
+    cardToCheck: cardToCheck(cards, [...toClaim, ...(claims.data ?? []).filter((c) => c.status === "submitted")].map((x) => x.date)),
   }
 }

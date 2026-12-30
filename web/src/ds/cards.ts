@@ -14,23 +14,24 @@ export function expiryFromType(type: MovingoCardType, start: string): string {
   return d.toISOString().slice(0, 10)
 }
 
-/** What a card usually costs, so the user doesn't have to look it up. */
-export const CARD_PRICE: Record<MovingoCardType, number> = {
-  "movingo-30": 3600,
-  "movingo-90": 9900,
-  "movingo-year": 36000,
-  "movingo-5-30": 1800,
+/** "2 560 kr" → 2560. NaN when it can't be the price of a whole card. */
+export function parseCardPrice(s: string): number {
+  const n = Number(s.replace(/\s|kr|:-/gi, "").replace(",", "."))
+  return n >= 100 && n <= 100_000 ? Math.round(n) : NaN
 }
 
+export const checkCardPrice = (s: string) => (parseCardPrice(s) ? null : "Hela kortets pris i kronor, t.ex. 2560")
+
 /**
- * A number typed on its own becomes a 30-day card from `start`. That is
- * what most commuters have; the card can be changed under Profil.
+ * A number and a price typed on their own become a 30-day card from `start`. That is
+ * what most commuters have.
  */
-export function cardFromNumber(movingoId: string, start: string): Omit<MovingoCard, "cardId"> {
+export function cardFromNumber(movingoId: string, price: string, start: string): Omit<MovingoCard, "cardId"> {
   return {
     movingoId: movingoId.trim().toUpperCase(),
     cardType: "movingo-30",
-    price: CARD_PRICE["movingo-30"],
+    price: parseCardPrice(price),
+    priceConfirmed: true,
     purchaseDate: start,
     expiryDate: expiryFromType("movingo-30", start),
   }

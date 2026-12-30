@@ -386,6 +386,25 @@ Resources:
       BuildProperties:
         Sourcemap: true
 
+  PutMovingoCard:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/features/movingo/PutMovingoCard.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TableName
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Api
+            Path: /movingo-cards/{cardId}
+            Method: PUT
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Sourcemap: true
+
   DeleteMovingoCard:
     Type: AWS::Serverless::Function
     Properties:

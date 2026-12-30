@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useSearchParams } from "react-router"
-import { Check, Heart, MapPin, RefreshCw } from "lucide-react"
+import { Check, CreditCard, Heart, MapPin, RefreshCw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { AmountDisplay, CountDot, EmptyState, Hero, IconButton, Leading, ListCard, ListRow, Loading, Meter, PrimaryButton, Screen, Section, Stack, StickyAction, TrainRow, WeekTrains, formatKr, shortDate } from "@/ds"
 import { countWord, daysLeft, URGENT_DAYS, useHomeData } from "./data"
@@ -20,7 +20,7 @@ function today() {
  */
 export function HomeScreen() {
   const [params] = useSearchParams()
-  const { loading, refreshing, refresh: handleRefresh, routes, claims, toClaim, totalToClaim, totalReceived, activeCard } = useHomeData()
+  const { loading, refreshing, refresh: handleRefresh, routes, claims, toClaim, totalToClaim, totalReceived, activeCard, cardToCheck } = useHomeData()
   const [justPaid, setJustPaid] = useState<number | null>(null)
 
   if (loading) {
@@ -80,6 +80,17 @@ export function HomeScreen() {
 
       <Screen>
         <Section title="Att kräva">
+          <Stack>
+          {cardToCheck && (
+            <ListCard>
+              <ListRow
+                leading={<Leading><CreditCard className="size-4" /></Leading>}
+                title="Vad kostade ditt Movingo-kort?"
+                subtitle={`Vi har gissat ${formatKr(cardToCheck.price)}. Fyll i priset, så stämmer summorna.`}
+                to={`/app/profile?kort=${encodeURIComponent(cardToCheck.cardId)}`}
+              />
+            </ListCard>
+          )}
           {count > 0 ? (
             <ListCard>
               {toClaim.map((d) => {
@@ -97,6 +108,7 @@ export function HomeScreen() {
           ) : (
             <EmptyState title="Inget att kräva just nu">Vi säger till när nästa tåg blir 20 min sent.</EmptyState>
           )}
+          </Stack>
         </Section>
 
         <Section
