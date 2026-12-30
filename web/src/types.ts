@@ -17,7 +17,10 @@ export interface MovingoCard {
   cardId: string
   movingoId: string
   cardType: MovingoCardType
+  /** What the user paid for the whole card, in kr. */
   price: number
+  /** False when we filled the price in ourselves, so the user should check it. */
+  priceConfirmed?: boolean
   purchaseDate: string
   expiryDate: string
 }

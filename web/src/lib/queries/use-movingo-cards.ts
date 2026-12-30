@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 import type { MovingoCard } from "@/types"
 import { queryKeys } from "./query-keys"
@@ -10,6 +10,11 @@ export function useMovingoCards() {
   })
 }
 
+/** Every amount we estimate comes from a card, so they are all read again when one changes. */
+function refreshAmounts(queryClient: QueryClient) {
+  for (const key of ["delays", "claims", "trips", "routeStats"]) void queryClient.invalidateQueries({ queryKey: [key] })
+}
+
 export function useAddMovingoCard() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -18,6 +23,20 @@ export function useAddMovingoCard() {
       queryClient.setQueryData<MovingoCard[]>(queryKeys.movingoCards, (old) =>
         old ? [...old, newCard] : [newCard],
       )
+      refreshAmounts(queryClient)
+    },
+  })
+}
+
+export function useUpdateMovingoCardPrice() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ cardId, price }: { cardId: string; price: number }) => api.updateMovingoCardPrice(cardId, price),
+    onSuccess: (_, { cardId, price }) => {
+      queryClient.setQueryData<MovingoCard[]>(queryKeys.movingoCards, (old) =>
+        old?.map((c) => (c.cardId === cardId ? { ...c, price, priceConfirmed: true } : c)),
+      )
+      refreshAmounts(queryClient)
     },
   })
 }
@@ -30,6 +49,7 @@ export function useDeleteMovingoCard() {
       queryClient.setQueryData<MovingoCard[]>(queryKeys.movingoCards, (old) =>
         old?.filter((c) => c.cardId !== cardId),
       )
+      refreshAmounts(queryClient)
     },
   })
 }

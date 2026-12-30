@@ -9,7 +9,7 @@ import { formatKr } from "@/ds"
 import { formatPersonnummer, validatePersonnummer } from "@/lib/personnummer"
 import { MOVINGO_CARD_LABELS, type Delay, type MovingoCard } from "@/types"
 import { toClaimOf } from "./data"
-import { BackHeader, Hero, InlineEditRow, Leading, ListCard, ListRow, Loading, MovingoCardPicker, Note, PickerRow, PrimaryButton, Screen, Section, Sheet, StickyAction, TrainRow, cardFromNumber, isCardNumber, validOn } from "@/ds"
+import { BackHeader, Hero, InlineEditRow, Leading, ListCard, ListRow, Loading, MovingoCardPicker, Note, PickerRow, PrimaryButton, Screen, Section, Sheet, StickyAction, TrainRow, cardFromNumber, isCardNumber, parseCardPrice, validOn } from "@/ds"
 
 type Editable = "name" | "email" | "swish" | "pnr"
 
@@ -17,7 +17,7 @@ type Editable = "name" | "email" | "swish" | "pnr"
  * Kräv ersättning on one screen. Everything is filled in from what we know: the
  * trips, the Movingo card that covered the day, Swish, name and e-mail. Each fact has
  * "Ändra" for the odd case; the card's opens the card picker. A returning user taps Kräv on
- * Hem, then Skicka. On first use the card number is the only thing to type.
+ * Hem, then Skicka. On first use the card's number and price are typed.
  *
  * /app/claim/:delayId for one trip, /app/claim-all for every trip on Hem.
  */
@@ -39,6 +39,7 @@ export function ClaimScreen({ all = false }: { all?: boolean }) {
   const [picked, setPicked] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [cardNumber, setCardNumber] = useState("")
+  const [cardPrice, setCardPrice] = useState("")
   const [edits, setEdits] = useState<Partial<Record<Editable, string>>>({})
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState<Delay[] | null>(null)
@@ -65,7 +66,7 @@ export function ClaimScreen({ all = false }: { all?: boolean }) {
   const shownCards = [...new Map(tripCards.filter((c): c is MovingoCard => Boolean(c)).map((c) => [c.cardId, c])).values()]
   const noCardSaved = cards.length === 0
   const missingCard = tripCards.some((c) => !c)
-  const typedOk = isCardNumber(cardNumber)
+  const typedOk = isCardNumber(cardNumber) && Boolean(parseCardPrice(cardPrice))
   const canSend = !sending && (!missingCard || (noCardSaved && typedOk))
 
   const values: Record<Editable, string> = {
@@ -81,7 +82,7 @@ export function ClaimScreen({ all = false }: { all?: boolean }) {
     setFrozen(trips)
     setFailed(null)
     try {
-      if (missingCard && noCardSaved) await addCard.mutateAsync(cardFromNumber(cardNumber, firstDate))
+      if (missingCard && noCardSaved) await addCard.mutateAsync(cardFromNumber(cardNumber, cardPrice, firstDate))
       const [firstName, ...rest] = values.name.split(" ")
       for (const d of trips) {
         const s = await startClaim.mutateAsync(d.delayId)
@@ -123,7 +124,10 @@ export function ClaimScreen({ all = false }: { all?: boolean }) {
         <Section title="Dina uppgifter">
           <ListCard>
             {noCardSaved ? (
-              <InlineEditRow live mono label="Movingo-kort" value={cardNumber} onSave={setCardNumber} placeholder="Kortnummer" />
+              <>
+                <InlineEditRow live mono label="Movingo-kort" value={cardNumber} onSave={setCardNumber} placeholder="Kortnummer" />
+                <InlineEditRow live label="Pris, hela kortet" kind="number" value={cardPrice} onSave={setCardPrice} placeholder="T.ex. 2560 kr" />
+              </>
             ) : (
               <PickerRow
                 label="Movingo-kort"
@@ -145,7 +149,7 @@ export function ClaimScreen({ all = false }: { all?: boolean }) {
               onSave={(v) => setEdits((x) => ({ ...x, pnr: v.replace(/\D/g, "") }))}
             />
           </ListCard>
-          {noCardSaved && <Note>Kortnumret står på kortet och i Mälardalstrafiks app. Vi sparar det till nästa gång.</Note>}
+          {noCardSaved && <Note>Kortnumret står på kortet och i Mälardalstrafiks app, och priset avgör hur mycket du får. Vi sparar det till nästa gång.</Note>}
           {!savedPnrOk && <Note>Tågbolaget behöver ditt personnummer för att betala ut. Vi sparar det till nästa gång.</Note>}
           {failed ? (
             <Note>Kunde inte skicka: {failed}. Försök igen.</Note>

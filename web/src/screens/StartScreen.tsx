@@ -21,6 +21,7 @@ import {
   StickyAction,
   cardFromNumber,
   isCardNumber,
+  parseCardPrice,
 } from "@/ds"
 
 export interface Prefill {
@@ -53,6 +54,7 @@ export function StartScreen({ prefill: given }: { prefill?: Prefill }) {
   const [to, setTo] = useState(prefill?.to ?? "")
   const [time, setTime] = useState(prefill?.time ?? "")
   const [card, setCard] = useState("")
+  const [price, setPrice] = useState("")
   const [name, setName] = useState("")
   const [swish, setSwish] = useState("")
   const [busy, setBusy] = useState(false)
@@ -61,13 +63,13 @@ export function StartScreen({ prefill: given }: { prefill?: Prefill }) {
   if (profile.onboardingComplete && !busy) return <Navigate to="/app" replace />
 
   const swishOk = swish.length >= 10
-  const ok = Boolean(from && to && time) && isCardNumber(card) && name.trim().length > 1 && swishOk
+  const ok = Boolean(from && to && time) && isCardNumber(card) && Boolean(parseCardPrice(price)) && name.trim().length > 1 && swishOk
 
   async function start() {
     setBusy(true)
     const [firstName, ...rest] = name.trim().split(" ")
     await addRoute.mutateAsync({ fromStation: from, toStation: to, departureTime: time })
-    await addCard.mutateAsync(cardFromNumber(card, today()))
+    await addCard.mutateAsync(cardFromNumber(card, price, today()))
     await update.mutateAsync({ firstName, lastName: rest.join(" "), swishPhone: swish, phone: swish, onboardingComplete: true })
     navigate("/app", { replace: true })
   }
@@ -92,8 +94,9 @@ export function StartScreen({ prefill: given }: { prefill?: Prefill }) {
         <Section title="Ditt Movingo-kort">
           <ListCard>
             <InlineEditRow live mono label="Kortnummer" value={card} onSave={setCard} placeholder="BWTF8E962" />
+            <InlineEditRow live label="Pris, hela kortet" kind="number" value={price} onSave={setPrice} placeholder="T.ex. 2560 kr" />
           </ListCard>
-          <Note>Står på kortet och i Mälardalstrafiks app. Vi utgår från ett 30-dagarskort; ändra under Profil.</Note>
+          <Note>Numret står på kortet och i Mälardalstrafiks app. Priset avgör hur mycket du får tillbaka. Vi utgår från ett 30-dagarskort.</Note>
         </Section>
 
         <Section title="Vart pengarna ska">

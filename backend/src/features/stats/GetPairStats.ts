@@ -22,7 +22,9 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     const toStation = to ? getStationByName(to) : undefined;
     if (!fromStation || !toStation) return badRequest('from and to must be known stations');
 
-    const key = `${fromStation.name}|${toStation.name}`;
+    const now = new Date();
+    // With the date in the key, no container shows yesterday's 30 days after midnight.
+    const key = `${stockholmDate(now)}|${fromStation.name}|${toStation.name}`;
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < TTL_MS) return success(hit.stats);
 
@@ -31,7 +33,6 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     const b = findStation(toStation.name, stations, toStation.uic);
     if (!a || !b) return badRequest(`No train data for ${fromStation.name} – ${toStation.name}`);
 
-    const now = new Date();
     const dates = Array.from({ length: PAIR_STATS_DAYS }, (_, i) => addDays(stockholmDate(now), -i - 1));
     const days = await loadTripDays(createLoader(store, client), a, b, dates, now);
     const stats = buildPairStats(days, [fromStation.name, toStation.name]);

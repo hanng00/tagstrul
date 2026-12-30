@@ -328,7 +328,7 @@ Movingo cardholders have "förstärkta rättigheter" — compensation regardless
 
 Travel days depend on card type AND purchase date:
 
-| Card type | Purchased ≥ 2025-01-08 | Purchased before |
+| Card type | Purchased ≥ 2026-01-08 | Purchased before |
 |-----------|----------------------|-----------------|
 | Movingo År | ÷ 365 | ÷ 264 |
 | Movingo 90 dagar | ÷ 90 | ÷ 66 |
@@ -396,7 +396,7 @@ sequenceDiagram
 | Delay detection | **In the poller Lambda** | Single responsibility: detect once, write result. User API never computes — only reads. |
 | Station resolution | **Derived from user routes** | Only poll stations that at least one user cares about. Scales with user base. |
 | DELAY# key | **DELAY#date#trainId** | Natural dedup — polling the same train twice won't create duplicate delays. |
-| Compensation estimate | **Computed at write time** | Real Mälardalen Movingo rules: card price ÷ travel days × tier%. See Compensation Model section. |
+| Compensation estimate | **Computed when read** | Card price ÷ travel days × tier%, from the card that covered the trip, so changing a card's price corrects every open estimate. An answered claim keeps its amount. See Compensation Model section. |
 | Movingo cards | **Stored per user, multiple over time** | Cards expire (30d/90d/year). Users add new cards. Ingestion picks the active one for each poll. |
 | Delay threshold | **All delays stored, ≥ 20 min = claimable** | Mälardalen doesn't compensate under 20 min. We store all delayed departures but flag `claimable`. |
 | Time matching window | **± 60 minutes** | User saves "07:42" departure. We match any delayed train from their station within an hour. Generous to catch rescheduled departures. |

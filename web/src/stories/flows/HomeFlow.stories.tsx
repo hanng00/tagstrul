@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { AppStory } from "../harness"
+import { movingoCard } from "../fixtures/fixtures"
 import { payoutClaims } from "./payout/fixtures"
 import { flowRender } from "./flow-story"
 
@@ -34,6 +35,12 @@ export const MedSvar: Story = {
     },
   },
   args: { path: "/app", data: { scenario: "inbox", claims: payoutClaims } },
+}
+
+export const GissatKortpris: Story = {
+  name: "Kortets pris är gissat",
+  parameters: { docs: { description: { story: "Kortet sparades innan vi frågade om priset. Raden på Hem öppnar kortet under Profil, och försvinner när priset är ifyllt." } } },
+  args: { path: "/app", data: { scenario: "inbox", cards: [{ ...movingoCard(12, 3600), priceConfirmed: false }] } },
 }
 
 export const AllaKravade: Story = {

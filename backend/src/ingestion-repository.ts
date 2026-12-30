@@ -38,36 +38,6 @@ export async function getUserRoutes(userId: string): Promise<UserRoute[]> {
   }));
 }
 
-export async function getUserMovingoCard(userId: string): Promise<MovingoCard | null> {
-  const today = new Date().toISOString().slice(0, 10);
-
-  const result = await client.send(
-    new QueryCommand({
-      TableName: TABLE,
-      KeyConditionExpression: 'PK = :pk AND begins_with(SK, :sk)',
-      ExpressionAttributeValues: { ':pk': `USER#${userId}`, ':sk': 'MOVINGO#' },
-    }),
-  );
-
-  let latestCard: MovingoCard | null = null;
-  for (const item of result.Items ?? []) {
-    const expiry = item.expiryDate as string;
-    if (expiry < today) continue;
-
-    if (!latestCard || expiry > latestCard.expiryDate) {
-      latestCard = {
-        cardId: (item.SK as string).replace('MOVINGO#', ''),
-        cardType: item.cardType as MovingoCard['cardType'],
-        price: item.price as number,
-        purchaseDate: item.purchaseDate as string,
-        expiryDate: expiry,
-      };
-    }
-  }
-
-  return latestCard;
-}
-
 export async function getAllUserRoutes(): Promise<UserRoute[]> {
   const routes: UserRoute[] = [];
   let lastKey: Record<string, unknown> | undefined;

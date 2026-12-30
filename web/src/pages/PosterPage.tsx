@@ -1,5 +1,6 @@
 import { Logo } from "@/components/Logo"
 import { TrainCrashImage } from "@/components/TrainCrashImage"
+import { EXAMPLE_CARD, TIERS } from "@/data/compensation"
 import { SEO } from "@/components/SEO"
 
 const steps = [
@@ -60,7 +61,7 @@ export function PosterPage() {
             style={{ fontSize: "20px", lineHeight: "1.4" }}
             className="mt-6 text-muted-foreground"
           >
-            Sluta missa ersättningar. Vi bevakar dina resor och ser till att du får tillbaka pengarna  -  automatiskt.
+            Sluta missa ersättningar. Vi bevakar dina resor och fyller i kravet åt dig. Du trycker på skicka.
           </p>
 
           {/* How it works - 3 steps */}
@@ -89,7 +90,10 @@ export function PosterPage() {
             style={{ fontSize: "16px", lineHeight: "1.4", marginTop: "24px" }}
             className="text-muted-foreground"
           >
-            <span className="text-foreground font-medium">50 kr</span> per försening över 20 min · Movingo-kort · <span className="text-foreground font-medium">Helt gratis</span>
+            <span className="text-foreground font-medium">Pengar tillbaka från 20 min försening</span> · Movingo-kort · <span className="text-foreground font-medium">Helt gratis</span>
+          </p>
+          <p style={{ fontSize: "12px", lineHeight: "1.4", marginTop: "6px" }} className="text-muted-foreground">
+            Exempel: ca {TIERS[0].exampleKr} kr vid 20 min, {TIERS[1].exampleKr} kr vid 40 min och {TIERS[2].exampleKr} kr vid 60 min, med {EXAMPLE_CARD.label} ({EXAMPLE_CARD.price.toLocaleString("sv-SE")} kr).
           </p>
         </div>
 

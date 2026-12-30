@@ -12,25 +12,25 @@ import {
 
 describe('CompensationCalculator', () => {
   describe('averageTripPrice', () => {
-    it('uses pre-2025-01-08 divisor for old cards', () => {
+    it('uses the old divisor for cards bought before 2026-01-08', () => {
       const card: MovingoCard = {
         cardId: '1',
         cardType: 'movingo-30',
         price: 2200,
-        purchaseDate: '2024-12-01',
-        expiryDate: '2025-01-01',
+        purchaseDate: '2026-01-07',
+        expiryDate: '2026-02-06',
       };
       // Pre-cutoff: 22 travel days
       expect(averageTripPrice(card)).toBe(100); // 2200 / 22
     });
 
-    it('uses post-2025-01-08 divisor for new cards', () => {
+    it('uses the new divisor for cards bought on or after 2026-01-08', () => {
       const card: MovingoCard = {
         cardId: '1',
         cardType: 'movingo-30',
         price: 3000,
-        purchaseDate: '2025-01-08',
-        expiryDate: '2025-02-08',
+        purchaseDate: '2026-01-08',
+        expiryDate: '2026-02-07',
       };
       // Post-cutoff: 30 travel days
       expect(averageTripPrice(card)).toBe(100); // 3000 / 30
@@ -41,8 +41,8 @@ describe('CompensationCalculator', () => {
         cardId: '1',
         cardType: 'movingo-year',
         price: 26400,
-        purchaseDate: '2024-06-01',
-        expiryDate: '2025-06-01',
+        purchaseDate: '2025-06-01',
+        expiryDate: '2026-06-01',
       };
       expect(averageTripPrice(preCard)).toBe(100); // 26400 / 264
 
@@ -50,8 +50,8 @@ describe('CompensationCalculator', () => {
         cardId: '2',
         cardType: 'movingo-year',
         price: 36500,
-        purchaseDate: '2025-02-01',
-        expiryDate: '2026-02-01',
+        purchaseDate: '2026-02-01',
+        expiryDate: '2027-02-01',
       };
       expect(averageTripPrice(postCard)).toBe(100); // 36500 / 365
     });
