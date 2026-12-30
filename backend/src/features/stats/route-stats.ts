@@ -7,6 +7,7 @@
  * median of the late trains.
  */
 import { summarize, type RunSummary, type TrainRun } from '../archive/runs.ts';
+import { normalizeOperator, type Operator } from '../../domain/operator.ts';
 import type { Direction, TripDay, TripLog } from '../trips/trip-log.ts';
 
 /** Below this many trains we say "too little data" instead of showing a share. */
@@ -135,6 +136,8 @@ export interface DepartureStat {
   time: string;
   runs: number;
   paying: number;
+  /** Who runs it, "unknown" for trains Movingo isn't valid on. */
+  operator: Operator;
 }
 
 export interface PairStats {
@@ -168,14 +171,20 @@ function tier(r: TrainRun): number {
   return 0;
 }
 
+const operatorOf = (r: TrainRun): Operator => {
+  if (r.product?.toLowerCase().includes('snabbtåg')) return 'unknown';
+  const owner = normalizeOperator(r.owner);
+  return owner === 'unknown' ? normalizeOperator(r.product) : owner;
+};
+
 /**
  * Groups by train number, which stays the same in a timetable while the minute can move
  * (817 leaves 07:39 one day and 07:40 the next). The time shown is the most common one.
  */
 function departures(runs: TrainRun[]): DepartureStat[] {
-  const byTrain = new Map<string, { times: Map<string, number>; runs: number; paying: number }>();
+  const byTrain = new Map<string, { times: Map<string, number>; runs: number; paying: number; operator: Operator }>();
   for (const r of runs) {
-    const s = byTrain.get(r.train) ?? { times: new Map(), runs: 0, paying: 0 };
+    const s = byTrain.get(r.train) ?? { times: new Map(), runs: 0, paying: 0, operator: operatorOf(r) };
     const time = r.departurePlanned.slice(11, 16);
     s.times.set(time, (s.times.get(time) ?? 0) + 1);
     s.runs++;
@@ -184,7 +193,7 @@ function departures(runs: TrainRun[]): DepartureStat[] {
   }
   return [...byTrain.values()]
     .filter((s) => s.runs >= 3)
-    .map((s) => ({ time: [...s.times].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]![0], runs: s.runs, paying: s.paying }))
+    .map((s) => ({ time: [...s.times].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]![0], runs: s.runs, paying: s.paying, operator: s.operator }))
     .sort((a, b) => a.time.localeCompare(b.time));
 }
 

@@ -59,10 +59,18 @@ describe('buildPairStats', () => {
     const d = (date: string, delay: number): TripDay => ({ date, out: [run(date, '07:40', delay), run(date, '09:10', 0)], back: [], fetchedAt: '' });
     const pair = buildPairStats([d('2026-11-01', 45), d('2026-11-02', 2), d('2026-11-03', 21), { ...d('2026-11-04', 0), out: [run('2026-11-04', '07:40', 0)] }], ['Uppsala C', 'Stockholm C']);
     expect(pair.departures.out).toEqual([
-      { time: '07:40', runs: 4, paying: 2 },
-      { time: '09:10', runs: 3, paying: 0 },
+      { time: '07:40', runs: 4, paying: 2, operator: 'malartag' },
+      { time: '09:10', runs: 3, paying: 0, operator: 'malartag' },
     ]);
     expect(pair).toMatchObject({ days: 4, enoughData: false, monthlyKr: null });
+  });
+
+  test('says who runs each departure, and that Movingo is no use on a high-speed train', () => {
+    const as = (time: string, owner: string, product: string) => (date: string) => ({ ...run(date, time, 0), owner, product });
+    const trains = [as('16:15', 'SJ', 'SJ Regional'), as('16:21', 'SJ', 'SJ Snabbtåg'), as('17:11', 'Mälardalstrafik AB', 'Mälartåg')];
+    const day = (date: string): TripDay => ({ date, out: trains.map((t) => t(date)), back: [], fetchedAt: '' });
+    const pair = buildPairStats(['2026-11-01', '2026-11-02', '2026-11-03'].map(day), ['Stockholm C', 'Örebro C']);
+    expect(pair.departures.out.map((d) => d.operator)).toEqual(['sj', 'unknown', 'malartag']);
   });
 
   test('a month is worth 42 trips on the Uppsala–Stockholm card', () => {

@@ -225,6 +225,16 @@ export interface RouteStats {
 }
 
 /** How a station pair has been running, before anyone tracks it. GET /public/route-stats. */
+export interface DepartureStat {
+  /** "07:40" */
+  time: string
+  runs: number
+  /** Runs that were 20+ min late or cancelled. */
+  paying: number
+  /** Missing from a backend older than January 2027. */
+  operator?: "malartag" | "sj" | "sl" | "unknown"
+}
+
 export interface PairStats {
   stations: [string, string]
   since: string | null
@@ -233,7 +243,7 @@ export interface PairStats {
   total: RunBands
   enoughData: boolean
   /** One entry per train in the timetable, with its most common departure time. */
-  departures: { out: { time: string; runs: number; paying: number }[]; back: { time: string; runs: number; paying: number }[] }
+  departures: { out: DepartureStat[]; back: DepartureStat[] }
   /** Roughly what a daily commuter got per month, on the reference card. */
   monthlyKr: number | null
   reference: { cardLabel: string; cardPrice: number; tripsPerMonth: number }

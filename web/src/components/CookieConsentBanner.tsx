@@ -42,7 +42,7 @@ export function CookieConsentBanner() {
 
   // Small and at the bottom, so the start page's numbers stay in view.
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 p-3">
+    <div className="fixed inset-x-0 bottom-0 z-50 p-3 print:hidden">
       <div className="animate-fade-up mx-auto max-w-lg rounded-2xl bg-card p-4 shadow-lg">
         <p className="text-[13px] leading-snug text-muted-foreground">
           Vi använder cookies för att se hur tjänsten används.{" "}

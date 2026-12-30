@@ -3,6 +3,7 @@ import { SEO } from "@/components/SEO"
 import { BreadcrumbSchema, FAQSchema } from "@/components/StructuredData"
 import { compensationAnswer } from "@/data/compensation"
 import { stationToSlug } from "@/data/popular-routes"
+import { slugToStation } from "@/lib/station-slug"
 import { usePairStats } from "@/lib/queries"
 import {
   DirectionIcon,
@@ -26,31 +27,6 @@ import {
 } from "@/ds"
 import { useAuth } from "@/lib/queries"
 
-const stationSlugMap: Record<string, string> = {
-  "stockholm-c": "Stockholm C",
-  "uppsala-c": "Uppsala C",
-  "vasteras-c": "Västerås C",
-  "eskilstuna-c": "Eskilstuna C",
-  "orebro-c": "Örebro C",
-  "arlanda-c": "Arlanda C",
-  "sala": "Sala",
-  "knivsta": "Knivsta",
-  "marsta": "Märsta",
-  "koping": "Köping",
-  "hallsberg": "Hallsberg",
-  "strangnas": "Strängnäs",
-  "balsta": "Bålsta",
-  "enkoping": "Enköping",
-  "storvreta": "Storvreta",
-  "tierp": "Tierp",
-}
-
-function slugToStation(slug: string): string {
-  return stationSlugMap[slug] || slug
-    .split("-")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ")
-}
 const routeFaqItems = [
   {
     question: "Hur mycket ersättning får jag med Movingo?",

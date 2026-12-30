@@ -52,8 +52,8 @@ function pairStatsOptions(from: string, to: string) {
 }
 
 /** Stats for a station pair, before anyone tracks it. Only asks once both are real stations. */
-export function usePairStats(from: string, to: string) {
-  return useQuery(pairStatsOptions(from, to))
+export function usePairStats(from: string, to: string, { retry = 0 }: { retry?: number } = {}) {
+  return useQuery({ ...pairStatsOptions(from, to), retry })
 }
 
 /** Fetches several pairs up front, so each is there when its turn comes to show. */
