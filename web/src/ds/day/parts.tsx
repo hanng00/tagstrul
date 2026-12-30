@@ -264,7 +264,21 @@ export function WeekStrip({ days, selected, title, onPick, onWeek }: { days: Day
   const week = Math.floor(selected / 7)
   useLayoutEffect(() => {
     const el = box.current
-    if (el && Math.round(el.scrollLeft / el.clientWidth) !== week) el.scrollLeft = week * el.clientWidth
+    if (!el) return
+    const place = () => {
+      if (Math.abs(el.scrollLeft - week * el.clientWidth) > el.clientWidth / 2) el.scrollLeft = week * el.clientWidth
+    }
+    place()
+    // Turning the phone or resizing the window changes the week's width: stay on the same week.
+    let width = el.clientWidth
+    const resized = new ResizeObserver(() => {
+      if (el.clientWidth === width) return
+      width = el.clientWidth
+      clearTimeout(settle.current)
+      el.scrollLeft = week * width
+    })
+    resized.observe(el)
+    return () => resized.disconnect()
   }, [week])
   useEffect(() => () => clearTimeout(settle.current), [])
   const slide = (n: number) =>
@@ -426,10 +440,11 @@ export function Choices({ options, value, onChange }: { options: { value: number
 
 /* ---- Rows and fields ---- */
 
-export function Row({ title, note, end, onClick }: { title: ReactNode; note?: ReactNode; end?: ReactNode; onClick?: () => void }) {
+export function Row({ title, label, note, end, onClick }: { title: ReactNode; /** Above the title, for a saved fact. */ label?: string; note?: ReactNode; end?: ReactNode; onClick?: () => void }) {
   const inner = (
     <>
       <div>
+        {label && <span>{label}</span>}
         <b>{title}</b>
         {note && <span>{note}</span>}
       </div>

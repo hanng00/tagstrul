@@ -52,7 +52,7 @@ export interface Card extends Route {
   number: string
 }
 
-export const STATIONS = ["Bålsta", "Enköping", "Eskilstuna", "Knivsta", "Märsta", "Nyköping", "Stockholm", "Södertälje", "Uppsala", "Västerås"]
+export const STATIONS = ["Arlanda", "Bålsta", "Enköping", "Eskilstuna", "Knivsta", "Märsta", "Nyköping", "Sala", "Stockholm", "Södertälje", "Uppsala", "Västerås", "Örebro"]
 
 /** 30-day prices we know. Anything else starts from the most common card. */
 export const CARD_PRICES: Record<string, number> = { "Stockholm+Uppsala": 2560, "Stockholm+Västerås": 3300 }

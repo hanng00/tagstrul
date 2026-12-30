@@ -174,7 +174,7 @@ export function returning(source: TrainSource): State {
   Object.assign(s, { entry: "return", member: true, person: SAMPLE_PERSON, commutes: [{ ...s.route, hours: view(source, cal, s).defaultHours(s.route) }] })
   s.cards = [{ days: 30, price: 2560, from: 1, number: "BWTF8E962", ...s.route }]
   const v = view(source, cal, s)
-  const mine = v.left.filter((t) => t.day > 0 && t.day <= cal.today - 8 && v.pointsLeft(t))
+  const mine = v.left.filter((t) => t.day > 0 && t.day <= cal.today - 8)
   mine.forEach((t, i) => {
     s.sent[t.id] = Math.min(cal.today - 7, t.day + 1)
     if (i < mine.length - 1) s.paid[t.id] = v.kr(t)

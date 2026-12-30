@@ -273,7 +273,7 @@ function CardRoute({ card, saved = false }: { card: Partial<Card>; saved?: boole
   const { s, v, set, setCardRoute } = useDays()
   const r = v.cardRoute(card)
   if (s.edit !== "cardRoute")
-    return <Row note="Kortets sträcka" title={`${r.a} och ${r.b}`} end={<TextLink onClick={() => set({ edit: "cardRoute" })}>Ändra</TextLink>} />
+    return <Row label="Kortets sträcka" title={`${r.a} och ${r.b}`} end={<TextLink onClick={() => set({ edit: "cardRoute" })}>Ändra</TextLink>} />
   return (
     <div className="py-3">
       <Text small className="mb-1.5">
@@ -627,7 +627,7 @@ export function ProfileScreen() {
           go("thanks")
         }}
       />
-      <Row note="Du loggar in med" title={s.person.email} end={<TextLink onClick={() => logOut()}>Logga ut</TextLink>} />
+      <Row label="Du loggar in med" title={s.person.email} end={<TextLink onClick={() => logOut()}>Logga ut</TextLink>} />
       <p className="flex gap-5">
         {["Om", "Villkor", "Integritet"].map((x) => (
           <TextLink key={x} onClick={() => say("Samma sidor som idag")}>

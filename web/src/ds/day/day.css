@@ -92,7 +92,7 @@
 .t-route { display: flex; align-items: center; gap: 6px; font-weight: 700; }
 .t-route > span { flex: none; color: var(--muted-foreground); }
 .t-select { position: relative; flex: 1; display: block; }
-.t-select select { appearance: none; width: 100%; height: 48px; padding: 0 26px 0 14px; border-radius: 12px; background: var(--muted); font-size: 16px; font-weight: 700; }
+.t-select select { appearance: none; width: 100%; height: 48px; padding: 0 26px 0 14px; border-radius: 12px; background: var(--muted); color: var(--foreground); font-size: 16px; font-weight: 700; }
 .t-select[data-field] select { height: 56px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--background); font-size: 18px; font-weight: 500; padding-left: 16px; }
 .t-select option { background: var(--background); color: var(--foreground); }
 .t-select::after { content: ""; position: absolute; right: 13px; top: calc(50% - 6px); width: 7px; height: 7px; border: solid var(--muted-foreground); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
@@ -114,7 +114,7 @@
 .t-day:disabled { opacity: 0.45; }
 .t-day[data-tone="sent"], .t-day[data-tone="paid"] { background: var(--primary-soft); }
 .t-day[data-tone="sent"] span, .t-day[data-tone="paid"] span { color: var(--foreground); }
-.t-day[data-tone="paid"]::after { content: ""; position: absolute; right: -3px; top: -3px; width: 13px; height: 13px; border-radius: 50%; background: var(--primary); border: 2.5px solid var(--background); }
+.t-day[data-tone="paid"]::after { content: ""; position: absolute; z-index: 2; right: -3px; top: -3px; width: 13px; height: 13px; border-radius: 50%; background: var(--primary); border: 2.5px solid var(--background); }
 .t-day[data-tone="picked"] { background: var(--primary); color: var(--primary-foreground); }
 .t-day[data-tone="picked"] span { color: inherit; font-weight: 700; }
 /* The ring moves between days from wherever it is, so a finger sliding over the month leads it. */
@@ -210,9 +210,10 @@
 @media (min-width: 900px) {
   .t-screen[data-wide] .t-view { padding-inline: 40px; }
   .t-top { display: grid; grid-template-columns: 1fr 430px; gap: 72px; align-items: start; padding-top: 40px; }
+  .t-top > :first-child { position: sticky; top: 40px; }
   .t-top .t-title { font-size: 60px; line-height: 1; }
-  .t-top .t-route { max-width: 420px; }
-  .t-top .t-lead { font-size: 20px; }
+  .t-top .t-route { max-width: 420px; margin-top: 36px; }
+  .t-top .t-lead { font-size: 20px; margin-top: 16px; }
   .t-section { margin-top: 128px; }
   .t-section > .t-title { font-size: 44px; margin-bottom: 32px; }
   .t-steps, .t-tiers { grid-template-columns: repeat(3, 1fr); gap: 48px; }
