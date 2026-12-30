@@ -9,7 +9,7 @@ export function StartPage({ header, top, note, action }: { header: ReactNode; to
     <div className="mx-auto flex min-h-svh w-full max-w-xl flex-col overflow-x-clip bg-primary text-primary-foreground">
       <div className="flex flex-1 flex-col">
         <header className="flex h-16 items-center justify-between px-6">{header}</header>
-        <div className="flex flex-1 flex-col justify-center px-6 pb-5">
+        <div className="px-6 pt-[max(0px,calc(10svh-4rem))] pb-5">
           {top}
           <p className="mt-4 text-center text-body text-primary-foreground/80">{note}</p>
         </div>
