@@ -62,3 +62,17 @@ export function StationInput(props: Omit<React.InputHTMLAttributes<HTMLInputElem
 }
 
 const stationNames = [...new Set(stations.map((s) => s.name))]
+
+/** One field in a claim's question: its name above, white against the page. */
+export function AskInput({ label, ...props }: Omit<React.InputHTMLAttributes<HTMLInputElement>, "className"> & { label: string }) {
+  return (
+    <label className="block text-body font-bold">
+      {label}
+      <input
+        autoComplete="off"
+        {...props}
+        className="mt-2 block h-16 w-full rounded-2xl border-2 border-input bg-card px-5 text-lead outline-none placeholder:text-muted-foreground/60 focus:border-primary"
+      />
+    </label>
+  )
+}

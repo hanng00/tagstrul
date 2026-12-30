@@ -1,10 +1,9 @@
 import { useCallback, useMemo, useState } from "react"
 import { MemoryRouter } from "react-router"
-import { toast } from "sonner"
-import { Toaster } from "@/components/ui/sonner"
 import { EXAMPLE_CARD } from "@/data/compensation"
 import { AFTERNOON, DATES, FIRST_HOUR, LAST_HOUR, MORNING, STATIONS, WINDOW_HOURS, YESTERDAY, cardPrice, inWindow, lateTrains, type LateTrain } from "@/data/trouble"
 import {
+  AskInput,
   Choice,
   ClaimButton,
   ClaimHeader,
@@ -13,6 +12,7 @@ import {
   ClaimProgress,
   ClaimSteps,
   MoneyInput,
+  Note,
   Question,
   SegmentedControl,
   StartPage,
@@ -37,6 +37,8 @@ const DAYS = [
   { value: 90, label: "90 dagar" },
   { value: 365, label: "Helår" },
 ]
+
+const PROTOTYPE = "Prototyp. Skriv inget riktigt, inget skickas."
 
 export interface BiljettenProps {
   from?: string
@@ -67,7 +69,7 @@ function nearest(trains: LateTrain[], date: string, hour: number) {
 }
 
 /**
- * The start page and the first two steps of a claim, on the shared design system. One trip:
+ * The start page and a whole claim, on the shared design system. One trip:
  * a route, a day and roughly when, already set to the latest late one. More trips come in the
  * app. How many trains were late, and which departures, is real (30 Nov–29 Dec 2026); the
  * days and minutes are made up.
@@ -78,6 +80,9 @@ function Flow({ from: initialFrom = "Stockholm C", to: initialTo = "Uppsala C", 
   const [at, setAt] = useState(() => nearest(lateTrains(initialFrom, initialTo) ?? [], YESTERDAY, usualWindow(initialFrom)) ?? { date: YESTERDAY, hour: usualWindow(initialFrom) })
   const [claiming, setClaiming] = useState(initialStep !== undefined)
   const [step, setStep] = useState(initialStep ?? 0)
+  /** The furthest question opened, so they can swipe back and forth up to it. */
+  const [reached, setReached] = useState(initialStep ?? 0)
+  const [done, setDone] = useState(false)
 
   const all = useMemo(() => lateTrains(from, to), [from, to])
   const trains = useMemo(() => (all ?? []).filter((t) => t.date === at.date && inWindow(t, at.hour)).reverse(), [all, at])
@@ -117,10 +122,13 @@ function Flow({ from: initialFrom = "Stockholm C", to: initialTo = "Uppsala C", 
       window.scrollTo(0, 0)
       setAnswer(undefined)
       setStep(0)
+      setReached(0)
+      setDone(false)
       setClaiming(true)
     })
   const goTo = useCallback((i: number) => {
     ;(document.activeElement as HTMLElement | null)?.blur()
+    setReached((r) => Math.max(r, i))
     setStep(i)
   }, [])
   const home = () => withTransition(() => setClaiming(false))
@@ -133,25 +141,75 @@ function Flow({ from: initialFrom = "Stockholm C", to: initialTo = "Uppsala C", 
       // Long enough to see the answer land, then on.
       window.setTimeout(() => goTo(1), 350)
     }
+    const ticket = (
+      <Ticket>
+        <TicketPart slim>
+          <TicketRoute from={from} to={to} when={dayName(at.date)} />
+        </TicketPart>
+        <TicketPart>
+          <TicketAmount
+            big
+            kr={answer === "skipped" ? 0 : mine ? kr(mine) : best}
+            approx={!done && step < 2 && typed === undefined && answer !== "skipped"}
+            note={done ? "på väg till din Swish" : mine ? `${mine.time}, ${lateness(mine)}` : `mellan ${hours(at.hour)}`}
+          />
+        </TicketPart>
+      </Ticket>
+    )
+    if (done) {
+      const more = (all ?? []).filter((t) => inWindow(t, at.hour)).length - 1
+      return (
+        <ClaimPage header={<ClaimProgress onBack={home} step={1} of={1} />} top={ticket} action={<ClaimButton onClick={home}>Hitta ett sent tåg till</ClaimButton>}>
+          <ClaimSteps
+            index={0}
+            onIndex={() => {}}
+            steps={[
+              <Question
+                title="Klart. Nästa gång räcker ett tryck."
+                reason={`Allt är sparat, och vi säger till när pengarna kommer.${more > 0 ? ` Vi hittade ${more} sena tåg till mellan ${hours(at.hour)} på din sträcka. I appen kan du kräva flera på en gång.` : ""}`}
+              >
+                {null}
+              </Question>,
+            ]}
+          />
+        </ClaimPage>
+      )
+    }
+    const questions = [
+      <Question title="Vart når vi dig?" reason="Vi sparar kravet och säger till när pengarna kommer.">
+        <AskInput label="E-post" inputMode="email" />
+        <Note>{PROTOTYPE}</Note>
+      </Question>,
+      <Question title="Skriv koden från mejlet" reason="Då vet vi att adressen är din.">
+        <AskInput label="Kod, 6 siffror" inputMode="numeric" maxLength={6} />
+        <Note>{PROTOTYPE}</Note>
+      </Question>,
+      <Question title="Vart ska pengarna?" reason="Tågbolaget betalar direkt till din Swish.">
+        <AskInput label="Mobilnummer" inputMode="tel" />
+        <Note>{PROTOTYPE}</Note>
+      </Question>,
+      <Question title="Vem ska ha pengarna?" reason="Tågbolaget behöver veta vem de betalar till.">
+        <AskInput label="För- och efternamn" />
+        <AskInput label="Personnummer" inputMode="numeric" placeholder="ÅÅMMDD-XXXX" />
+        <Note>{PROTOTYPE}</Note>
+      </Question>,
+      <Question title="Sista: ditt kortnummer" reason="Det visar att du hade en giltig biljett.">
+        <AskInput label="Movingo-kortnummer" autoCapitalize="characters" />
+        <Note>{PROTOTYPE}</Note>
+      </Question>,
+    ]
+    const count = 2 + questions.length
+    const next = () => (step === count - 1 ? withTransition(() => setDone(true)) : goTo(step + 1))
     return (
       <ClaimPage
-        header={<ClaimProgress onBack={() => (step > 0 ? goTo(step - 1) : home())} step={step + 1} of={6} />}
-        top={
-          <Ticket>
-            <TicketPart slim>
-              <TicketRoute from={from} to={to} when={dayName(at.date)} />
-            </TicketPart>
-            <TicketPart>
-              <TicketAmount big kr={answer === "skipped" ? 0 : mine ? kr(mine) : best} approx={typed === undefined && answer !== "skipped"} note={mine ? `${mine.time}, ${lateness(mine)}` : `mellan ${hours(at.hour)}`} />
-            </TicketPart>
-          </Ticket>
-        }
+        header={<ClaimProgress onBack={() => (step > 0 ? goTo(step - 1) : home())} step={step + 1} of={count + 1} />}
+        top={ticket}
         action={
           answer === "skipped" ? (
             <ClaimButton onClick={home}>Välj en annan dag</ClaimButton>
           ) : (
-            <ClaimButton disabled={!mine || (step === 1 && !known)} onClick={() => (step === 0 ? goTo(1) : toast("Hit är flödet byggt. Resten av frågorna kommer sen."))}>
-              Fortsätt
+            <ClaimButton disabled={!mine || (step === 1 && !known)} onClick={next}>
+              {step === count - 1 ? "Skicka kravet" : "Fortsätt"}
             </ClaimButton>
           )
         }
@@ -195,7 +253,8 @@ function Flow({ from: initialFrom = "Stockholm C", to: initialTo = "Uppsala C", 
                     />
                     <MoneyInput label="Kortets pris i kronor" value={digits} onChange={setTyped} placeholder="0" />
                   </Question>,
-                ]
+                  ...questions,
+                ].slice(0, reached)
               : []),
           ]}
         />
@@ -271,7 +330,6 @@ export function Biljetten(props: BiljettenProps) {
   return (
     <MemoryRouter>
       <Flow {...props} />
-      <Toaster position="top-center" />
     </MemoryRouter>
   )
 }
