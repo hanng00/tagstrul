@@ -1,31 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { Link } from "react-router"
 import { QuietButton, SecondaryButton } from "@/ds"
+import { getConsent, storeConsent, type ConsentStatus } from "@/lib/consent"
 import { setGaConsent } from "@/lib/ga"
-
-const COOKIE_CONSENT_KEY = "cookie-consent"
-
-type ConsentStatus = "pending" | "accepted" | "rejected"
-
-function getStoredConsent(): ConsentStatus {
-  try {
-    const stored = localStorage.getItem(COOKIE_CONSENT_KEY)
-    if (stored === "accepted" || stored === "rejected") {
-      return stored
-    }
-  } catch {
-    // localStorage not available
-  }
-  return "pending"
-}
-
-function setStoredConsent(status: "accepted" | "rejected") {
-  try {
-    localStorage.setItem(COOKIE_CONSENT_KEY, status)
-  } catch {
-    // localStorage not available
-  }
-}
+import { setPostHogConsent } from "@/lib/posthog"
 
 const subscribeToStorage = (callback: () => void) => {
   window.addEventListener("storage", callback)
@@ -35,7 +13,7 @@ const subscribeToStorage = (callback: () => void) => {
 const getServerSnapshot = (): ConsentStatus => "accepted"
 
 export function CookieConsentBanner() {
-  const storedStatus = useSyncExternalStore(subscribeToStorage, getStoredConsent, getServerSnapshot)
+  const storedStatus = useSyncExternalStore(subscribeToStorage, getConsent, getServerSnapshot)
   const [status, setStatus] = useState<ConsentStatus>(storedStatus)
 
   // Re-apply GA consent on load to match the stored choice (default is denied).
@@ -44,15 +22,17 @@ export function CookieConsentBanner() {
   }, [storedStatus])
 
   function handleAccept() {
-    setStoredConsent("accepted")
+    storeConsent("accepted")
     setStatus("accepted")
     setGaConsent(true)
+    setPostHogConsent("accepted")
   }
 
   function handleReject() {
-    setStoredConsent("rejected")
+    storeConsent("rejected")
     setStatus("rejected")
     setGaConsent(false)
+    setPostHogConsent("rejected")
   }
 
   // Don't render if consent already given

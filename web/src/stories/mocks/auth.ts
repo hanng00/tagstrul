@@ -15,6 +15,7 @@ export interface AuthSession {
   session: string
   email: string
   type: "otp" | "confirm_signup"
+  newAccount?: boolean
 }
 
 import { db } from "./db"

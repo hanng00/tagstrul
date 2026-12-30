@@ -9,7 +9,7 @@ import {
   type AuthTokens,
   type AuthSession,
 } from "@/lib/auth"
-import { identifyUser, resetUser } from "@/lib/posthog"
+import { events, identifyUser, resetUser } from "@/lib/posthog"
 
 const AUTH_QUERY_KEY = ["auth", "tokens"] as const
 
@@ -33,9 +33,7 @@ function identifyFromTokens(tokens: AuthTokens | null) {
   if (!tokens) return
   const payload = parseJwtPayload(tokens.idToken)
   if (payload?.sub && typeof payload.sub === "string") {
-    identifyUser(payload.sub, {
-      email: payload.email as string | undefined,
-    })
+    identifyUser(payload.sub)
   }
 }
 
@@ -88,8 +86,9 @@ export function useAuth() {
       session: AuthSession
       otp: string
     }) => authVerifyOtp(session, otp),
-    onSuccess: (newTokens) => {
+    onSuccess: (newTokens, { session }) => {
       identifyFromTokens(newTokens)
+      events.emailSaved({ newAccount: session.newAccount ?? false })
       queryClient.setQueryData(AUTH_QUERY_KEY, newTokens)
     },
   })
