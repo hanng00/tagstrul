@@ -60,7 +60,7 @@ export function PengarScreen() {
         lead={
           <>
             Du har fått tillbaka{" "}
-            <AmountDisplay kr={totalReceived} tone="primary" />.
+            <AmountDisplay kr={totalReceived} size="md" tone="primary" />.
           </>
         }
       />

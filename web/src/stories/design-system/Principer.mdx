@@ -46,6 +46,14 @@ Kräv ersättning och Kom igång är en skärm var. Det vi redan vet visas som f
 
 En rad ändras i raden, aldrig ett stort fält. "Ändra" gör värdet till ett litet fält på samma plats, med ✓ och ✕ där länken satt; raden behåller sin höjd (`InlineEditRow`). Det man väljer ur en lista, som ett kort eller en station, öppnar en låda (`PickerRow`). Fyller man i något för första gången (Kom igång, Logga in) är raderna fält direkt (`InlineEditRow live`).
 
-## 11. Bara appens tokens
+## 11. Fyra textstorlekar
+
+`text-display` (en siffra per skärm), `text-title` (en rubrik eller fråga), `text-lead` och `text-body`. Vikt och radavstånd följer med storleken. Ryms inte texten är den för lång, inte för stor. `type-scale.test.ts` stoppar andra storlekar.
+
+## 12. Biljetten följer med
+
+Det man kräver är en `Ticket`, från startsidan till utbetalningen. I `ClaimPage` ligger den alltid överst med beloppet, och knappen alltid längst ner. Varje `Question` säger varför vi frågar innan fältet.
+
+## 13. Bara appens tokens
 
 Färger, radier och typografi kommer från appens tokens (se Grunder). Skärmar har inga egna klassträngar; allt utseende bor i `src/ds`. Telefonen runt appen (låsskärm, notiser, sms, delningsark) är undantaget: den ska se ut som telefonen.

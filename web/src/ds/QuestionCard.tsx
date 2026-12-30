@@ -42,9 +42,9 @@ export function QuestionCard({
 
   return (
     <Panel>
-      {eyebrow && <p className="text-[13px] text-muted-foreground">{eyebrow}</p>}
-      <h3 className="mt-0.5 text-xl font-bold tracking-tight">{question}</h3>
-      {context && <div className="mt-1 text-[15px] leading-snug text-muted-foreground">{context}</div>}
+      {eyebrow && <p className="text-body text-muted-foreground">{eyebrow}</p>}
+      <h3 className="mt-0.5 text-lead">{question}</h3>
+      {context && <div className="mt-1 text-body leading-snug text-muted-foreground">{context}</div>}
 
       <div className="mt-4">
         {follow !== null && secondary[follow]?.then ? (
@@ -84,8 +84,8 @@ export function ChoiceButton({ title, detail, icon, onClick, disabled }: { title
     >
       {icon && <span className="mt-0.5">{icon}</span>}
       <span>
-        <span className="block text-[15px] font-semibold">{title}</span>
-        {detail && <span className="block text-[13px] text-muted-foreground">{detail}</span>}
+        <span className="block text-body font-semibold">{title}</span>
+        {detail && <span className="block text-body text-muted-foreground">{detail}</span>}
       </span>
     </button>
   )

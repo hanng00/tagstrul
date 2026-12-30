@@ -24,7 +24,7 @@ export function Leading({ children, tone = "soft" }: { children: ReactNode; tone
         tone === "soft" && "bg-primary-soft text-primary",
         tone === "muted" && "bg-muted text-muted-foreground",
         tone === "outline" && "border border-dashed border-primary/40 text-primary",
-        tone === "plain" && "w-auto min-w-9 justify-start text-base font-bold tabular-nums"
+        tone === "plain" && "w-auto min-w-9 justify-start text-body font-bold tabular-nums"
       )}
     >
       {children}
@@ -71,7 +71,7 @@ export function ListRow({
           <span className="flex items-center gap-2">
             <span
               className={cn(
-                "truncate text-[15px] font-semibold",
+                "text-body font-semibold",
                 accent && "text-primary",
                 dimmed && "text-muted-foreground"
               )}
@@ -80,7 +80,7 @@ export function ListRow({
             </span>
             {badge}
           </span>
-          {subtitle && <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{subtitle}</span>}
+          {subtitle && <span className="mt-0.5 block text-body leading-snug text-muted-foreground">{subtitle}</span>}
         </span>
         {trailing && <span className="shrink-0">{trailing}</span>}
         {go && <ChevronRight className="size-4 shrink-0 text-muted-foreground" />}
@@ -88,7 +88,7 @@ export function ListRow({
       {children && <span className="mt-2.5 block">{children}</span>}
     </>
   )
-  const cls = cn("block w-full px-4 py-3.5 text-left", go && "transition-colors hover:bg-muted/50")
+  const cls = cn("block w-full px-5 py-4 text-left", go && "transition-colors hover:bg-muted/50")
   if (to) return <Link to={to} className={cls}>{body}</Link>
   if (onClick) return <button type="button" onClick={onClick} className={cls}>{body}</button>
   return <div className={cls}>{body}</div>
@@ -97,9 +97,9 @@ export function ListRow({
 /** A read-only fact: label left, value right. To let the user change it, use InlineEditRow. */
 export function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex min-h-[52px] items-center gap-3 px-4 py-2">
-      <span className="shrink-0 text-[15px] text-muted-foreground">{label}</span>
-      <span className="min-w-0 flex-1 text-right text-[15px] font-semibold break-words">{value}</span>
+    <div className="flex min-h-16 items-center gap-3 px-4 py-2">
+      <span className="shrink-0 text-body text-muted-foreground">{label}</span>
+      <span className="min-w-0 flex-1 text-right text-body font-semibold break-words">{value}</span>
     </div>
   )
 }
@@ -107,10 +107,10 @@ export function DetailRow({ label, value }: { label: string; value: ReactNode })
 /** A labelled control that isn't text (a SegmentedControl, a date), inside a ListCard. Text uses InlineEditRow. */
 export function FieldRow({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
-    <label className="block px-4 py-3.5">
-      <span className="text-[13px] text-muted-foreground">{label}</span>
+    <label className="block px-5 py-4">
+      <span className="text-body text-muted-foreground">{label}</span>
       <span className="mt-1 block">{children}</span>
-      {hint && <span className="mt-1.5 block text-[13px] leading-snug text-muted-foreground">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-body leading-snug text-muted-foreground">{hint}</span>}
     </label>
   )
 }
@@ -143,7 +143,7 @@ export function ToggleRow({
 export function ListGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <p className="mb-1.5 px-1 text-[13px] font-medium text-muted-foreground first-letter:uppercase">{label}</p>
+      <p className="mb-1.5 px-1 text-body font-medium text-muted-foreground first-letter:uppercase">{label}</p>
       <ListCard>{children}</ListCard>
     </div>
   )
@@ -153,11 +153,11 @@ export function ListGroup({ label, children }: { label: string; children: ReactN
 export function ExpandRow({ title, children }: { title: string; children: ReactNode }) {
   return (
     <details className="group">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0 flex-1 text-[15px] font-semibold">{title}</span>
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 transition-colors hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1 text-body font-semibold">{title}</span>
         <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
       </summary>
-      <p className="px-4 pb-4 text-[15px] leading-snug text-muted-foreground">{children}</p>
+      <p className="px-4 pb-4 text-body leading-snug text-muted-foreground">{children}</p>
     </details>
   )
 }

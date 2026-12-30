@@ -1,6 +1,6 @@
-/** "1 234 kr" */
+/** "1 234 kr", never broken across two lines. */
 export function formatKr(amount: number) {
-  return `${amount.toLocaleString("sv-SE")} kr`
+  return `${amount.toLocaleString("sv-SE")}\u00a0kr`
 }
 
 function isoOffset(offset: number) {

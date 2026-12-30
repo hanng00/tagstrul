@@ -14,11 +14,11 @@ const KIND: Record<Kind, { type: string; inputMode?: React.HTMLAttributes<HTMLIn
   time: { type: "time" },
 }
 
-const rowCls = "flex min-h-[52px] items-center gap-3 px-4 py-2"
-const labelCls = "shrink-0 text-[15px] text-muted-foreground"
-const valueCls = "min-w-0 flex-1 text-right text-[15px] font-semibold"
+const rowCls = "flex min-h-16 items-center gap-3 px-4 py-2"
+const labelCls = "shrink-0 text-body text-muted-foreground"
+const valueCls = "min-w-0 flex-1 text-right text-body font-semibold"
 const inputCls =
-  "min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-0.5 text-right text-[15px] font-semibold outline-none ring-1 ring-primary/40 placeholder:font-normal placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/60"
+  "min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-0.5 text-right text-body font-semibold outline-none ring-1 ring-primary/40 placeholder:font-normal placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/60"
 const iconBtn = "flex size-8 shrink-0 items-center justify-center rounded-full transition-colors"
 
 interface BaseProps {
@@ -130,12 +130,12 @@ export function InlineEditRow({
               </button>
             </span>
           ) : (
-            <button type="button" onClick={open} className="-mr-2 shrink-0 rounded-lg px-2 py-1 text-[13px] font-semibold text-primary hover:bg-muted">
+            <button type="button" onClick={open} className="-mr-2 shrink-0 rounded-lg px-2 py-1 text-body font-semibold text-primary hover:bg-muted">
               {editLabel}
             </button>
           ))}
       </div>
-      {error && <p className="-mt-1 px-4 pb-2 text-right text-[13px] text-destructive">{error}</p>}
+      {error && <p className="-mt-1 px-4 pb-2 text-right text-body text-destructive">{error}</p>}
     </div>
   )
 }

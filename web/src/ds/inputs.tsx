@@ -8,10 +8,29 @@ export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement> & {
     <input
       {...rest}
       className={
-        "h-12 w-full rounded-xl border border-input bg-background px-4 text-base outline-none placeholder:text-muted-foreground focus:border-foreground" +
+        "h-14 w-full rounded-2xl border border-input bg-background px-4 text-body outline-none placeholder:text-muted-foreground focus:border-foreground" +
         (mono ? " font-mono tracking-wider uppercase placeholder:font-sans placeholder:tracking-normal placeholder:normal-case" : "")
       }
     />
+  )
+}
+
+/** An amount in kronor, as big as a question: digits only, "kr" after it. */
+export function MoneyInput({ value, onChange, label, placeholder }: { value: string; onChange: (digits: string) => void; label: string; placeholder?: string }) {
+  const grouped = (s: string) => (s ? Number(s).toLocaleString("sv-SE") : "")
+  return (
+    <label className="flex h-20 items-center gap-3 rounded-2xl border-2 border-input bg-card px-5 text-title focus-within:border-primary">
+      <input
+        aria-label={label}
+        inputMode="numeric"
+        autoComplete="off"
+        value={grouped(value)}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 6))}
+        placeholder={placeholder}
+        className="w-0 min-w-0 flex-1 bg-transparent tabular-nums outline-none placeholder:text-muted-foreground/40"
+      />
+      <span className="text-muted-foreground">kr</span>
+    </label>
   )
 }
 
@@ -21,7 +40,7 @@ export function TextArea(props: Omit<React.TextareaHTMLAttributes<HTMLTextAreaEl
     <textarea
       rows={4}
       {...props}
-      className="w-full resize-none rounded-xl border border-input bg-background px-4 py-3 text-base outline-none placeholder:text-muted-foreground focus:border-foreground"
+      className="w-full resize-none rounded-xl border border-input bg-background px-4 py-3 text-body outline-none placeholder:text-muted-foreground focus:border-foreground"
     />
   )
 }

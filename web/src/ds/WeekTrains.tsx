@@ -48,7 +48,7 @@ function Mine({ days, trips }: { days: string[]; trips: Trip[] }) {
     <ul className="mt-3 divide-y divide-border">
       {days.map((day) => (
         <li key={day} className="grid grid-cols-[4rem_1fr_1fr] items-center gap-1.5 py-2.5">
-          <span className="text-[13px] font-medium text-muted-foreground first-letter:uppercase">{dayLabel(day)}</span>
+          <span className="text-body font-medium text-muted-foreground first-letter:uppercase">{dayLabel(day)}</span>
           <Departure trip={trips.find((t) => t.date === day && t.direction === "out" && t.mine)} dir="out" />
           <Departure trip={trips.find((t) => t.date === day && t.direction === "back" && t.mine)} dir="back" />
         </li>
@@ -60,7 +60,7 @@ function Mine({ days, trips }: { days: string[]; trips: Trip[] }) {
 function Departure({ trip, dir }: { trip?: Trip; dir: "out" | "back" }) {
   if (!trip) {
     return (
-      <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+      <span className="flex items-center gap-1.5 text-body text-muted-foreground">
         <DirectionIcon dir={dir} size="sm" /> –
       </span>
     )
@@ -68,11 +68,11 @@ function Departure({ trip, dir }: { trip?: Trip; dir: "out" | "back" }) {
   const late = isLate(trip)
   const near = !late && (trip.delayMinutes ?? 0) >= 15
   return (
-    <span className="flex min-w-0 items-center gap-1.5 text-[15px] tabular-nums">
+    <span className="flex min-w-0 items-center gap-1.5 text-body tabular-nums">
       <span className="text-muted-foreground"><DirectionIcon dir={dir} size="sm" /></span>
       <span className="font-semibold">{trip.departurePlanned}</span>
       <span aria-hidden className={cn("size-2 shrink-0 rounded-full", late ? "bg-destructive" : near ? "bg-chart-4" : "bg-primary/60")} />
-      <span className={cn("whitespace-nowrap text-[13px]", late ? "font-semibold text-destructive" : "text-muted-foreground")}>
+      <span className={cn("whitespace-nowrap text-body", late ? "font-semibold text-destructive" : "text-muted-foreground")}>
         {trip.cancelled ? "inställt" : (trip.delayMinutes ?? 0) > 0 ? `+${trip.delayMinutes}` : "i tid"}
       </span>
     </span>
@@ -85,7 +85,7 @@ function All({ days, trips }: { days: string[]; trips: Trip[] }) {
       <ul className="space-y-3">
         {days.map((day) => (
           <li key={day}>
-            <p className="text-[13px] font-medium text-muted-foreground first-letter:uppercase">{shortDay(day)}</p>
+            <p className="text-body font-medium text-muted-foreground first-letter:uppercase">{shortDay(day)}</p>
             {(["out", "back"] as const).map((dir) => (
               <div key={dir} className="mt-1 flex items-center gap-2">
                 <span className="text-muted-foreground"><DirectionIcon dir={dir} size="sm" /></span>
@@ -109,7 +109,7 @@ function All({ days, trips }: { days: string[]; trips: Trip[] }) {
           </li>
         ))}
       </ul>
-      <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted-foreground">
+      <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-muted-foreground">
         <Key className="bg-foreground/70" label="Ditt tåg" />
         <Key className="bg-muted-foreground/20" label="Annat tåg" />
         <Key className="bg-destructive/40" label="20+ min sent eller inställt" />

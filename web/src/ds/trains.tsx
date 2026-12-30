@@ -56,10 +56,10 @@ export function TrainRow({
       title={`mot ${train.toStation}`}
       subtitle={
         subtitle ?? (
-          <span className="flex min-w-0 items-center gap-2 whitespace-nowrap">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap">
             <span className="first-letter:uppercase">{shortDay(train.date)}</span>
             <DelayBadge minutes={train.delayMinutes} cancelled={train.cancelled} />
-            {warning && <span className="truncate font-semibold text-destructive">{warning}</span>}
+            {warning && <span className="font-semibold text-destructive">{warning}</span>}
           </span>
         )
       }

@@ -18,10 +18,11 @@ const base =
   "inline-flex w-full items-center justify-center gap-2 transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 
 const styles = {
-  primary: "h-14 rounded-2xl bg-primary text-[17px] font-bold text-primary-foreground hover:bg-primary/90",
-  secondary: "h-12 rounded-xl border border-border bg-card text-[15px] font-semibold text-foreground hover:bg-muted",
-  quiet: "h-11 rounded-xl text-[15px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
-  danger: "h-11 rounded-xl text-[15px] font-semibold text-destructive hover:bg-destructive/5",
+  primary: "h-16 rounded-2xl bg-primary text-lead text-primary-foreground hover:bg-primary/90",
+  secondary: "h-14 rounded-2xl border border-border bg-card text-body font-semibold text-foreground hover:bg-muted",
+  quiet: "h-11 rounded-xl text-body font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
+  onGreen: "h-16 rounded-2xl bg-card text-lead text-primary hover:bg-primary-soft",
+  danger: "h-11 rounded-xl text-body font-semibold text-destructive hover:bg-destructive/5",
 }
 
 function Action({ variant, to, onClick, disabled, loading, icon, children, type = "button" }: ActionProps & { variant: keyof typeof styles }) {
@@ -48,6 +49,11 @@ function Action({ variant, to, onClick, disabled, loading, icon, children, type 
 /** The one thing to do on a screen. At most one per screen. */
 export function PrimaryButton(props: ActionProps) {
   return <Action variant="primary" {...props} />
+}
+
+/** The one thing to do on a ClaimPage, white on its green bar. */
+export function ClaimButton(props: ActionProps) {
+  return <Action variant="onGreen" {...props} />
 }
 
 /** An alternative next to a primary action, or the main action of a less important block. */
@@ -93,7 +99,7 @@ export function SegmentedControl<T extends string | number>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="grid rounded-xl bg-muted p-1 text-[15px] font-semibold"
+      className="grid rounded-xl bg-muted p-1 text-body font-semibold"
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {options.map((o) => (
@@ -104,7 +110,7 @@ export function SegmentedControl<T extends string | number>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "flex min-w-0 items-center justify-center gap-1.5 truncate rounded-lg px-2 py-1.5 transition-colors",
+            "flex min-w-0 items-center justify-center gap-1.5 truncate rounded-lg px-2 py-2.5 transition-colors",
             value === o.value ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
           )}
         >

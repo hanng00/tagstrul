@@ -44,7 +44,7 @@ export function CookieConsentBanner() {
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 p-3">
       <div className="animate-fade-up mx-auto max-w-lg rounded-2xl bg-card p-4 shadow-lg">
-        <p className="text-[13px] leading-snug text-muted-foreground">
+        <p className="text-body leading-snug text-muted-foreground">
           Vi använder cookies för att se hur tjänsten används.{" "}
           <Link to="/cookies" className="font-semibold text-primary underline underline-offset-2">
             Läs mer

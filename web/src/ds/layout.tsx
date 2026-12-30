@@ -15,8 +15,8 @@ export function TabHeader({ title, lead, action }: { title: string; lead?: React
   return (
     <header className="app-padding flex items-start justify-between gap-3 pt-8">
       <div className="min-w-0">
-        <h1 className="text-[34px] leading-[1.1] font-extrabold tracking-tight">{title}</h1>
-        {lead && <p className="mt-2 text-[17px] leading-snug text-muted-foreground">{lead}</p>}
+        <h1 className="text-title">{title}</h1>
+        {lead && <p className="mt-2 text-lead text-muted-foreground">{lead}</p>}
       </div>
       {action}
     </header>
@@ -30,11 +30,11 @@ export function TabHeader({ title, lead, action }: { title: string; lead?: React
 export function BackHeader({ parent, to, title, lead }: { parent: string; to: string; title: ReactNode; lead?: ReactNode }) {
   return (
     <header className="app-padding pt-5">
-      <Link to={to} className="-ml-1 inline-flex items-center text-[15px] text-muted-foreground hover:text-foreground">
+      <Link to={to} className="-ml-1 inline-flex items-center text-body text-muted-foreground hover:text-foreground">
         <ChevronLeft className="size-5" /> {parent}
       </Link>
-      <h1 className="mt-2 text-[30px] leading-[1.1] font-extrabold tracking-tight">{title}</h1>
-      {lead && <p className="mt-2 text-[17px] leading-snug text-muted-foreground">{lead}</p>}
+      <h1 className="mt-2 text-title">{title}</h1>
+      {lead && <p className="mt-2 text-lead text-muted-foreground">{lead}</p>}
     </header>
   )
 }
@@ -47,14 +47,14 @@ export function Hero({ eyebrow, title, lead, icon, action }: { eyebrow?: string;
   return (
     <header className="app-padding pt-8">
       <div className="flex items-start justify-between gap-3">
-        {eyebrow && <p className="text-[15px] text-muted-foreground first-letter:uppercase">{eyebrow}</p>}
+        {eyebrow && <p className="text-body text-muted-foreground first-letter:uppercase">{eyebrow}</p>}
         {action}
       </div>
       {icon && (
         <span className="animate-scale-in mt-4 flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary">{icon}</span>
       )}
-      <h1 className={cn("text-[34px] leading-[1.1] font-extrabold tracking-tight", icon ? "mt-4" : "mt-1")}>{title}</h1>
-      {lead && <p className="mt-2 text-[17px] leading-snug text-muted-foreground">{lead}</p>}
+      <h1 className={cn("text-title", icon ? "mt-4" : "mt-1")}>{title}</h1>
+      {lead && <p className="mt-2 text-lead text-muted-foreground">{lead}</p>}
     </header>
   )
 }
@@ -62,13 +62,13 @@ export function Hero({ eyebrow, title, lead, icon, action }: { eyebrow?: string;
 /** The header of a section: title, an optional count, and "Visa mer ›" to its own screen. */
 export function SectionHeader({ title, badge, more }: { title: string; badge?: ReactNode; more?: { to: string; label?: string } }) {
   return (
-    <div className="mb-3 flex items-center justify-between gap-3 px-1">
-      <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
+    <div className="mb-4 flex items-center justify-between gap-3 px-1">
+      <h2 className="flex items-center gap-2 text-lead">
         {title}
         {badge}
       </h2>
       {more && (
-        <Link to={more.to} className="-mr-1 inline-flex items-center text-[15px] font-semibold text-primary hover:underline">
+        <Link to={more.to} className="-mr-1 inline-flex items-center text-body font-semibold text-primary hover:underline">
           {more.label ?? "Visa mer"}
           <ChevronRight className="size-4" />
         </Link>
@@ -103,7 +103,7 @@ export function Section({
     return () => clearTimeout(t)
   }, [highlight])
   return (
-    <section ref={ref} aria-label={title} className="mt-8 scroll-mt-4 first:mt-6">
+    <section ref={ref} aria-label={title} className="mt-10 scroll-mt-4 first:mt-8">
       <SectionHeader title={title} badge={badge} more={more} />
       <div className={cn("rounded-2xl", highlight && "section-highlight")}>{children}</div>
     </section>
@@ -115,8 +115,8 @@ export function EmptyState({ icon, title, children, action }: { icon?: ReactNode
   return (
     <div className="rounded-2xl bg-card px-5 py-6">
       {icon && <span className="mb-3 flex size-10 items-center justify-center rounded-full bg-primary-soft text-primary">{icon}</span>}
-      <p className="text-[17px] font-semibold">{title}</p>
-      {children && <p className="mt-1 text-[15px] leading-snug text-muted-foreground">{children}</p>}
+      <p className="text-lead">{title}</p>
+      {children && <p className="mt-1 text-body leading-snug text-muted-foreground">{children}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   )
@@ -144,14 +144,14 @@ export function PublicHeader({ action, back }: { action?: { label: string; to: s
   return (
     <header className="app-padding flex h-16 items-center justify-between">
       {back ? (
-        <Link to={back.to} className="-ml-1 inline-flex items-center text-[15px] text-muted-foreground hover:text-foreground">
+        <Link to={back.to} className="-ml-1 inline-flex items-center text-body text-muted-foreground hover:text-foreground">
           <ChevronLeft className="size-5" /> {back.label}
         </Link>
       ) : (
         <Logo size="small" />
       )}
       {action && (
-        <Link to={action.to} className="-mr-2 rounded-lg px-2 py-1.5 text-[15px] font-semibold text-primary hover:bg-muted">
+        <Link to={action.to} className="-mr-2 rounded-lg px-2 py-1.5 text-body font-semibold text-primary hover:bg-muted">
           {action.label}
         </Link>
       )}
@@ -180,7 +180,7 @@ export function PublicFooter({ links = FOOTER_LINKS }: { links?: { label: string
       <Logo size="small" />
       <nav aria-label="Sidfot" className="flex flex-wrap gap-x-4 gap-y-2">
         {links.map((l) => (
-          <Link key={l.to} to={l.to} className="text-[13px] text-muted-foreground hover:text-foreground">
+          <Link key={l.to} to={l.to} className="text-body text-muted-foreground hover:text-foreground">
             {l.label}
           </Link>
         ))}

@@ -38,7 +38,7 @@ export function MovingoCardPicker({
 
   return (
     <section aria-label="Movingo-kortet du reste på">
-      <p className="text-[15px] leading-snug text-muted-foreground">
+      <p className="text-body leading-snug text-muted-foreground">
         {cards.length === 0
           ? "Du har inget kort sparat. Lägg in kortet du reste på, så sparas det på din profil också."
           : fitting > 1
@@ -77,9 +77,9 @@ export function MovingoCardPicker({
                     <span className="h-1 w-5 rounded-full bg-white/60" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-semibold">{MOVINGO_CARD_LABELS[card.cardType]}</span>
-                    <span className="block font-mono text-[12px] tracking-wider text-muted-foreground">{card.movingoId}</span>
-                    <span className={cn("mt-0.5 block text-[13px]", ok ? "text-muted-foreground" : "text-destructive")}>
+                    <span className="block text-body font-semibold">{MOVINGO_CARD_LABELS[card.cardType]}</span>
+                    <span className="block font-mono text-body tracking-wider text-muted-foreground">{card.movingoId}</span>
+                    <span className={cn("mt-0.5 block text-body", ok ? "text-muted-foreground" : "text-destructive")}>
                       {ok
                         ? `${shortDate(card.purchaseDate)} till ${shortDate(card.expiryDate)}`
                         : card.expiryDate < tripDate

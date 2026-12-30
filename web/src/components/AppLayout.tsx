@@ -62,7 +62,7 @@ export function AppLayout() {
                 to={to}
                 aria-current={on ? "page" : undefined}
                 className={cn(
-                  "relative flex h-16 flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors",
+                  "relative flex h-16 flex-1 flex-col items-center justify-center gap-1 text-body transition-colors",
                   on ? "font-semibold text-primary" : "font-medium text-muted-foreground hover:text-foreground"
                 )}
               >

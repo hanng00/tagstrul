@@ -26,8 +26,8 @@ export function RouteWorth({
   if (!stats.enoughData) {
     return (
       <div className="rounded-2xl bg-muted px-4 py-3">
-        <p className="text-[15px] font-semibold">Vi har för lite data om sträckan än</p>
-        <p className="text-[13px] text-muted-foreground">{stats.total.runs} tåg senaste tiden. Vi bevakar den ändå.</p>
+        <p className="text-body font-semibold">Vi har för lite data om sträckan än</p>
+        <p className="text-body text-muted-foreground">{stats.total.runs} tåg senaste tiden. Vi bevakar den ändå.</p>
       </div>
     )
   }
@@ -46,15 +46,15 @@ export function RouteWorth({
     <div className={cn("rounded-2xl bg-primary-soft", size === "lg" ? "px-5 py-5" : "px-4 py-3")}>
       {size === "lg" && kr > 0 ? (
         <>
-          <p className="text-[44px] leading-none font-extrabold tracking-tight text-primary tabular-nums">~{formatKr(kr)}</p>
-          <p className="mt-1.5 text-[17px] font-semibold">i månaden, om du pendlar varje dag</p>
-          <p className="mt-0.5 text-[15px] text-muted-foreground">{oneIn ? `1 av ${oneIn} tåg var 20+ min sent eller inställt` : "Inget tåg var sent nog att ge pengar"}</p>
+          <p className="text-display text-primary tabular-nums">~{formatKr(kr)}</p>
+          <p className="mt-1.5 text-lead">i månaden, om du pendlar varje dag</p>
+          <p className="mt-0.5 text-body text-muted-foreground">{oneIn ? `1 av ${oneIn} tåg var 20+ min sent eller inställt` : "Inget tåg var sent nog att ge pengar"}</p>
         </>
       ) : (
         <>
-          <p className="text-[17px] font-extrabold tracking-tight">{oneIn ? `1 av ${oneIn} tåg gav pengar` : "Inget tåg gav pengar"}</p>
+          <p className="text-lead">{oneIn ? `1 av ${oneIn} tåg gav pengar` : "Inget tåg gav pengar"}</p>
           {kr > 0 && (
-            <p className="text-[15px]">
+            <p className="text-body">
               Runt <span className="font-bold text-primary">{formatKr(kr)} i månaden</span> om du pendlar varje dag.
             </p>
           )}
@@ -68,7 +68,7 @@ export function RouteWorth({
               type="button"
               onClick={() => onPickTime?.(d.time)}
               className={cn(
-                "rounded-full border px-2.5 py-1 text-[13px] tabular-nums",
+                "rounded-full border px-2.5 py-1 text-body tabular-nums",
                 time === d.time ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"
               )}
             >
@@ -77,7 +77,7 @@ export function RouteWorth({
           ))}
         </div>
       )}
-      <p className={cn("text-[12px] text-muted-foreground", size === "lg" ? "mt-4" : "mt-2")}>
+      <p className={cn("text-body text-muted-foreground", size === "lg" ? "mt-4" : "mt-2")}>
         {stats.total.runs} tåg åt båda hållen senaste {stats.days} dagarna, enligt Trafikverket. Räknat på {stats.reference.cardLabel} för{" "}
         {formatKr(stats.reference.cardPrice)}.
       </p>
@@ -130,7 +130,7 @@ export function RouteRoller({
             aria-selected={i === index}
             onClick={() => (setIndex(i), setHeld(true))}
             className={cn(
-              "rounded-full px-3 py-1 text-[13px] font-semibold transition-colors",
+              "rounded-full px-3 py-1 text-body font-semibold transition-colors",
               i === index ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground"
             )}
           >

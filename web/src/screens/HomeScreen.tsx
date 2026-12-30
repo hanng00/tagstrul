@@ -66,7 +66,7 @@ export function HomeScreen() {
           eyebrow={today()}
           action={refresh}
           title={count === 1 ? "1 resa att kräva" : `${count} resor att kräva`}
-          lead={<>Sammanlagt <AmountDisplay kr={totalToClaim} tone="primary" /> att hämta.</>}
+          lead={<>Sammanlagt <AmountDisplay kr={totalToClaim} size="md" tone="primary" /> att hämta.</>}
         />
       ) : (
         <Hero

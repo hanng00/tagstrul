@@ -40,14 +40,23 @@ export const Farger: Story = {
 
 export const Typografi: Story = {
   render: () => (
-    <div className="max-w-md space-y-4">
-      <p className="text-[40px] leading-[1.05] font-extrabold tracking-tight">Allt krävt.</p>
-      <p className="text-[34px] leading-[1.1] font-extrabold tracking-tight">3 resor att kräva</p>
-      <p className="text-xl font-extrabold tracking-tight">Kräv ersättning</p>
-      <p className="text-xl font-bold tracking-tight">Bekräfta reseuppgifter</p>
-      <p className="text-[17px] text-muted-foreground">Sammanlagt 297 kr att hämta</p>
-      <p className="text-[15px]">Brödtext och listor, 15 px.</p>
-      <p className="text-[13px] text-muted-foreground">Hjälptext och detaljer, 13 px.</p>
+    <div className="max-w-md space-y-8">
+      <div>
+        <p className="text-display text-primary">104 kr</p>
+        <p className="mt-2 text-body text-muted-foreground">display, 64 px: skärmens enda siffra</p>
+      </div>
+      <div>
+        <p className="text-title">Vad kostade ditt kort?</p>
+        <p className="mt-2 text-body text-muted-foreground">title, 40 px: skärmens rubrik eller fråga</p>
+      </div>
+      <div>
+        <p className="text-lead">Du får tillbaka en del av priset.</p>
+        <p className="mt-2 text-body text-muted-foreground">lead, 20 px: sektioner, knappar, varför vi frågar</p>
+      </div>
+      <div>
+        <p className="text-body">för 2 sena tåg, räknat på ditt kort</p>
+        <p className="mt-2 text-body text-muted-foreground">body, 16 px: allt annat</p>
+      </div>
     </div>
   ),
 }
