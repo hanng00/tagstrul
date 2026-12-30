@@ -11,7 +11,7 @@ import type { MovingoCard } from "@/types"
  * Skicka. On first use the card number is the only thing to type, and it's saved.
  */
 const meta = {
-  title: "Flöden/Kräv ersättning",
+  title: "Dagens app/Kräv ersättning",
   component: AppStory,
   render: flowRender(),
   parameters: { navPath: "Hem → Kräv ersättning" },

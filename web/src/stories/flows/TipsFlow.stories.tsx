@@ -13,7 +13,7 @@ import { flowRender } from "./flow-story"
  * The two-phone version, with the colleague's side, is under Bjud in.
  */
 const meta = {
-  title: "Flöden/Tipsa en kollega",
+  title: "Dagens app/Tipsa en kollega",
   component: AppStory,
   render: flowRender(),
   argTypes: { outside: { table: { disable: true } } },

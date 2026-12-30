@@ -23,7 +23,7 @@ function NewUser({ path }: { path: string }) {
 }
 
 const meta = {
-  title: "Flöden/Kom igång",
+  title: "Dagens app/Kom igång",
   component: NewUser,
   parameters: { layout: "centered" },
   argTypes: { path: { table: { disable: true } } },
