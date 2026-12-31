@@ -32,7 +32,7 @@ function Site({ path, frame = true }: { path: string; frame?: boolean }) {
           <Route path="/integritet" element={<PrivacyPage />} />
           <Route path="/villkor" element={<TermsPage />} />
           <Route path="/cookies" element={<CookiePage />} />
-          <Route path="/poster" element={<PosterPage />} />
+          <Route path="/poster" element={<PosterPage source={sampleTrains} />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/data" element={<AdminDataPage />} />
           <Route path="*" element={<NotFoundPage />} />

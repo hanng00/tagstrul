@@ -95,8 +95,17 @@ export function shortName(full: string) {
 export const STATIONS = FULL_NAMES.map(shortName)
 export const fullName = (short: string) => fullNames.get(short) ?? short
 
-/** 30-day prices we know. Anything else starts from the most common card. */
-export const CARD_PRICES: Record<string, number> = { "Stockholm+Uppsala": 2560, "Stockholm+Västerås": 3300 }
+/**
+ * 30-day prices we know. Anything else starts from the most common card. The first two are 2026's.
+ * The rest are only published from 12 January 2027: malardalstrafik.se/en/news/new-fares-from-12-january-2027/
+ */
+export const CARD_PRICES: Record<string, number> = {
+  "Stockholm+Uppsala": 2560,
+  "Stockholm+Västerås": 3300,
+  "Eskilstuna+Stockholm": 3570,
+  "Nyköping+Stockholm": 3320,
+  "Eskilstuna+Västerås": 1570,
+}
 export const cardPrice = (a: string, b: string) => CARD_PRICES[routeKey(a, b)] ?? 2560
 
 /** The first day we have trains for. */
