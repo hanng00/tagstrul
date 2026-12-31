@@ -42,10 +42,12 @@ function useCell() {
     const late = day.filter((t) => v.worth(t) && v.inHours(t) && !s.skipped[t.id])
     const text = late.length ? num(Math.max(...late.map(v.kr))) : undefined
     if (late.some(v.claimable)) return { ...base, tone: "open", text }
+    // Late trains, but no card for them.
+    const locked = v.locked || (cal.daysLeft(i) >= 0 && text)
     const done = sent.filter((t) => t.day === i && day.some((x) => x.id === t.id)).map((t) => v.status(t.id))
     // The one furthest from done says the most: something is still on its way.
     const status = (["sent", "paid", "denied"] as const).find((x) => done.includes(x))
-    return status ? { ...base, tone: status } : { ...base, tone: text ? "gone" : "none", text }
+    return status ? { ...base, tone: status } : { ...base, tone: !text ? "none" : locked ? "locked" : "gone", text }
   }
 }
 
@@ -111,7 +113,7 @@ function WhichRoute() {
       {open === "ticket" && card && (
         <div className="t-pop" data-tip role="status">
           <b>Ditt Movingo-kort gäller här</b>
-          {cardName(card)}, till och med {cal.date(card.from + card.days - 1)}. Du kan kräva pengar för de gröna dagarna.
+          {cardName(card)}, från {cal.date(card.from)} till {cal.date(card.from + card.days - 1)}. Du kan kräva pengar för de gröna dagarna.
         </div>
       )}
       {open === "routes" && (
@@ -186,7 +188,7 @@ function MemberDays() {
   return (
     <>
       <Head frame right={<Avatar initials={initials(s.person.name)} onClick={() => go("profile")} />} />
-      <MonthStrip months={months} at={at} title={v.month.name} about={<WhichRoute />} selected={s.sel} locked={v.locked} onPick={pickDay} onMonth={pickMonth} />
+      <MonthStrip months={months} at={at} title={v.month.name} about={<WhichRoute />} selected={s.sel} onPick={pickDay} onMonth={pickMonth} />
       <MonthSum />
       <DayPanel />
     </>
@@ -803,14 +805,18 @@ export function CardDetailsScreen() {
 export function NextCardScreen() {
   const { s, v, cal } = useDays()
   const need = s.needDay
+  const { a, b } = v.cardRoute(s.draftCard)
+  const key = routeKey(a, b)
+  /** They have cards, or none, but not for this route. */
+  const newRoute = need != null && !v.cardsOn(key).length
   return (
     <>
       <BackTo to={need == null ? "cardDetails" : "days"}>{need == null ? "Ditt kort" : "Dina dagar"}</BackTo>
-      {need != null && <Money value={v.sum(s.picks)} />}
+      {v.cardClaims && <Money value={v.sum(s.picks)} />}
       <div className="mt-5 mb-2">
-        <Title size="md">{need == null ? "Ditt nästa kort" : v.locked && s.look ? `Ditt kort för ${s.look.a} och ${s.look.b}` : `Vilket kort hade du ${cal.date(need)}?`}</Title>
+        <Title size="md">{need == null ? "Ditt nästa kort" : newRoute ? `Ditt kort för ${a} och ${b}` : `Vilket kort hade du ${cal.date(need)}?`}</Title>
       </div>
-      <Text>{need == null ? `Det börjar gälla ${cal.date(v.nextCardFrom)}. Priset är samma som sist, ändra om det är nytt.` : v.locked ? `Det behövs för att kräva resan ${cal.date(need)}.` : "Kortet vi har sparat gällde inte då. Lägg in det du åkte på."}</Text>
+      <Text>{need == null ? `Det börjar gälla ${cal.date(v.nextCardFrom)}. Priset är samma som sist, ändra om det är nytt.` : newRoute ? `Det behövs för att kräva resor ${cal.date(need)}.` : `${v.cardNote(need, key)} Lägg in det du åkte på då.`}</Text>
       <CardFields />
       <PrototypeNote />
     </>

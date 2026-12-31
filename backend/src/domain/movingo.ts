@@ -1,18 +1,24 @@
 import type { Claim, MovingoCard } from '../types.ts';
 import { estimateCompensation } from './compensation.ts';
+import { covers } from './lines.ts';
 
 /**
  * Picks the Movingo card that was valid on the trip date (YYYY-MM-DD).
  *
  * SJ checks the card against the journey, not against today, so a trip made on a
  * card that has since expired is still claimable, and a card bought after the trip
- * is not. When several cards cover the date, one bought for the trip's own two stations
- * comes first, and then the one valid the longest.
+ * is not. Neither is a card for another stretch, when the trip is given. A card saved without
+ * stations counts for every trip, since we can't tell. When several cards cover the trip, one
+ * bought for its own two stations comes first, and then the one valid the longest.
  */
 export function findCardForDate(cards: MovingoCard[], date: string, trip?: { fromStation: string; toStation: string }): MovingoCard | undefined {
   const forTrip = (c: MovingoCard) =>
     Number(!!trip && [c.fromStation, c.toStation].includes(trip.fromStation) && [c.fromStation, c.toStation].includes(trip.toStation));
+  const short = (station: string) => station.replace(/ C$/, '');
+  const onTrip = (c: MovingoCard) =>
+    !trip || !c.fromStation || !c.toStation || covers({ a: short(c.fromStation), b: short(c.toStation) }, { a: short(trip.fromStation), b: short(trip.toStation) });
   return cards
+    .filter(onTrip)
     .filter((c) => (!c.purchaseDate || c.purchaseDate.slice(0, 10) <= date) && c.expiryDate.slice(0, 10) >= date)
     .sort((a, b) => forTrip(b) - forTrip(a) || b.expiryDate.localeCompare(a.expiryDate))[0];
 }

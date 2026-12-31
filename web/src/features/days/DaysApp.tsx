@@ -34,7 +34,7 @@ export function DaysApp({ source, entry, start: given, ...options }: { source: T
       kr={v.sum(s.picks)}
       note={resor(s.picks.length)}
       busy={busy}
-      action={s.busy ?? (!s.member ? "Hämta pengarna" : v.locked && s.picks.some((id) => !v.covered(v.find(id))) ? "Lägg till Movingo-kort" : s.cards.length ? "Kräv pengarna" : "Fortsätt")}
+      action={s.busy ?? (!s.member ? "Hämta pengarna" : s.cards.length + Number(v.locked) && s.picks.some((id) => !v.covered(v.find(id))) ? "Lägg till Movingo-kort" : s.cards.length ? "Kräv pengarna" : "Fortsätt")}
       onAction={s.member ? api.send : api.collect}
     />
   )
@@ -104,7 +104,7 @@ export function DaysApp({ source, entry, start: given, ...options }: { source: T
     profile: [<ProfileScreen />],
     commute: [<CommuteScreen />, <Btn onClick={api.saveCommute}>{s.commute?.index == null ? "Lägg till" : "Spara"}</Btn>],
     cardDetails: [<CardDetailsScreen />, <Btn onClick={api.newCard}>Lägg in nästa kort</Btn>],
-    nextCard: [<NextCardScreen />, <Btn busy={busy} onClick={api.saveCard}>{s.busy ?? (s.needDay == null ? "Spara kortet" : "Spara och kräv")}</Btn>],
+    nextCard: [<NextCardScreen />, <Btn busy={busy} onClick={api.saveCard}>{s.busy ?? (!v.cardClaims ? "Spara kortet" : "Spara och kräv")}</Btn>],
     tip: [<TipScreen />, <Btn onClick={share}>Dela länken</Btn>],
     login: [<LoginScreen />, <Btn busy={busy} onClick={s.codeSent ? api.signIn : api.login}>{s.busy ?? (s.codeSent ? "Logga in" : "Skicka kod")}</Btn>],
   }

@@ -75,7 +75,7 @@ export async function followPick(uid: string, route: Route, before: Trip[], afte
     if (t.delayId) {
       if (!t.claimed) await undismissDelay(uid, t.delayId).catch(ignoreMissing);
     } else {
-      await writeUserDelays([delayMatchForTrip(uid, route, t, findCardForDate(await getMovingoCards(uid), t.date))]);
+      await writeUserDelays([delayMatchForTrip(uid, route, t, findCardForDate(await getMovingoCards(uid), t.date, t))]);
     }
   }
 }
