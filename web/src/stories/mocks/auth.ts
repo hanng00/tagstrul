@@ -13,4 +13,4 @@ export const refreshSession = async () => tokens
 export const signOut = async () => void (tokens = null)
 export const getStoredTokens = () => tokens
 export const isAuthenticated = () => tokens !== null
-export const getIdToken = () => tokens?.idToken ?? "storybook"
+export const getIdToken = async () => tokens?.idToken ?? "storybook"

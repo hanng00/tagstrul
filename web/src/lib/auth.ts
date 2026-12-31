@@ -183,52 +183,55 @@ export async function verifyOtp(
   throw new Error("Authentication failed")
 }
 
-export async function refreshSession(): Promise<AuthTokens | null> {
+/** Cognito's answers that mean this sign-in is over. Anything else, like no signal, can pass. */
+const SIGN_IN_OVER = ["NotAuthorizedException", "UserNotFoundException", "ResourceNotFoundException"]
+
+let refreshing: Promise<AuthTokens | null> | null = null
+
+/**
+ * Renews the hour-long tokens. Null means signing in again is needed; it throws when Cognito
+ * can't be reached, and the sign-in is kept for the next try.
+ */
+export function refreshSession(): Promise<AuthTokens | null> {
+  refreshing ??= renew().finally(() => {
+    refreshing = null
+  })
+  return refreshing
+}
+
+async function renew(): Promise<AuthTokens | null> {
   const tokens = loadTokens()
   if (!tokens?.refreshToken) return null
 
   try {
-    const command = new InitiateAuthCommand({
-      AuthFlow: "REFRESH_TOKEN_AUTH",
-      ClientId: CLIENT_ID,
-      AuthParameters: {
-        REFRESH_TOKEN: tokens.refreshToken,
-      },
-    })
-
-    const response = await client.send(command)
-
-    if (response.AuthenticationResult) {
-      const newTokens: AuthTokens = {
-        idToken: response.AuthenticationResult.IdToken!,
-        accessToken: response.AuthenticationResult.AccessToken!,
-        refreshToken: tokens.refreshToken,
-        expiresAt:
-          Date.now() + (response.AuthenticationResult.ExpiresIn ?? 3600) * 1000,
-      }
-      saveTokens(newTokens)
-      localStorage.setItem("id_token", newTokens.idToken)
-      return newTokens
-    }
-  } catch {
+    const { AuthenticationResult: result } = await client.send(
+      new InitiateAuthCommand({
+        AuthFlow: "REFRESH_TOKEN_AUTH",
+        ClientId: CLIENT_ID,
+        AuthParameters: { REFRESH_TOKEN: tokens.refreshToken },
+      }),
+    )
+    if (!result) return null
+    // Cognito sends no new refresh token here: the one from signing in stays in use.
+    return authResultToTokens({ ...result, RefreshToken: result.RefreshToken ?? tokens.refreshToken })
+  } catch (error) {
+    if (!(error instanceof Error) || !SIGN_IN_OVER.includes(error.name)) throw error
     clearTokens()
+    return null
   }
-
-  return null
 }
 
 export async function signOut(): Promise<void> {
-  const tokens = loadTokens()
-
-  if (tokens?.accessToken) {
-    try {
-      const command = new GlobalSignOutCommand({
-        AccessToken: tokens.accessToken,
-      })
-      await client.send(command)
-    } catch {
-      // Ignore errors during sign out
+  try {
+    // Cognito only ends the sign-in for an access token that is still valid.
+    const tokens = await freshTokens()
+    if (tokens) {
+      await client.send(
+        new GlobalSignOutCommand({ AccessToken: tokens.accessToken }),
+      )
     }
+  } catch {
+    // Ignore errors during sign out
   }
 
   clearTokens()
@@ -249,7 +252,11 @@ export function isAuthenticated(): boolean {
   return getStoredTokens() !== null
 }
 
-export function getIdToken(): string | null {
-  const tokens = getStoredTokens()
-  return tokens?.idToken ?? null
+async function freshTokens(): Promise<AuthTokens | null> {
+  return getStoredTokens() ?? (await refreshSession())
+}
+
+/** The token for an API call, renewed first if the app has been open or asleep past its hour. */
+export async function getIdToken(): Promise<string | null> {
+  return (await freshTokens())?.idToken ?? null
 }
