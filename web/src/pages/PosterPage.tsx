@@ -13,7 +13,7 @@ const ROUND = /^\d{4}-(0[1-9]|1[0-2])$/
 const DAYS = 30
 
 /**
- * Pick a route, get a poster: a train people know, what it gives, and a QR code tagged with where it
+ * Pick a route, get a poster: a train people know, what a late trip gives, and a QR code tagged with where it
  * hangs. Every choice is in the address, so a poster can be saved as a link and printed again.
  */
 export function PosterPage({ source: given }: { /** Storybook's trains. */ source?: TrainSource }) {
@@ -57,9 +57,10 @@ export function PosterPage({ source: given }: { /** Storybook's trains. */ sourc
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the source changes in place, and version says when
     [source, cal, a, b, to, atEnd, version]
   )
-  const train = facts.departures.find((d) => d.time === params.get("tid")) ?? facts.suggested
-
-  const design: PosterVersion = params.get("variant") === "b" ? "b" : "a"
+  const variant = params.get("variant")
+  const design: PosterVersion = variant === "a" || variant === "b" ? variant : "c"
+  const suggested = design === "c" ? facts.usual : facts.suggested
+  const train = facts.departures.find((d) => d.time === params.get("tid")) ?? suggested
   const month = params.get("omgang")
   const round = month && ROUND.test(month) ? month : nextRound(new Date())
   const typed = params.get("pris")
@@ -68,7 +69,7 @@ export function PosterPage({ source: given }: { /** Storybook's trains. */ sourc
 
   return (
     <main className="t-poster-page">
-      <SEO title="Gör en affisch" description="Välj en sträcka och få en affisch att skriva ut, med ett tåg som ofta är sent och en egen QR-kod." canonical="/poster" />
+      <SEO title="Gör en affisch" description="Välj en sträcka och få en affisch att skriva ut, med ett tåg som pendlarna känner igen och en egen QR-kod." canonical="/poster" />
       <div className="t-poster-form">
         <Title size="md">Gör en affisch</Title>
         <RoutePicker a={a} b={b} stations={STATIONS} common={COMMON_STATIONS} onChange={(r) => set({ fran: r.a, till: r.b, tid: null, pris: null })} />
@@ -76,16 +77,16 @@ export function PosterPage({ source: given }: { /** Storybook's trains. */ sourc
           <Segments options={[{ value: "fran", label: a }, { value: "till", label: b }]} value={atEnd ? "till" : "fran"} onChange={(v) => set({ vid: v, tid: null })} />
         </Group>
         <Group label="Den börjar med">
-          <Segments options={[{ value: "a", label: "Tåget" }, { value: "b", label: "Pengarna" }]} value={design} onChange={(v) => set({ variant: v })} />
+          <Segments options={[{ value: "c", label: "Frågan" }, { value: "a", label: "Tåget" }, { value: "b", label: "Pengarna" }]} value={design} onChange={(v) => set({ variant: v })} />
         </Group>
-        {design === "a" && train && (
+        {design !== "b" && train && (
           <Group label="Tåget">
             <Select
               field
               label="Tåget"
               value={train.time}
-              options={facts.departures.map((d) => ({ value: d.time, label: `${d.time}, sent ${d.late} av ${d.runs}${d === facts.suggested ? " (förslag)" : ""}` }))}
-              onChange={(v) => set({ tid: v === facts.suggested?.time ? null : v })}
+              options={facts.departures.map((d) => ({ value: d.time, label: `${d.time}, sent ${d.late} av ${d.runs}${d === suggested ? " (förslag)" : ""}` }))}
+              onChange={(v) => set({ tid: v === suggested?.time ? null : v })}
             />
           </Group>
         )}
