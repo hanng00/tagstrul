@@ -112,6 +112,7 @@ export function useAuth() {
   })
 
   return {
+    // Undefined when Cognito couldn't be reached: there is a sign-in, so the app loads and offers a retry.
     isAuthenticated: tokens !== null,
     isLoading,
     tokens: tokens ?? null,
