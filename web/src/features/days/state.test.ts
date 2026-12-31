@@ -25,13 +25,13 @@ describe("looking at a route without a card", () => {
     expect(late.length).toBeGreaterThan(0)
     expect(late.every((t) => t.route === "Enköping+Stockholm" && !v.covered(t))).toBe(true)
     expect(v.left).toEqual([])
-    expect(v.ticketFor(s.look)).toBeUndefined()
+    expect(v.ticketsFor(s.look)).toEqual([])
     expect(v.monthMost()).toBeGreaterThan(0)
   })
   test("their own route has the ticket and can be claimed", () => {
     const own = see(start())
     expect(own.locked).toBe(false)
-    expect(own.ticketFor(own.shown[0])?.number).toBe("BWTF8E962")
+    expect(own.ticketsFor(own.shown[0]).map((c) => c.number)).toEqual(["BWTF8E962"])
     expect(own.left.filter((t) => t.day > 0).every(own.covered)).toBe(true)
   })
 })
@@ -56,6 +56,16 @@ describe("a card that starts in the middle of the month", () => {
     expect(w.left.every((t) => t.route === "Stockholm+Uppsala")).toBe(true)
     expect(w.cardsOn("Knivsta+Stockholm")).toHaveLength(1)
     expect(w.cardsOn("Enköping+Stockholm")).toHaveLength(0)
+  })
+  test("with a card before it, each day is claimed with its own, and the ticket shows the selected day's first", () => {
+    const old = { ...s.cards[0], id: "old", from: from - 30, price: 1280 }
+    const both = { ...s, cards: [old, s.cards[0]] }
+    const w = see({ ...both, sel: from - 7 })
+    expect(w.left.some((t) => t.day < from)).toBe(true)
+    expect(w.dayPrice(from - 1)).toBeCloseTo(w.dayPrice(from) / 2)
+    expect(w.tickets().cards.map((c) => c.id)).toEqual(["old", "sample"])
+    expect(see({ ...both, sel: from }).tickets().cards.map((c) => c.id)).toEqual(["sample", "old"])
+    expect(see({ ...s, sel: from - 7 }).tickets()).toMatchObject({ own: false, cards: [{ id: "sample" }] })
   })
   test("without a card yet, every late train can be picked", () => {
     const w = see({ ...s, cards: [] })
