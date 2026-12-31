@@ -81,7 +81,7 @@ export const privacyConfig: LegalPageConfig = {
           type: "list",
           items: [
             { bold: "SJ AB", text: "När du skickar en ersättningsansökan överförs dina uppgifter till SJ för handläggning" },
-            { bold: "PostHog", text: "För produktanalys (EU-baserad hosting, anonymiserad data)" },
+            { bold: "PostHog", text: "För produktanalys, med servrar inom EU. När du är inloggad kopplas händelser, som att ett krav skickats, till ett konto-id och till affischen eller länken du kom från. Vi skickar inte ditt namn, din e-post eller ditt personnummer. Väljer du Bara nödvändiga kopplas inget till ditt konto." },
             { bold: "AWS", text: "Vår infrastrukturleverantör (data lagras inom EU)" },
           ],
         },

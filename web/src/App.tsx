@@ -5,7 +5,7 @@ import { OnboardingGuard } from "@/components/OnboardingGuard"
 import { ErrorBoundary } from "@/components/ErrorBoundary"
 import { PWAInstallBanner } from "@/components/PWAInstallBanner"
 import { CookieConsentBanner } from "@/components/CookieConsentBanner"
-import { PostHogPageTracker } from "@/components/PostHogProvider"
+import { PostHogPageTracker } from "@/components/PostHogPageTracker"
 import { Toaster } from "@/components/ui/sonner"
 import { Loading } from "@/ds"
 import { LandingPage } from "@/pages/LandingPage"
@@ -22,6 +22,7 @@ const named = <K extends string>(load: () => Promise<Record<K, React.ComponentTy
   lazy(() => load().then((m) => ({ default: m[name] })))
 
 const LoginScreen = named(() => import("@/screens/LoginScreen"), "LoginScreen")
+const NewHomePage = named(() => import("@/pages/NewHomePage"), "NewHomePage")
 const StartScreen = named(() => import("@/screens/StartScreen"), "StartScreen")
 const AppSection = lazy(() => import("@/screens/routes"))
 const PosterPage = named(() => import("@/pages/PosterPage"), "PosterPage")
@@ -33,10 +34,10 @@ function GlobalBanners() {
   const { pathname } = useLocation()
   if (pathname.startsWith("/login") || pathname.startsWith("/onboarding")) return null
   return (
-    <>
+    <div className="global-banners">
       <PWAInstallBanner />
       <CookieConsentBanner />
-    </>
+    </div>
   )
 }
 
@@ -48,6 +49,7 @@ export function App() {
         <Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/ny" element={<NewHomePage />} />
             <Route path="/login" element={<LoginScreen />} />
             <Route path="/poster" element={<PosterPage />} />
             <Route path="/om" element={<AboutPage />} />

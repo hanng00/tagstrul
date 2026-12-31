@@ -5,6 +5,8 @@ export interface Route {
   toStation: string
   toStationUic?: string
   departureTime?: string
+  /** Rough hours they leave, [from, to). */
+  hours?: [number, number]
 }
 
 export type MovingoCardType =
@@ -23,6 +25,9 @@ export interface MovingoCard {
   priceConfirmed?: boolean
   purchaseDate: string
   expiryDate: string
+  /** The two stations the card covers. Missing on cards saved before we asked. */
+  fromStation?: string
+  toStation?: string
 }
 
 export interface Delay {
@@ -49,6 +54,35 @@ export interface Delay {
   likelyScheduledChange?: boolean
   /** Who ran the train: "sj", "malartag" or "unknown". Missing on older delays. */
   operator?: string
+  /** For a cancelled train, how late they got there. */
+  arrivalDelayMinutes?: number
+  /** They said they were on this train. */
+  ridden?: boolean
+}
+
+/** One train on one day, from GET /public/trains. */
+export interface DayTrain {
+  train: string
+  /** "out" goes from the first station asked for to the second. */
+  dir: "out" | "back"
+  /** HH:MM, local time. */
+  dep: string
+  arr: string
+  arrived?: string
+  /** Minutes late at arrival. For a cancelled train, how much later the next one got there. */
+  late: number
+  cancelled: boolean
+  final: boolean
+  pays: boolean
+  operator: "malartag" | "sj" | "sl" | "unknown"
+  product?: string
+  reason?: string
+  next?: { dep: string; arrived: string }
+}
+
+export interface TrainWeek {
+  stations: [string, string]
+  days: { date: string; trains: DayTrain[] }[]
 }
 
 export interface Claim {

@@ -14,7 +14,7 @@ import { flowRender } from "./flow-story"
  * "Fråga igen om en vecka" is kept on the phone, since the API has no field for it yet.
  */
 const meta = {
-  title: "Flöden/Har du fått pengarna?",
+  title: "Dagens app/Har du fått pengarna?",
   component: AppStory,
   render: flowRender({ "/lock": <PushToClaims /> }),
   parameters: { navPath: "Push → Hem, Pengar (markerad)" },

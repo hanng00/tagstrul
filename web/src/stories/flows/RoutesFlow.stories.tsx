@@ -11,7 +11,7 @@ import { flowRender } from "./flow-story"
  * adds one to the same commute.
  */
 const meta = {
-  title: "Flöden/Pendlingar",
+  title: "Dagens app/Pendlingar",
   component: AppStory,
   render: flowRender(),
   parameters: { navPath: "Pendlingar → avgång (Sheet)" },

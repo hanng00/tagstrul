@@ -39,7 +39,7 @@ function Startsidan() {
 }
 
 const meta = {
-  title: "Flöden/Startsidan",
+  title: "Dagens app/Startsidan",
   component: Startsidan,
   parameters: { layout: "centered" },
 } satisfies Meta<typeof Startsidan>

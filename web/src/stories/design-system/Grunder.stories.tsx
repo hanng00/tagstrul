@@ -21,11 +21,20 @@ const colors = [
   { token: "destructive", use: "Sen, inställd, fel" },
 ]
 
-export const Farger: Story = {
-  name: "Färger",
-  render: () => (
+const dayColors = [
+  { token: "background", use: "Vitt, överallt" },
+  { token: "foreground", use: "Text" },
+  { token: "muted-foreground", use: "Grått: inget att göra" },
+  { token: "muted", use: "Dagar, fält och tysta knappar" },
+  { token: "border", use: "Linjer" },
+  { token: "primary", use: "Grönt: dina pengar, huvudknappen" },
+  { token: "primary-soft", use: "Pengar som går att hämta eller är på väg" },
+  { token: "late", use: "Varmt: förseningen, inget annat" },
+]
+
+const Swatches = ({ list }: { list: typeof colors }) => (
     <div className="grid max-w-3xl grid-cols-2 gap-4 sm:grid-cols-4">
-      {colors.map((c) => (
+      {list.map((c) => (
         <div key={c.token} className="overflow-hidden rounded-2xl bg-card">
           <div className="h-20 border-b border-border" style={{ background: `var(--${c.token})` }} />
           <div className="p-3">
@@ -35,10 +44,23 @@ export const Farger: Story = {
         </div>
       ))}
     </div>
+)
+
+/** The new look. Same token names, new values, inside data-look="day". */
+export const NyaFarger: Story = {
+  name: "Färger",
+  render: () => (
+    <div data-look="day" className="p-5">
+      <Swatches list={dayColors} />
+    </div>
   ),
 }
 
+/** Today's app, until its screens have moved. */
+export const Farger: Story = { name: "Färger i dagens app", render: () => <Swatches list={colors} /> }
+
 export const Typografi: Story = {
+  name: "Typografi i dagens app",
   render: () => (
     <div className="max-w-md space-y-4">
       <p className="text-[40px] leading-[1.05] font-extrabold tracking-tight">Allt krävt.</p>
