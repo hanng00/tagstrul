@@ -20,6 +20,7 @@ export interface PosterProps {
 
 /** An A4 to print and put up. Always light, since it is paper. It prints on A3 too. */
 export function Poster(props: PosterProps) {
+  if (props.version === "c") return <AskPoster {...props} />
   // Without a train to name, the money leads.
   return props.version === "a" && props.train ? <TrainPoster {...props} train={props.train} /> : <MoneyPoster {...props} />
 }
@@ -89,6 +90,39 @@ function MoneyPoster({ from, to, url, late = 0, price }: PosterProps) {
         </p>
       )}
       <Foot from={from} to={to} url={url} price={price} />
+    </article>
+  )
+}
+
+/**
+ * C: did you take this train? The code is the app's button. The time is one people know, not one that was
+ * late, and the money is what any late trip gives. So it stays true for as long as it hangs.
+ */
+function AskPoster({ from, to, url, train, price }: PosterProps) {
+  const least = price ? payouts(price)[0].kr : undefined
+  return (
+    <article className="t-poster" data-theme="light" data-version="c">
+      <div className="t-poster-logo"><Logo size="large" /></div>
+      <h1>Tog du<br />{train ? `${train.time}?` : "tåget?"}</h1>
+      <p className="t-poster-ask">
+        till {to}
+        <br />
+        <span>Var det sent får du pengar tillbaka.</span>
+      </p>
+      <div className="t-poster-button">
+        <div>
+          Hämta minst
+          <strong>{least ?? 50}<span>{least ? "kr" : "%"}</span></strong>
+          {least ? "per sen resa" : "av resans pris"}
+          <p>Gratis med Movingo.<br />tagstrul.se</p>
+        </div>
+        <QrCode value={url} size={336} label={`QR-kod till sträckan ${from}–${to} på tagstrul.se`} />
+      </div>
+      <small>
+        Gäller när du kom fram minst 20 minuter sent.{" "}
+        {price && `Ungefär, räknat på ett 30-dagarskort mellan ${from} och ${to} för ${num(price)} kr. `}
+        Tågstrul är en fristående tjänst.
+      </small>
     </article>
   )
 }

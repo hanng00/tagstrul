@@ -24,6 +24,10 @@ describe("posterTrains", () => {
     expect(suggest(daily("16:11", 2), daily("16:59", 1)).suggested?.time).toBe("16:59")
   })
 
+  test("the usual train is the one people take home, late or not", () => {
+    expect(suggest(daily("16:11", 9), daily("16:59", 0)).usual?.time).toBe("16:59")
+  })
+
   test("leaves out SJ trains that an ordinary Movingo isn't valid on, and the other direction", () => {
     const facts = suggest(daily("16:44", 5, { operator: "sj" }), daily("17:11", 0), daily("17:08", 6, { from: "Uppsala", to: "Stockholm" }))
     expect(facts.departures.map((d) => d.time)).toEqual(["17:11"])

@@ -1,8 +1,8 @@
 import type { Calendar } from "@/features/days/calendar"
 import { CARD_PRICES, minutesOf, needsAllRoutes, routeKey, share, type Train } from "@/features/days/trains"
 
-/** "a" leads with one train, "b" leads with the money. Goes out as utm_content. */
-export type PosterVersion = "a" | "b"
+/** "a" leads with one train, "b" with the money, "c" asks if you took the train. Goes out as utm_content. */
+export type PosterVersion = "a" | "b" | "c"
 
 export interface PosterTrain {
   /** "17:11" */
@@ -23,7 +23,8 @@ const standsOut = (t: PosterTrain) => t.late >= 3 && t.late / t.runs >= 0.15
 /**
  * What the poster says about the trains to one station: the departures it can name, the one
  * it suggests, and how many trains gave money back in all. Only trains any Movingo on the
- * route is valid on, so nobody scans it for a train their card doesn't cover.
+ * route is valid on, so nobody scans it for a train their card doesn't cover. `usual` is the one
+ * closest to when most people travel, late or not.
  */
 export function posterTrains(days: Train[][], to: string, rush: Rush, cal: Pick<Calendar, "weekend">) {
   const [from, until, typical] = RUSH[rush]
@@ -47,9 +48,10 @@ export function posterTrains(days: Train[][], to: string, rush: Rush, cal: Pick<
     })
     .sort((a, b) => a.dep - b.dep)
   const off = (t: { dep: number }) => Math.abs(t.dep - typical)
+  const usual = [...departures].sort((a, b) => off(a) - off(b))[0]
   const suggested =
-    departures.filter(standsOut).sort((a, b) => b.late / b.runs - a.late / a.runs || off(a) - off(b))[0] ?? [...departures].sort((a, b) => off(a) - off(b))[0]
-  return { departures: departures as PosterTrain[], suggested: suggested as PosterTrain | undefined, late: trains.filter((t) => t.pays).length }
+    departures.filter(standsOut).sort((a, b) => b.late / b.runs - a.late / a.runs || off(a) - off(b))[0] ?? usual
+  return { departures: departures as PosterTrain[], suggested: suggested as PosterTrain | undefined, usual: usual as PosterTrain | undefined, late: trains.filter((t) => t.pays).length }
 }
 
 /** The card's price, where we know it. The same as the app shows after the scan. */
