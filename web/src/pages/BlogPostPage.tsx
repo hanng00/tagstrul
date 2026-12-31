@@ -3,6 +3,7 @@ import { SEO } from "@/components/SEO"
 import { BreadcrumbSchema } from "@/components/StructuredData"
 import { EXAMPLE_CARD, TIERS } from "@/data/compensation"
 import { blogPosts } from "@/data/blog-posts"
+import { LOGIN } from "@/lib/old-links"
 import { useAuth } from "@/lib/queries"
 import { EmptyState, Hero, Note, Page, PrimaryButton, Prose, PublicFooter, PublicHeader, Screen, Section } from "@/ds"
 
@@ -231,7 +232,7 @@ export function BlogPostPage() {
   const { isAuthenticated } = useAuth()
   const post = slug ? blogContent[slug] : null
   const postMeta = blogPosts.find((p) => p.slug === slug)
-  const header = <PublicHeader back={{ label: "Blogg", to: "/blogg" }} action={isAuthenticated ? { label: "Till appen", to: "/app" } : { label: "Logga in", to: "/login" }} />
+  const header = <PublicHeader back={{ label: "Blogg", to: "/blogg" }} action={isAuthenticated ? { label: "Dina dagar", to: "/" } : { label: "Logga in", to: LOGIN }} />
 
   if (!post || !postMeta) {
     return (
@@ -265,7 +266,7 @@ export function BlogPostPage() {
           <Prose>{post.content}</Prose>
         </article>
         <Section title="Få pengarna utan att tänka på det">
-          <PrimaryButton to={isAuthenticated ? "/app" : "/login"}>{isAuthenticated ? "Till appen" : "Kom igång gratis"}</PrimaryButton>
+          <PrimaryButton to="/">Se de sena tågen</PrimaryButton>
           <Note>Lägg in ditt Movingo-kort, så bevakar vi tågen och fyller i kravet när de är sena.</Note>
         </Section>
       </Screen>

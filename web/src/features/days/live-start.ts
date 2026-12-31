@@ -2,12 +2,16 @@ import type { Account } from "./account"
 import type { Calendar } from "./calendar"
 import { signedInAs } from "./live-actions"
 import { fresh, view, type Entry, type State } from "./state"
-import { cardPrice, shortName, STATIONS, type Route, type TrainSource } from "./trains"
+import { cardPrice, routeKey, shortName, STATIONS, type Route, type TrainSource } from "./trains"
 
 /** What a link says about where to start. */
 export interface Link {
   entry: Entry
   route: Route
+  /** The link chose the route, so it's shown even to someone who travels another one. */
+  chosen: boolean
+  /** Straight to the login. */
+  login: boolean
   tip: State["tip"]
   /** The delay a notification was about. */
   asked: string | null
@@ -20,7 +24,7 @@ const station = (v: string | null) => {
 
 /**
  * `?fran=&till=` picks the route, and with `&dag=&tid=` it's a tip about one train.
- * `?resa=` comes from a notification. Posters are tagged with utm_source=affisch.
+ * `?resa=` comes from a notification, and `?logga-in=` from a login link. Posters are tagged with utm_source=affisch.
  */
 export function readLink(q: URLSearchParams, cal: Calendar): Link {
   const [from, to] = [station(q.get("fran")), station(q.get("till"))]
@@ -31,6 +35,8 @@ export function readLink(q: URLSearchParams, cal: Calendar): Link {
     entry: tipped ? "tip" : q.get("utm_source") === "affisch" ? "poster" : "google",
     // A tip is read from the station the train was going to.
     route: !known ? { a: "Uppsala", b: "Stockholm" } : tipped ? { a: to, b: from } : { a: from, b: to },
+    chosen: !!known && !tipped,
+    login: q.has("logga-in"),
     tip: tipped ? { day, time: time!, to } : null,
     asked: q.get("resa"),
   }
@@ -42,11 +48,16 @@ export function liveStart(link: Link, account: Account | null, source: TrainSour
   if (link.tip) Object.assign(s, { tip: link.tip, sel: link.tip.day, touched: true })
   if (!account) {
     // The question from a notification comes after they have signed in.
-    if (link.asked) s.screen = "login"
+    if (link.asked || link.login) s.screen = "login"
     return s
   }
   const v = view(source, cal, s)
   signedInAs(s, account, { find: (id) => v.find(id) ?? account.trains.get(id)!, same: v.same })
   if (account.asked) s.screen = "ask"
+  if (s.member && link.chosen) {
+    const key = routeKey(link.route.a, link.route.b)
+    const only = s.commutes.length === 1 && routeKey(s.commutes[0].a, s.commutes[0].b) === key
+    if (!only) s.look = link.route
+  }
   return s
 }

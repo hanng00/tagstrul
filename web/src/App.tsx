@@ -1,14 +1,13 @@
 import { lazy, Suspense } from "react"
-import { BrowserRouter, Routes, Route, useLocation } from "react-router"
+import { BrowserRouter, Routes, Route } from "react-router"
 import { ProtectedRoute } from "@/components/ProtectedRoute"
-import { OnboardingGuard } from "@/components/OnboardingGuard"
 import { ErrorBoundary } from "@/components/ErrorBoundary"
 import { PWAInstallBanner } from "@/components/PWAInstallBanner"
 import { CookieConsentBanner } from "@/components/CookieConsentBanner"
 import { PostHogPageTracker } from "@/components/PostHogPageTracker"
 import { Toaster } from "@/components/ui/sonner"
 import { Loading } from "@/ds"
-import { LandingPage } from "@/pages/LandingPage"
+import { StartPage } from "@/pages/StartPage"
 import { AboutPage } from "@/pages/AboutPage"
 import { PrivacyPage } from "@/pages/PrivacyPage"
 import { TermsPage } from "@/pages/TermsPage"
@@ -21,18 +20,12 @@ import { BlogPostPage } from "@/pages/BlogPostPage"
 const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })))
 
-const LoginScreen = named(() => import("@/screens/LoginScreen"), "LoginScreen")
-const NewHomePage = named(() => import("@/pages/NewHomePage"), "NewHomePage")
-const StartScreen = named(() => import("@/screens/StartScreen"), "StartScreen")
-const AppSection = lazy(() => import("@/screens/routes"))
 const PosterPage = named(() => import("@/pages/PosterPage"), "PosterPage")
 const AdminPage = named(() => import("@/pages/AdminPage"), "AdminPage")
 const AdminDataPage = named(() => import("@/pages/AdminDataPage"), "AdminDataPage")
 
-/** Install and cookie prompts, kept off the app's own screens' way while loading. */
+/** Install and cookie prompts. */
 function GlobalBanners() {
-  const { pathname } = useLocation()
-  if (pathname.startsWith("/login") || pathname.startsWith("/onboarding")) return null
   return (
     <div className="global-banners">
       <PWAInstallBanner />
@@ -48,9 +41,7 @@ export function App() {
         <PostHogPageTracker />
         <Suspense fallback={<Loading />}>
           <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/ny" element={<NewHomePage />} />
-            <Route path="/login" element={<LoginScreen />} />
+            <Route path="/" element={<StartPage />} />
             <Route path="/poster" element={<PosterPage />} />
             <Route path="/om" element={<AboutPage />} />
             <Route path="/integritet" element={<PrivacyPage />} />
@@ -63,10 +54,6 @@ export function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/admin/data" element={<AdminDataPage />} />
-              <Route element={<OnboardingGuard />}>
-                <Route path="/onboarding" element={<StartScreen />} />
-                <Route path="/app/*" element={<AppSection />} />
-              </Route>
             </Route>
           </Routes>
         </Suspense>

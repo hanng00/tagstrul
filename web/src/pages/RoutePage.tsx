@@ -1,4 +1,4 @@
-import { useParams } from "react-router"
+import { useParams, useSearchParams } from "react-router"
 import { SEO } from "@/components/SEO"
 import { BreadcrumbSchema, FAQSchema } from "@/components/StructuredData"
 import { compensationAnswer } from "@/data/compensation"
@@ -24,6 +24,9 @@ import {
   StatGrid,
   StatusBadge,
 } from "@/ds"
+import { useMemo } from "react"
+import { StartPage } from "./StartPage"
+import { LOGIN } from "@/lib/old-links"
 import { useAuth } from "@/lib/queries"
 
 const stationSlugMap: Record<string, string> = {
@@ -77,6 +80,16 @@ const routeFaqItems = [
  * got back, the departures that are late most often, and a button to start watching it.
  */
 export function RoutePage() {
+  const { route = "" } = useParams<{ route: string }>()
+  const [search] = useSearchParams()
+  const [a, b] = route.split("-till-").map(slugToStation)
+  const link = useMemo(() => (a && b ? { a, b } : undefined), [a, b])
+  // Someone who scanned a poster was just on that train, so they get the app for its route at once.
+  if (link && search.get("utm_source") === "affisch") return <StartPage route={link} seo={<SEO title={`Förseningar ${a} → ${b}`} canonical={`/stracka/${route}`} />} />
+  return <RouteFacts />
+}
+
+function RouteFacts() {
   const { route } = useParams<{ route: string }>()
   const { isAuthenticated } = useAuth()
   const [fromSlug = "", toSlug = ""] = route?.split("-till-") ?? []
@@ -87,8 +100,7 @@ export function RoutePage() {
   const title = `Förseningar ${from} → ${to}`
   const canonical = `/stracka/${stationToSlug(from)}-till-${stationToSlug(to)}`
   const q = new URLSearchParams({ fran: from, till: to })
-  const startTo = isAuthenticated ? `/onboarding?${q}` : `/login?${q}`
-  const header = <PublicHeader back={{ label: "Alla sträckor", to: "/stracka" }} action={isAuthenticated ? { label: "Till appen", to: "/app" } : { label: "Logga in", to: "/login" }} />
+  const header = <PublicHeader back={{ label: "Alla sträckor", to: "/stracka" }} action={isAuthenticated ? { label: "Dina dagar", to: "/" } : { label: "Logga in", to: LOGIN }} />
 
   if (isLoading) {
     return (
@@ -179,8 +191,8 @@ export function RoutePage() {
         )}
 
         <Section title={`Pendlar du ${from} – ${to}?`}>
-          <PrimaryButton to={startTo}>Bevaka sträckan</PrimaryButton>
-          <Note>Vi säger till när ditt tåg blir sent och fyller i kravet åt dig. Gratis.</Note>
+          <PrimaryButton to={`/?${q}`}>Välj dagen du åkte</PrimaryButton>
+          <Note>Tryck på ditt sena tåg, så fyller vi i kravet åt dig. Gratis.</Note>
         </Section>
 
         <Section title="Vanliga frågor">

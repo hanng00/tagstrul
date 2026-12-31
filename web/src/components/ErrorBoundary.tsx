@@ -53,7 +53,7 @@ export class ErrorBoundary extends Component<Props, State> {
               Försök igen
             </button>
             <a
-              href="/app"
+              href="/"
               className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
             >
               Till startsidan

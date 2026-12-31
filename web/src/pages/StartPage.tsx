@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ComponentProps } from "react"
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { SEO } from "@/components/SEO"
+import { HomeSeo } from "./HomePage"
+import type { Link } from "@/features/days/live-start"
 import { DaysApp } from "@/features/days/DaysApp"
 import { createCalendar } from "@/features/days/calendar"
 import { createLiveBackend } from "@/features/days/live-backend"
@@ -11,13 +12,11 @@ import { usePushNotifications } from "@/hooks/usePushNotifications"
 import { queryKeys, useAuth } from "@/lib/queries"
 import { Loading, PrimaryButton } from "@/ds"
 
-const PATH = "/ny"
-
 /**
- * The new app on real trains, real accounts and real claims. It lives at /ny, unlisted, until it
- * replaces the start page and /app. Today's pages are untouched and share the same account.
+ * tagstrul.se: the start page and the whole app in one, on real trains, accounts and claims.
+ * A poster's page shows it for the poster's route.
  */
-export function NewHomePage() {
+export function StartPage({ route, seo = <HomeSeo /> }: { route?: Link["route"]; seo?: ReactNode }) {
   // A new day means other days to claim for, so an app left open overnight starts over.
   const [day, setDay] = useState(() => new Date().toDateString())
   useEffect(() => {
@@ -27,13 +26,13 @@ export function NewHomePage() {
   }, [])
   return (
     <>
-      <SEO noindex />
-      <LiveDays key={day} />
+      {seo}
+      <LiveDays key={day} route={route} />
     </>
   )
 }
 
-function LiveDays() {
+function LiveDays({ route }: { route?: Link["route"] }) {
   const auth = useAuth()
   const push = usePushNotifications()
   const client = useQueryClient()
@@ -51,7 +50,12 @@ function LiveDays() {
     const now = new Date()
     const cal = createCalendar(now)
     const known = new Map<string, Train>()
-    const link = readLink(new URLSearchParams(window.location.search), cal)
+    const q = new URLSearchParams(window.location.search)
+    if (route) {
+      q.set("fran", route.a)
+      q.set("till", route.b)
+    }
+    const link = readLink(q, cal)
     const source = createLiveTrains(cal, now, known)
     const backend = createLiveBackend({
       auth: {
@@ -68,7 +72,7 @@ function LiveDays() {
       onSaved: () => {
         for (const queryKey of [queryKeys.delays, queryKeys.claims, queryKeys.routes, queryKeys.movingoCards, queryKeys.profile]) void client.invalidateQueries({ queryKey })
       },
-      tipPath: PATH,
+      tipPath: "/",
     })
     Promise.resolve(isAuthenticated ? backend.load() : null)
       .then((account) => setApp({ source, backend, entry: link.entry, start: liveStart(link, account, source, cal) }))
@@ -76,7 +80,7 @@ function LiveDays() {
         console.error(e)
         setApp("failed")
       })
-  }, [isLoading, isAuthenticated, app, client])
+  }, [isLoading, isAuthenticated, app, client, route])
 
   if (app === "failed")
     return (

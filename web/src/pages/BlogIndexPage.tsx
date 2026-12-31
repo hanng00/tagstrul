@@ -1,6 +1,7 @@
 import { SEO } from "@/components/SEO"
 import { BreadcrumbSchema } from "@/components/StructuredData"
 import { blogPosts } from "@/data/blog-posts"
+import { LOGIN } from "@/lib/old-links"
 import { useAuth } from "@/lib/queries"
 import { Hero, ListCard, ListRow, Page, PublicFooter, PublicHeader, Screen, Section, shortDate } from "@/ds"
 
@@ -19,7 +20,7 @@ export function BlogIndexPage() {
           { name: "Blogg", url: "/blogg" },
         ]}
       />
-      <PublicHeader back={{ label: "Tågstrul", to: "/" }} action={isAuthenticated ? { label: "Till appen", to: "/app" } : { label: "Logga in", to: "/login" }} />
+      <PublicHeader back={{ label: "Tågstrul", to: "/" }} action={isAuthenticated ? { label: "Dina dagar", to: "/" } : { label: "Logga in", to: LOGIN }} />
       <Hero title="Blogg" lead="Guider och tips för dig som pendlar med Movingo och vill ha pengarna tillbaka när tåget är sent." />
       <Screen>
         <Section title="Artiklar">

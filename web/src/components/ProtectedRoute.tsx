@@ -1,11 +1,11 @@
-import { Navigate, Outlet, useLocation } from "react-router"
+import { Navigate, Outlet } from "react-router"
+import { LOGIN } from "@/lib/old-links"
 import { useAuth } from "@/lib/queries"
 import { Loading } from "@/ds"
 
 export function ProtectedRoute() {
-  const { search } = useLocation()
   const { isAuthenticated, isLoading } = useAuth()
   if (isLoading) return <Loading />
-  if (!isAuthenticated) return <Navigate to={`/login${search}`} replace />
+  if (!isAuthenticated) return <Navigate to={LOGIN} replace />
   return <Outlet />
 }

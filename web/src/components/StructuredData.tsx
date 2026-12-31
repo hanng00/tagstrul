@@ -163,20 +163,20 @@ export function HowToSchema() {
       {
         "@type": "HowToStep",
         position: 1,
-        name: "Registrera ditt Movingo-kort",
-        text: "Lägg in kortnummer och vilka sträckor du pendlar. Tar tio sekunder.",
+        name: "Välj dagen du åkte",
+        text: "Välj din sträcka och dag. Vi har redan hittat tågen som var sena.",
       },
       {
         "@type": "HowToStep",
         position: 2,
-        name: "Vi hittar förseningar",
-        text: "Varje dag kollar vi Mälartågs data mot dina resor. Du behöver inte göra något.",
+        name: "Tryck på ditt tåg",
+        text: "Du ser direkt hur mycket resan ger tillbaka på ditt Movingo-kort.",
       },
       {
         "@type": "HowToStep",
         position: 3,
-        name: "Kräv ersättning direkt",
-        text: "Vi fyller i ansökan med ditt kortnummer. Du trycker skicka. Klart.",
+        name: "Få pengarna på Swish",
+        text: "Vi fyller i kravet och skickar det åt dig. Pengarna kommer oftast inom 2 till 4 veckor.",
       },
     ],
   }

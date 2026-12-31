@@ -1,6 +1,7 @@
 import { SEO } from "@/components/SEO"
 import { BreadcrumbSchema } from "@/components/StructuredData"
 import { popularRoutes, stationToSlug } from "@/data/popular-routes"
+import { LOGIN } from "@/lib/old-links"
 import { useAuth } from "@/lib/queries"
 import { Hero, ListCard, ListRow, Note, Page, PrimaryButton, PublicFooter, PublicHeader, Screen, Section } from "@/ds"
 
@@ -20,7 +21,7 @@ export function RouteIndexPage() {
           { name: "Sträckor", url: "/stracka" },
         ]}
       />
-      <PublicHeader back={{ label: "Tågstrul", to: "/" }} action={isAuthenticated ? { label: "Till appen", to: "/app" } : { label: "Logga in", to: "/login" }} />
+      <PublicHeader back={{ label: "Tågstrul", to: "/" }} action={isAuthenticated ? { label: "Dina dagar", to: "/" } : { label: "Logga in", to: LOGIN }} />
       <Hero title="Sträckor" lead="Hur tågen gått på de vanligaste pendlarsträckorna i Mälardalen, och vad en pendlare fått tillbaka." />
       <Screen>
         <Section title="Populära sträckor">
@@ -31,8 +32,8 @@ export function RouteIndexPage() {
           </ListCard>
         </Section>
         <Section title="Hittar du inte din sträcka?">
-          <PrimaryButton to={isAuthenticated ? "/app/routes" : "/login"}>{isAuthenticated ? "Lägg till pendling" : "Kom igång gratis"}</PrimaryButton>
-          <Note>Lägg in din pendling så bevakar vi tågen, vilken Mälartågssträcka det än är.</Note>
+          <PrimaryButton to="/">Välj din sträcka</PrimaryButton>
+          <Note>Se alla sena tåg de senaste 30 dagarna, mellan vilka två stationer du vill.</Note>
         </Section>
       </Screen>
       <PublicFooter />

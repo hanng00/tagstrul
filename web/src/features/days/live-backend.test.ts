@@ -28,7 +28,7 @@ const start = async () => {
   const unused = async () => { throw new Error("unused") }
   const backend = createLiveBackend({
     auth: { signIn: unused, verifyOtp: unused, confirmAccount: unused, signOut: unused }, push: { subscribe: unused, unsubscribe: unused },
-    cal, known: new Map(), route, onSaved() {}, tipPath: "/ny",
+    cal, known: new Map(), route, onSaved() {}, tipPath: "/",
   })
   await backend.load()
   return backend

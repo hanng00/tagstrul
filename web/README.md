@@ -3,8 +3,9 @@
 React, Vite and Tailwind. Everything you see is built from one design system.
 
 - `src/ds`: the design system. Screens use only these components, and have no class strings of their own.
-- `src/screens`: the app under `/app` (Hem, Kräv ersättning, Pengar, Pendlingar, Profil), plus Logga in and Kom igång. `src/screens/routes.tsx` lists every app screen.
-- `src/pages`: the pages outside the app: the start page, a line's page, Om oss, the blog and the legal pages.
+- `src/features/days`: the app, which is also the start page (`src/pages/StartPage.tsx`). Its parts are in `src/ds/day`.
+- `src/screens`: the app before it, no longer on the site and only in Storybook (Hem, Kräv ersättning, Pengar, Pendlingar, Profil), plus Logga in and Kom igång. `src/screens/routes.tsx` lists every app screen.
+- `src/pages`: the pages outside the app: a line's page, Om oss, the blog and the legal pages.
 
 ```bash
 bun install
