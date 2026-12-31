@@ -179,7 +179,7 @@ export function buildTripLog({ route, days, cards, delays, picks, now }: TripLog
             mine,
             picked: mine && pickedIndex >= 0,
             watchedTime,
-            card: findCardForDate(cards, day.date),
+            card: findCardForDate(cards, day.date, { fromStation: from, toStation: to }),
             delay,
             today,
             fetchedAt: day.fetchedAt,

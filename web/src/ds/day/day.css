@@ -184,10 +184,9 @@ body:has(.global-banners > *):not(:has(.t-foot-bar)) .t-screen { padding-bottom:
 .t-day[data-tone="gone"] { background: none; color: var(--muted-foreground); }
 .t-day[data-tone="gone"] b { font-weight: 550; }
 /* Only what their own card covers is green. */
-[data-locked] .t-day:is([data-tone="open"], [data-tone="gone"]) { background: none; color: var(--muted-foreground); }
-[data-locked] .t-day:is([data-tone="open"], [data-tone="gone"]) b { font-weight: 550; }
-[data-locked] .t-day:is([data-tone="open"], [data-tone="gone"]) span { color: var(--foreground); }
-[data-locked] .t-train[aria-pressed="false"] .t-pill { background: var(--muted); }
+.t-day[data-tone="locked"] { background: none; color: var(--muted-foreground); }
+.t-day[data-tone="locked"] b { font-weight: 550; }
+.t-day[data-tone="locked"] span { color: var(--foreground); }
 .t-day[data-tone="picked"] { background: var(--primary); color: var(--primary-foreground); }
 .t-day[data-tone="picked"] span { color: inherit; font-weight: 700; }
 /* The ring moves to the new day from wherever it is. */
@@ -199,7 +198,7 @@ body:has(.global-banners > *):not(:has(.t-foot-bar)) .t-screen { padding-bottom:
 .t-direction { display: flex; align-items: center; gap: 8px; margin-top: 24px; font-size: 18px; font-weight: 750; }
 .t-direction svg, .t-inline svg { flex: none; }
 .t-inline { display: inline-flex; align-items: center; gap: 7px; }
-.t-train-item { border-bottom: 1px solid var(--border); }
+.t-train-item { scroll-margin-bottom: 96px; border-bottom: 1px solid var(--border); }
 .t-train { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 64px; }
 .t-train-to { flex: none; width: 20px; margin-right: -2px; color: var(--muted-foreground); }
 .t-train-usual { color: var(--primary); }
@@ -225,6 +224,11 @@ body:has(.global-banners > *):not(:has(.t-foot-bar)) .t-screen { padding-bottom:
 .t-fold > div { overflow: hidden; }
 .t-info { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; font-size: 15px; line-height: 1.4; color: var(--muted-foreground); }
 .t-info p { flex: 1; }
+.t-checks { display: grid; gap: 4px; margin-top: -4px; padding-bottom: 16px; font-size: 15px; font-weight: 550; color: var(--muted-foreground); }
+.t-checks li { display: flex; align-items: center; gap: 8px; }
+.t-checks .t-icon { flex: none; width: 14px; height: 14px; }
+.t-checks li[data-ok="true"] .t-icon { color: var(--primary); }
+.t-checks li[data-ok="false"] { color: var(--foreground); font-weight: 700; }
 .t-info p b { display: block; color: var(--foreground); font-weight: 600; }
 .t-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 16px; }
 .t-choices button { min-height: 60px; border-radius: 14px; background: var(--primary-soft); text-align: center; font-weight: 750; line-height: 1.25; }
@@ -232,6 +236,7 @@ body:has(.global-banners > *):not(:has(.t-foot-bar)) .t-screen { padding-bottom:
 .t-choices span { display: block; font-size: 14px; font-weight: 500; }
 /* Above a few trains: why these are here. */
 .t-why { display: flex; width: 100%; align-items: center; gap: 7px; min-height: 28px; font-size: 14px; font-weight: 600; color: var(--muted-foreground); }
+.t-ask { font-weight: 700; color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; padding-block: 8px; margin-block: -8px; }
 button.t-why { min-height: 52px; font-size: 15px; }
 .t-why .t-chevron { margin: 0 4px 0 auto; transform: rotate(135deg); }
 .t-status { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 650; color: var(--muted-foreground); }

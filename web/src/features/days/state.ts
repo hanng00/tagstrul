@@ -1,5 +1,6 @@
 import { createCalendar, type Calendar, type Month } from "./calendar"
-import { cardPrice, dirTo, FIRST_TRAINS, PAYER, perDay, routeKey, share, type Card, type Commute, type Hours, type Route, type Train, type TrainSource } from "./trains"
+import { covers } from "./lines"
+import { cardPrice, dirTo, ends, FIRST_TRAINS, PAYER, perDay, routeKey, share, type Card, type Commute, type Hours, type Route, type Train, type TrainSource } from "./trains"
 
 export type Entry = "google" | "poster" | "tip" | "return"
 export type Screen =
@@ -96,9 +97,17 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
     return (trainsOn({ a, b }, Number(day)).find((t) => t.id === id) ?? source.live?.known(id))!
   }
   const lookKey = s.member && s.look && routeKey(s.look.a, s.look.b)
-  /** Somebody else's route: every amount is there to see, but it takes a Movingo card to claim it. */
-  const locked = !!lookKey && !s.commutes.some((c) => routeKey(c.a, c.b) === lookKey)
   const shown: Route[] = !s.member ? [s.route] : s.look ? [s.look] : s.commutes
+  /** Not a route they travel, just one to look at. */
+  const foreign = !!lookKey && !s.commutes.some((c) => routeKey(c.a, c.b) === lookKey)
+  /** The cards valid on a route, whatever the day. */
+  const cardsOn = (route: string) => {
+    const [a, b] = ends(route)
+    const theirs = s.commutes.some((c) => routeKey(c.a, c.b) === route)
+    return s.cards.filter((c) => covers(c, { a, b }) || (c.anywhere && theirs))
+  }
+  /** No card for what's shown: every amount is there to see, but not to claim. A new user's card is asked for last, so nothing is locked before it. */
+  const locked = s.member && (s.cards.length ? shown.every((r) => !cardsOn(routeKey(r.a, r.b)).length) : foreign)
   const routes: Route[] = s.peek ? [s.peek] : shown
   const routeOf = (t: Train) => [...routes, ...s.commutes].find((r) => routeKey(r.a, r.b) === t.route)
   /** Picked or claimed, also on stretches that aren't their commute. */
@@ -108,16 +117,18 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
     const more = marked.filter((t) => t.day === i && (!lookKey || t.route === lookKey) && !day.some((q) => q.id === t.id))
     return [...day, ...more].sort((p, q) => p.dep - q.dep)
   }
-  /** The card valid that day. With several, the one for the route comes first. */
+  /** The card valid that day, on the route if one is given. With several, the one for just that route comes first. */
   const cardFor = (day: number, route?: string) => {
-    const valid = s.cards.filter((c) => day >= c.from && day < c.from + c.days)
+    const valid = (route ? cardsOn(route) : s.cards).filter((c) => day >= c.from && day < c.from + c.days)
     return valid.find((c) => routeKey(c.a, c.b) === route) ?? valid[0]
   }
-  const covered = (t: Train) => !(locked && t.route === lookKey) && !!cardFor(t.day, t.route)
+  const covered = (t: Train) => !!cardFor(t.day, t.route)
   const dayPrice = (day: number, route?: string) => {
     if (s.peek) return s.peek.price / 30
-    if (locked && route === lookKey) return cardPrice(s.look!.a, s.look!.b) / 30
-    return perDay(cardFor(day, route) ?? s.cards.at(-1) ?? s.draftCard)
+    const card = cardFor(day, route) ?? (route ? cardsOn(route) : s.cards).at(-1)
+    if (card) return perDay(card)
+    if (route && (s.cards.length || locked)) return cardPrice(...ends(route)) / 30
+    return perDay(s.draftCard)
   }
   const minutes = (t: Train) => (t.cancelled ? (s.lateness[t.id] ?? t.delay) : t.delay)
   const kr = (t: Train) => s.amounts[t.id] ?? Math.round(dayPrice(t.day, t.route) * share(minutes(t)))
@@ -135,10 +146,36 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
     return !!h && !cal.weekend(t.day) && t.dep >= h[0] * 60 && t.dep < h[1] * 60
   }
   /** Rough hours: theirs once we know them, until then the rush. */
-  const inHours = (t: Train) => (s.member && !locked ? usual(t) : cal.weekend(t.day) || t.dep < 600 || (t.dep >= 870 && t.dep < 1170))
+  const inHours = (t: Train) => (s.member && !foreign ? usual(t) : cal.weekend(t.day) || t.dep < 600 || (t.dep >= 870 && t.dep < 1170))
   /** Late enough and not claimed. Whether there's still time to claim it is another matter. */
   const worth = (t: Train) => t.pays && !taken(t)
-  const claimable = (t: Train) => worth(t) && cal.daysLeft(t.day) >= 0
+  /**
+   * What decides if a late train can be claimed, in the order it's shown. `ok` is null for what we
+   * can't know yet. The calendar's green days, the sums and the list on a train all come from here.
+   */
+  const checks = (t: Train) => {
+    const asks = s.cards.length > 0 || locked
+    const route = !asks ? null : cardsOn(t.route).length > 0
+    return [
+      { id: "late", ok: t.pays },
+      { id: "route", ok: route },
+      { id: "day", ok: route ? covered(t) : null },
+      { id: "window", ok: cal.daysLeft(t.day) >= 0 },
+    ] as { id: "late" | "route" | "day" | "window"; ok: boolean | null }[]
+  }
+  /** The card being added is for a trip they picked, so the claim goes once it's saved. */
+  const cardClaims = s.needDay != null && s.picks.map(find).some((t) => t.day === s.needDay && !covered(t))
+  const claimable = (t: Train) => worth(t) && checks(t).every((c) => c.ok !== false)
+  /** Why no card covers a route on a day. */
+  const cardNote = (day: number, route: string) => {
+    const cards = cardsOn(route)
+    const last = s.cards.at(-1)
+    if (!last) return "Du har inget Movingo-kort här än."
+    if (!cards.length) return `Ditt kort gäller bara ${last.a}–${last.b}.`
+    if (cards.every((c) => c.from > day)) return `Ditt kort började gälla ${cal.date(Math.min(...cards.map((c) => c.from)))}.`
+    if (cards.every((c) => c.from + c.days <= day)) return `Ditt kort gällde till och med ${cal.date(Math.max(...cards.map((c) => c.from + c.days - 1)))}.`
+    return "Inget av dina kort gällde den dagen."
+  }
   const lateOn = (i: number) => onDay(i).filter((t) => t.pays && inHours(t))
   /** Late trains at their hours they haven't claimed, one per trip. UL's they send themselves. */
   const left = s.member
@@ -179,10 +216,8 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
       })
       .reduce((n, x) => n + x, 0)
   /** Their card for a route, if there are days in the month they can still claim with it. */
-  const ticketFor = (r: Route) => {
-    if (!s.commutes.some((c) => routeKey(c.a, c.b) === routeKey(r.a, r.b))) return undefined
-    return monthDays.filter((i) => cal.daysLeft(i) >= 0).map((i) => cardFor(i, routeKey(r.a, r.b))).filter((c) => c).at(-1)
-  }
+  const ticketFor = (r: Route) =>
+    monthDays.filter((i) => cal.daysLeft(i) >= 0).map((i) => cardFor(i, routeKey(r.a, r.b))).filter((c) => c).at(-1)
   const due = s.answering ? [s.answering] : wayIds.filter((id) => !s.snoozed[id] && s.sent[id] <= cal.today - 7)
   const payers = (ids: string[]) => [...new Set(ids.map((id) => PAYER[find(id).operator]))].join(" och ") || PAYER.malartag
   const status = (id: string) => (s.denied[id] ? "denied" : s.paid[id] != null ? "paid" : "sent") as "denied" | "paid" | "sent"
@@ -196,7 +231,7 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
   const shareable = [...wayIds, ...paidIds].map(find).sort((p, q) => q.day - p.day)[0] ?? (s.live ? find(s.live) : undefined)
   const latestCard = s.cards.at(-1)
   const card = cardFor(cal.today) ?? latestCard
-  const onCard = (id: string) => cardFor(find(id).day) === card
+  const onCard = (id: string) => (cardFor(find(id).day, find(id).route) ?? cardFor(find(id).day)) === card
   const cardShare = card && {
     paid: sum(paidIds.filter(onCard), paidKr) / card.price,
     way: sum(wayIds.filter(onCard)) / card.price,
@@ -245,7 +280,7 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
     /** Some days are still on their way. */
     pending: cal.days.some((d) => loading(d.i)),
     anyFailed: cal.days.some((d) => failed(d.i)),
-    bestDay, locked, shown, worth, covered, months, month, monthDays, monthMoney, monthMost, ticketFor,
+    bestDay, locked, foreign, shown, worth, covered, cardsOn, checks, cardNote, cardClaims, months, month, monthDays, monthMoney, monthMost, ticketFor,
     cal, trains, find, routeOf, dirTo, onDay, cardFor, dayPrice, minutes, kr, paidKr, sum, same, sentIds, paidIds, wayIds, taken, usual,
     inHours, claimable, lateOn, left, due, payers, latestCard, card, cardShare, cardRoute, defaultHours, peekLegs, peekDay,
     /** The arrow points at the station's place in the route picker. */

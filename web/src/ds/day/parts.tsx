@@ -203,7 +203,7 @@ export interface DayCell {
   name: string
   future?: boolean
   /** none: nothing late. open: money to claim. gone: late, but too old to claim. The rest: how far it has come. */
-  tone: "none" | "open" | "gone" | "picked" | Exclude<Status, "other">
+  tone: "none" | "open" | "locked" | "gone" | "picked" | Exclude<Status, "other">
   text?: string
 }
 
@@ -259,7 +259,7 @@ function usePages(at: number, onPage: (n: number) => void) {
 }
 
 /** Months side by side, under what they are about: which month, and which route. A day is picked by a tap, never by scrolling past it. */
-export function MonthStrip({ months, at, title, about, selected, locked, onPick, onMonth }: { months: MonthCells[]; at: number; title: string; about: ReactNode; selected: number; /** Amounts to look at, not to claim. */ locked?: boolean; onPick: (i: number) => void; onMonth: (n: number) => void }) {
+export function MonthStrip({ months, at, title, about, selected, onPick, onMonth }: { months: MonthCells[]; at: number; title: string; about: ReactNode; selected: number; onPick: (i: number) => void; onMonth: (n: number) => void }) {
   const { box, onScroll, slide } = usePages(at, onMonth)
   const rows = Math.ceil((months[at].offset + months[at].days.length) / 7)
   return (
@@ -272,7 +272,7 @@ export function MonthStrip({ months, at, title, about, selected, locked, onPick,
         </div>
         <Turn to="right" label="Månaden efter" disabled={at === months.length - 1} onClick={() => slide(1)} />
       </div>
-      <div ref={box} className="t-strip t-months" data-locked={locked || undefined} style={{ "--rows": rows } as CSSProperties} onScroll={onScroll}>
+      <div ref={box} className="t-strip t-months" style={{ "--rows": rows } as CSSProperties} onScroll={onScroll}>
         {months.map((m, n) => (
           <div key={m.key} className="t-month" inert={n !== at}>
             <MonthGrid offset={m.offset} days={m.days} selected={selected} onPick={onPick} />
@@ -378,7 +378,7 @@ export interface TrainRowProps {
   next?: string
   /** Someone's own answer, for a cancelled one. */
   atLeast?: number
-  /** open: can be claimed. past: already claimed. gone: too old to claim. quiet: no money in it. */
+  /** open: can be claimed. past: already claimed. gone: can't be claimed. quiet: no money in it. */
   tone?: "open" | "past" | "gone" | "quiet"
   kr?: number
   picked?: boolean
@@ -391,6 +391,12 @@ export interface TrainRowProps {
 
 export function TrainRow({ time, to, toName, usual, delay, cancelled, plannedArrival, arrival, next, atLeast, tone = "open", kr = 0, picked, status, open, onClick, children }: TrainRowProps) {
   const quiet = tone === "quiet"
+  const item = useRef<HTMLDivElement>(null)
+  /** What unfolds may end up behind the bar at the bottom. */
+  const tap = () => {
+    onClick?.()
+    if (!open) setTimeout(() => item.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 300)
+  }
   const row = (
     <>
       {to && (
@@ -445,9 +451,9 @@ export function TrainRow({ time, to, toName, usual, delay, cancelled, plannedArr
     </>
   )
   return (
-    <div className="t-train-item">
+    <div ref={item} className="t-train-item">
       {onClick && !quiet ? (
-        <button className="t-train" data-tone={tone} aria-pressed={tone === "open" ? !!picked : undefined} aria-expanded={!!open} onClick={onClick}>
+        <button className="t-train" data-tone={tone} aria-pressed={tone === "open" ? !!picked : undefined} aria-expanded={!!open} onClick={tap}>
           {row}
         </button>
       ) : (
@@ -465,15 +471,32 @@ export function TrainRow({ time, to, toName, usual, delay, cancelled, plannedArr
 }
 
 /** Why the train was late, which one it was, and the odd thing to do about it. */
-export function TrainInfo({ reason, children, action }: { reason: string; children: ReactNode; action?: ReactNode }) {
+export function TrainInfo({ reason, children, checks, action }: { reason: string; children: ReactNode; checks?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="t-info">
-      <p>
-        <b>{reason}</b>
-        {children}
-      </p>
-      {action}
-    </div>
+    <>
+      <div className="t-info">
+        <p>
+          <b>{reason}</b>
+          {children}
+        </p>
+        {action}
+      </div>
+      {checks}
+    </>
+  )
+}
+
+/** What we've checked before something can be claimed. `ok` is null for what we can't know yet. */
+export function Checks({ items }: { items: { id: string; ok: boolean | null; text: string }[] }) {
+  return (
+    <ul className="t-checks" aria-label="Det här har vi kollat">
+      {items.map((c) => (
+        <li key={c.id} data-ok={c.ok ?? undefined}>
+          <StatusIcon status={c.ok ? "paid" : c.ok === false ? "denied" : "other"} />
+          {c.text}
+        </li>
+      ))}
+    </ul>
   )
 }
 

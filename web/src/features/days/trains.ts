@@ -70,6 +70,8 @@ export interface Card extends Route {
   number: string
   /** We filled in the price once, so it should be checked. */
   guessed?: boolean
+  /** Saved without stations, so it counts for all of their commutes. */
+  anywhere?: true
 }
 
 /** Stations a Movingo card reaches, by the name the backend knows them by. */

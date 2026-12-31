@@ -318,7 +318,7 @@ export function liveActions(
     saveCard: () => {
       const error = cardError(now())
       if (error) return change((d) => say(d, error))
-      const claims = now().needDay != null
+      const claims = see(now()).cardClaims
       base.saveCard()
       // In Storybook the claim is sent at once. Here the card is saved, and then the claim goes.
       const s = now()
