@@ -30,9 +30,12 @@ export interface TrainSource {
   now: Date
   /** Every departure both ways, one list per day of the calendar. */
   trains(a: string, b: string): Train[][]
+  /** The same for one day before the calendar starts, which has a negative place. */
+  older?(a: string, b: string, day: number): Train[]
   /** Trains that come over the network. A source without these has everything from the start. */
   live?: {
-    load(routes: Route[]): void
+    /** Fetches the calendar's weeks, or the older weeks given. */
+    load(routes: Route[], weeks?: number[]): void
     loading(r: Route, day: number): boolean
     failed(r: Route, day: number): boolean
     retry(): void
@@ -93,6 +96,9 @@ export const fullName = (short: string) => fullNames.get(short) ?? short
 /** 30-day prices we know. Anything else starts from the most common card. */
 export const CARD_PRICES: Record<string, number> = { "Stockholm+Uppsala": 2560, "Stockholm+Västerås": 3300 }
 export const cardPrice = (a: string, b: string) => CARD_PRICES[routeKey(a, b)] ?? 2560
+
+/** The first day we have trains for. */
+export const FIRST_TRAINS = "2026-11-26"
 
 export const PAYER = { malartag: "Mälardalstrafik", sj: "SJ", sl: "UL" } as const
 

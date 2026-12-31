@@ -1,12 +1,12 @@
-import { useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
 import { Link } from "react-router"
 import {
-  Arrow, Avatar, Back, Btn, CardMeter, Check, FactRow, Field, Head, Heading, HoursSlider, Legend, Money, MonthGrid, Progress, RoutePicker, Row, Select, SwitchRow, Text, TextLink,
-  Title, UsualIcon, WeekStrip, type DayCell,
+  Arrow, Avatar, Back, Btn, CardMeter, Check, FactRow, Field, Head, Heading, HoursSlider, Money, MonthMoney, MonthStrip, Progress, RoutePicker, Row, Select, SwitchRow, Text, TextLink,
+  TicketIcon, Title, WeeksGrid, WeekStrip, type DayCell,
 } from "@/ds/day"
 import { AllTrains, DayPanel } from "./DayPanel"
 import { HomeSections } from "./HomeSections"
-import { cardDays, clock, COMMON_STATIONS, initials, num, PAYER, perDay, resor, STATIONS, type Card, type Commute } from "./trains"
+import { cardDays, clock, COMMON_STATIONS, initials, num, PAYER, perDay, resor, routeKey, STATIONS, type Card, type Commute, type Route } from "./trains"
 import { useDays } from "./use-days"
 import type { Screen } from "./state"
 
@@ -29,23 +29,24 @@ function BackTo({ to, children }: { to: Screen; children: ReactNode }) {
 
 /* ---- The days: the screen every way in shares ---- */
 
-function useCells(): DayCell[] {
+/** What a day looks like in the calendar: money to claim, or how far a claim has come. */
+function useCell() {
   const { s, v, cal } = useDays()
   const picks = s.picks.map(v.find)
   const sent = v.sentIds.map(v.find)
-  const kr = (n: number) => (n < 100 ? `${n} kr` : num(n))
-  return cal.days.map((d) => {
-    const base = { i: d.i, date: d.date, name: cal.name(d.i), future: d.future }
-    const mine = picks.filter((t) => t.day === d.i)
-    if (mine.length) return { ...base, tone: "picked", text: kr(mine.reduce((n, t) => n + v.kr(t), 0)) }
-    const late = v.onDay(d.i).filter((t) => v.claimable(t) && !s.skipped[t.id])
-    const usual = late.filter(v.inHours)
-    if (usual.length) return { ...base, tone: "open", text: kr(Math.max(...usual.map(v.kr))) }
-    const done = sent.filter((t) => t.day === d.i).map((t) => v.status(t.id))
+  return (i: number): DayCell => {
+    const base = { i, date: cal.dayOfMonth(i), name: cal.name(i), future: i > cal.today }
+    const mine = picks.filter((t) => t.day === i)
+    if (mine.length) return { ...base, tone: "picked", text: num(mine.reduce((n, t) => n + v.kr(t), 0)) }
+    const day = v.onDay(i)
+    const late = day.filter((t) => v.worth(t) && v.inHours(t) && !s.skipped[t.id])
+    const text = late.length ? num(Math.max(...late.map(v.kr))) : undefined
+    if (late.some(v.claimable)) return { ...base, tone: "open", text }
+    const done = sent.filter((t) => t.day === i && day.some((x) => x.id === t.id)).map((t) => v.status(t.id))
     // The one furthest from done says the most: something is still on its way.
     const status = (["sent", "paid", "denied"] as const).find((x) => done.includes(x))
-    return { ...base, tone: status ?? (late.length ? "other" : "none") }
-  })
+    return status ? { ...base, tone: status } : { ...base, tone: text ? "gone" : "none", text }
+  }
 }
 
 function HasItCome({ small }: { small?: boolean }) {
@@ -63,87 +64,131 @@ function HasItCome({ small }: { small?: boolean }) {
 
 const shareText = (paid: number) => (paid >= 1 ? "Ditt Movingo-kort har betalat sig självt" : `${Math.round(paid * 100)} % av ditt Movingo-kort är tillbaka`)
 
-/** What's left to claim, in one line. */
-function useNow(): { title: string; ask?: boolean; retry?: boolean } {
-  const { s, v } = useDays()
-  if (s.picks.length && !s.cards.length) return { title: `${num(v.sum(s.picks))} kr väntar på dig` }
-  if (v.pending) return { title: "Letar efter dina tåg" }
-  if (v.anyFailed && !v.left.length) return { title: "Vi når inte tågdatan", retry: true }
-  if (v.left.length) return { title: `${num(v.left.reduce((n, t) => n + v.kr(t), 0))} kr att hämta` }
-  if (v.due.length) return { title: `Har ${num(v.sum(v.due))} kr kommit?`, ask: true }
-  return { title: "Du är ikapp" }
-}
+const same = (p: Route, q: Route) => routeKey(p.a, p.b) === routeKey(q.a, q.b)
 
-/** Their commute, and the hours the month and the list go by. */
-function CommuteLine() {
-  const { s, v, openCommute, go } = useDays()
-  const [c, ...more] = s.commutes
-  if (more.length)
-    return (
-      <button className="t-line" onClick={() => go("profile")}>
-        <UsualIcon /> {s.commutes.length} sträckor
-        <i className="t-chevron" />
-      </button>
-    )
-  const back = v.dirTo(c)
-  const leg = (dir: 0 | 1, to: string) => {
-    const h = c.hours[dir]
-    return (
-      h && (
-        <span aria-label={`Mot ${to} ${h[0]} till ${h[1]}`}>
-          <Arrow to={dir === back ? "left" : "right"} /> {h[0]}–{h[1]}
-        </span>
-      )
-    )
+/** Which route the calendar shows, with a ticket when their card covers it. Tap to look at another one. */
+function WhichRoute() {
+  const { s, v, cal, lookAt, go, openCommute } = useDays()
+  const [open, setOpen] = useState<"routes" | "ticket" | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(null)
+    const escape = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null)
+    document.addEventListener("pointerdown", outside)
+    document.addEventListener("keydown", escape)
+    return () => {
+      document.removeEventListener("pointerdown", outside)
+      document.removeEventListener("keydown", escape)
+    }
+  }, [open])
+  const several = s.commutes.length > 1
+  const only = v.shown.length === 1 ? v.shown[0] : null
+  const card = v.shown.map(v.ticketFor).find((c) => c)
+  const choose = (r: Route | null) => {
+    lookAt(r)
+    setOpen(null)
   }
+  const mouse = (to: typeof open) => (e: ReactPointerEvent) => e.pointerType === "mouse" && open !== "routes" && setOpen(to)
   return (
-    <button className="t-line" onClick={() => openCommute(0)}>
-      <span className="!block truncate">
-        {c.a}–{c.b}
-      </span>
-      {leg((1 - back) as 0 | 1, c.b)}
-      {leg(back, c.a)}
-      <i className="t-chevron" />
-    </button>
+    <div ref={box} className="t-which">
+      <div className="t-which-line">
+        <button className="t-which-route" aria-expanded={open === "routes"} onClick={() => setOpen(open === "routes" ? null : "routes")}>
+          {only ? (
+            <>
+              {only.a} <Arrow to="both" /> {only.b}
+            </>
+          ) : (
+            `Dina ${s.commutes.length} sträckor`
+          )}
+        </button>
+        {card && (
+          <button className="t-which-ticket" aria-label="Ditt Movingo-kort gäller här" onPointerEnter={mouse("ticket")} onPointerLeave={mouse(null)} onClick={() => setOpen("ticket")}>
+            <TicketIcon />
+          </button>
+        )}
+      </div>
+      {open === "ticket" && card && (
+        <div className="t-pop" data-tip role="status">
+          <b>Ditt Movingo-kort gäller här</b>
+          {cardName(card)}, till och med {cal.date(card.from + card.days - 1)}. Du kan kräva pengar för de gröna dagarna.
+        </div>
+      )}
+      {open === "routes" && (
+        <div className="t-pop">
+          {several && (
+            <button className="t-pop-row" aria-current={!s.look || undefined} onClick={() => choose(null)}>
+              Alla dina sträckor
+            </button>
+          )}
+          {s.commutes.map((c) => (
+            <button key={routeKey(c.a, c.b)} className="t-pop-row" aria-current={(only && same(only, c)) || undefined} onClick={() => choose(several ? { a: c.a, b: c.b } : null)}>
+              {c.a}–{c.b}
+              {v.ticketFor(c) && <TicketIcon />}
+            </button>
+          ))}
+          <div className="t-pop-other">
+            <Text small>Titta på en annan sträcka</Text>
+            <RoutePicker {...(only ?? s.commutes[0])} stations={STATIONS} common={COMMON_STATIONS} onChange={(r) => lookAt(!several && same(r, s.commutes[0]) ? null : r)} />
+          </div>
+          <button className="t-pop-row" data-quiet onClick={() => (several ? go("profile") : openCommute(0))}>
+            Dina sträckor och tider
+            <i className="t-chevron" />
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
 
-/** Everything needed to claim fits the first screen: what's left, the month and the day's trains. */
-function MemberDays() {
-  const { s, v, go, pickDay, lookAtMine, retry } = useDays()
-  const cells = useCells()
-  const now = useNow()
+/** What the month has given, or on a route without a card, what it could have. */
+function MonthSum() {
+  const { s, v, go } = useDays()
+  if (v.locked) {
+    const most = v.monthMost()
+    if (!most) return null
+    return (
+      <p className="t-most">
+        Upp till <b>{num(most)} kr</b> i {v.month.name.toLowerCase()} med Movingo
+      </p>
+    )
+  }
+  const money = v.monthMoney()
+  // Nothing left to claim: the next thing to do is to look in Swish.
+  const ask = !v.left.length && !v.pending && !s.picks.length && v.due.length > 0
   return (
     <>
-      <div className="t-now">
-        <Title size="day">{now.title}</Title>
-        <Avatar initials={initials(s.person.name)} onClick={() => go("profile")} />
-      </div>
-      {now.retry && <TextLink onClick={retry}>Försök igen</TextLink>}
-      {now.ask && (
-        <div className="mb-2">
+      {money.paid + money.way + money.left > 0 && <MonthMoney {...money} onClick={() => go("money")} />}
+      {ask && (
+        <div className="mt-4">
+          <Heading>Har {num(v.sum(v.due))} kr kommit?</Heading>
           <Text small className="mb-2">
             Titta i Swish efter {v.payers(v.due)}.
           </Text>
           <HasItCome small />
         </div>
       )}
-      {v.sentIds.length > 0 && (
-        <button className="t-line" data-quiet onClick={() => go("money")}>
-          <span className="!block truncate">
-            <b className="t-strong">{num(v.sum(v.paidIds, v.paidKr))} kr</b> tillbaka
-            {v.cardShare && `, ${Math.round(v.cardShare.paid * 100)} % av kortet`}
-          </span>
-          <i className="t-chevron" />
-        </button>
-      )}
-      <CommuteLine />
-      <MonthGrid days={cells} selected={s.sel} onPick={pickDay} />
-      <Legend days={cells} />
+    </>
+  )
+}
+
+/** Everything needed to claim fits the first screen: which month and route, the days, and the day's trains. */
+function MemberDays() {
+  const { s, v, go, pickDay, pickMonth } = useDays()
+  const cell = useCell()
+  const at = v.months.indexOf(v.month)
+  const months = v.months.map((m, n) => ({
+    key: m.key,
+    offset: m.offset,
+    // The months beside this one are drawn too, so there's something to swipe to.
+    days: Array.from({ length: m.days }, (_, i) => m.first + i).map((i) => (Math.abs(n - at) < 2 ? cell(i) : { i, date: i - m.first + 1, name: "", tone: "none" as const })),
+  }))
+  return (
+    <>
+      <Head frame right={<Avatar initials={initials(s.person.name)} onClick={() => go("profile")} />} />
+      <MonthStrip months={months} at={at} title={v.month.name} about={<WhichRoute />} selected={s.sel} locked={v.locked} onPick={pickDay} onMonth={pickMonth} />
+      <MonthSum />
       <DayPanel />
-      <div className="mt-6 border-t border-border">
-        <Row title="Vad ger en annan sträcka?" note="Se en hel månad, för dig eller en vän" onClick={lookAtMine} />
-      </div>
     </>
   )
 }
@@ -151,7 +196,8 @@ function MemberDays() {
 function GuestDays() {
   const { s, v, cal, go, setRoute, pickDay, pickWeek, lookAtMine, logOut } = useDays()
   const { tip } = v
-  const cells = useCells()
+  const cell = useCell()
+  const cells = cal.days.map((d) => cell(d.i)).map((c) => (c.text ? { ...c, text: `${c.text} kr` } : c))
   const none = v.noTrains(s.route)
   return (
     <>
@@ -214,7 +260,7 @@ function PeekMonth() {
   const day = v.peekDay(s.sel)
   return (
     <>
-      <Head left={<Back onClick={leavePeek}>{s.member ? "Dina dagar" : "Tillbaka"}</Back>} />
+      <Head left={<Back onClick={leavePeek}>Tillbaka</Back>} />
       {none ? (
         <>
           <Title>Inga direkttåg här</Title>
@@ -256,7 +302,7 @@ function PeekMonth() {
               </div>
             ))}
           </div>
-          <MonthGrid days={cells} selected={s.sel} onPick={pickDay} />
+          <WeeksGrid days={cells} selected={s.sel} onPick={pickDay} />
           <section className="mt-6" aria-live="polite">
             <Heading>{cal.near(s.sel)}</Heading>
             {day.map((t) => (
@@ -551,6 +597,7 @@ export function MoneyScreen() {
           <Heading>Klart</Heading>
           {done.map((id) =>
             row(id, s.denied[id] ? ", fick nej" : "", () => {
+              set({ look: null })
               pickDay(v.find(id).day)
               go("days", true)
             }),
@@ -761,9 +808,9 @@ export function NextCardScreen() {
       <BackTo to={need == null ? "cardDetails" : "days"}>{need == null ? "Ditt kort" : "Dina dagar"}</BackTo>
       {need != null && <Money value={v.sum(s.picks)} />}
       <div className="mt-5 mb-2">
-        <Title size="md">{need == null ? "Ditt nästa kort" : `Vilket kort hade du ${cal.date(need)}?`}</Title>
+        <Title size="md">{need == null ? "Ditt nästa kort" : v.locked && s.look ? `Ditt kort för ${s.look.a} och ${s.look.b}` : `Vilket kort hade du ${cal.date(need)}?`}</Title>
       </div>
-      <Text>{need == null ? `Det börjar gälla ${cal.date(v.nextCardFrom)}. Priset är samma som sist, ändra om det är nytt.` : "Kortet vi har sparat gällde inte då. Lägg in det du åkte på."}</Text>
+      <Text>{need == null ? `Det börjar gälla ${cal.date(v.nextCardFrom)}. Priset är samma som sist, ändra om det är nytt.` : v.locked ? `Det behövs för att kräva resan ${cal.date(need)}.` : "Kortet vi har sparat gällde inte då. Lägg in det du åkte på."}</Text>
       <CardFields />
       <PrototypeNote />
     </>

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import {
-  Btn, CardMeter, Direction, FactRow, Faq, Field, Heading, HoursSlider, Late, Legend, Money, MonthGrid, Progress, RoutePicker, Row, Segments, Struck, SwitchRow, Text, TextLink, Title,
+  Btn, CardMeter, Direction, FactRow, Faq, Field, Heading, HoursSlider, Late, Money, MonthMoney, MonthStrip, Progress, RoutePicker, Row, Segments, Struck, SwitchRow, Text, TextLink, Title,
   TrainInfo, TrainRow, WeekStrip, type DayCell,
 } from "@/ds/day"
 import { createCalendar } from "@/features/days/calendar"
@@ -87,12 +87,14 @@ const sample: DayCell[] = cal.days.map((d) => ({
   ...(d.future || d.weekday > 4 || d.i % 3 === 0 ? { tone: "none" as const } : d.i < 14 ? { tone: "paid" as const } : d.i < 20 ? { tone: "sent" as const } : d.i === 28 ? { tone: "picked" as const, text: "85 kr" } : { tone: "open" as const, text: "43 kr" }),
 }))
 
+const months = cal.months(cal.today).map((m) => ({ ...m, days: sample.filter((d) => d.i >= m.first && d.i < m.first + m.days) }))
+
 function Days() {
   const [sel, setSel] = useState(cal.today - 1)
   return (
     <>
       <Part name="WeekStrip, för den som är ny"><WeekStrip days={sample} selected={sel} title={cal.weekName(cal.weekOf(sel))} onPick={setSel} onWeek={(w) => w !== cal.weekOf(sel) && setSel(Math.min(cal.today, w * 7 + 1))} /></Part>
-      <Part name="MonthGrid och Legend, för den som kommer tillbaka"><MonthGrid days={sample} selected={sel} onPick={setSel} /><Legend days={sample} /></Part>
+      <Part name="MonthStrip och MonthMoney, för den som kommer tillbaka"><MonthStrip months={months} at={0} title={months[0].name} about={<Text small>Uppsala–Stockholm</Text>} selected={sel} onPick={setSel} onMonth={() => {}} /><MonthMoney paid={426} way={128} left={320} onClick={() => {}} /></Part>
     </>
   )
 }

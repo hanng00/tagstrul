@@ -10,7 +10,7 @@ function TrainItem({ t, arrow }: { t: Train; arrow?: boolean }) {
   const picked = s.picks.includes(t.id)
   const byHand = t.operator === "sl"
   const asking = s.asking === t.id
-  const tone = sent ? "past" : v.claimable(t) ? "open" : "quiet"
+  const tone = sent ? "past" : v.claimable(t) ? "open" : v.worth(t) ? "gone" : "quiet"
   const said = s.lateness[t.id]
   const minutes = v.minutes(t)
 
@@ -26,7 +26,7 @@ function TrainItem({ t, arrow }: { t: Train; arrow?: boolean }) {
       time={t.time}
       to={arrow ? (v.pointsLeft(t) ? "left" : "right") : undefined}
       toName={t.to}
-      usual={s.member && v.usual(t)}
+      usual={s.member && !v.locked && v.usual(t)}
       delay={minutes}
       cancelled={t.cancelled}
       plannedArrival={t.plannedArrival}
@@ -38,7 +38,7 @@ function TrainItem({ t, arrow }: { t: Train; arrow?: boolean }) {
       picked={picked}
       status={sent ? v.status(t.id) : undefined}
       open={picked || s.open === t.id}
-      onClick={() => tapTrain(t.id)}
+      onClick={tone === "gone" ? undefined : () => tapTrain(t.id)}
     >
       {tone !== "quiet" &&
         (asking && !byHand ? (
@@ -114,10 +114,10 @@ function DayStatus() {
 }
 
 function TrainList({ trains }: { trains: Train[] }) {
-  const { s, v } = useDays()
+  const { v } = useDays()
   const groups = useGroups(trains)
   // One stretch: an arrow on each row is enough. Several need their names.
-  if (!s.member || s.commutes.length < 2) {
+  if (v.shown.length < 2) {
     const tipFirst = [...trains].sort((p, q) => Number(q === v.tip) - Number(p === v.tip))
     return tipFirst.map((t) => <TrainItem key={t.id} t={t} arrow />)
   }
@@ -137,10 +137,11 @@ export function DayPanel() {
   const { s, v, cal, set, go, retry } = useDays()
   const all = v.onDay(s.sel)
   const always = (t: Train) => s.sent[t.id] != null || s.picks.includes(t.id) || v.tip === t
-  const mine = all.filter((t) => always(t) || (v.claimable(t) && v.inHours(t)))
-  const others = all.filter((t) => v.claimable(t) && !mine.includes(t))
+  const mine = all.filter((t) => always(t) || (v.worth(t) && v.inHours(t)))
+  const others = all.filter((t) => v.worth(t) && !mine.includes(t))
 
-  if (!s.member && v.noTrains(s.route))
+  const only = v.shown.length === 1 && v.shown[0]
+  if ((!s.member || v.locked) && only && v.noTrains(only))
     return (
       <section className="mt-6">
         <Heading>Inga direkttåg här</Heading>
@@ -149,30 +150,32 @@ export function DayPanel() {
     )
 
   const open = mine.filter((t) => s.sent[t.id] == null)
+  const own = s.member && !v.locked
   const left = cal.daysLeft(s.sel)
-  const usual = s.member ? "på dina tider" : "i rusningen"
+  const usual = own ? "på dina tider" : "i rusningen"
   // Nothing at their own hours: show the rest at once, instead of an empty day.
   const showOthers = others.length > 0 && (s.more || !mine.length)
   const lead = v.loading(s.sel) ? "Hämtar tågen…"
     : v.failed(s.sel) ? "Vi når inte tågdatan just nu."
-    : open.length ? `Sena tåg ${usual}. Åkte du med?`
+    : left < 0 ? (open.length || others.length ? "Man kan kräva i 30 dagar." : all.length ? "Inget tåg var 20 minuter sent." : "Vi har inga tåg sparade från den dagen.")
+    : open.length ? `Sena tåg ${usual}.${v.locked ? "" : " Åkte du med?"}`
     : mine.length ? null
     : others.length ? `Inget sent tåg ${usual}.`
     : all.length ? "Inget tåg var 20 minuter sent."
     : s.sel === cal.today ? "Inga tåg har gått än."
     : "Vi saknar tåg för den dagen."
   return (
-    <section key={s.sel} className="t-arrive mt-4" style={{ "--way": s.way } as CSSProperties} aria-live="polite">
+    <section key={s.sel} className="t-arrive mt-5" data-locked={v.locked || undefined} style={{ "--way": s.way } as CSSProperties} aria-live="polite">
       <div className="flex items-center justify-between gap-3">
         <Heading>{cal.near(s.sel)}</Heading>
         <DayStatus />
       </div>
       {lead && (
         <p className="t-why">
-          {s.member && open.length > 0 && <UsualIcon />}
+          {own && left >= 0 && open.length > 0 && <UsualIcon />}
           <span>
             {lead}
-            {left < 8 && (open.length > 0 || others.length > 0) && <b className="t-strong"> {left > 1 ? `${left} dagar kvar.` : left ? "Går ut imorgon." : "Sista dagen."}</b>}
+            {left >= 0 && left < 8 && (open.length > 0 || others.length > 0) && <b className="t-strong"> {left > 1 ? `${left} dagar kvar.` : left ? "Går ut imorgon." : "Sista dagen."}</b>}
           </span>
         </p>
       )}
@@ -202,7 +205,7 @@ export function AllTrains() {
   const groups = useGroups(v.onDay(s.sel))
   const g = groups.find((x) => x.key === s.segment) ?? groups[0]
   if (!g) return <Text className="mt-5">Inga tåg den dagen.</Text>
-  const usual = s.member && g.trains.some(v.usual)
+  const usual = s.member && !v.locked && g.trains.some(v.usual)
   return (
     <div className="mt-5">
       {groups.length > 2 ? (

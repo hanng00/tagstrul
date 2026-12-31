@@ -5,7 +5,7 @@ import {
   ProfileScreen, PushScreen, ThanksScreen, TipScreen, WhoScreen,
 } from "./screens"
 import { startAs, type Entry, type State } from "./state"
-import { num, resor, routeKey, type TrainSource } from "./trains"
+import { num, resor, type TrainSource } from "./trains"
 import { DaysContext, useDaysState, type DaysOptions } from "./use-days"
 
 /**
@@ -34,7 +34,7 @@ export function DaysApp({ source, entry, start: given, ...options }: { source: T
       kr={v.sum(s.picks)}
       note={resor(s.picks.length)}
       busy={busy}
-      action={s.busy ?? (!s.member ? "Hämta pengarna" : s.cards.length ? "Kräv pengarna" : "Fortsätt")}
+      action={s.busy ?? (!s.member ? "Hämta pengarna" : v.locked && s.picks.some((id) => !v.covered(v.find(id))) ? "Lägg till Movingo-kort" : s.cards.length ? "Kräv pengarna" : "Fortsätt")}
       onAction={s.member ? api.send : api.collect}
     />
   )
@@ -46,14 +46,7 @@ export function DaysApp({ source, entry, start: given, ...options }: { source: T
       s.peek
         ? v.noTrains(s.peek) || !v.peekLegs().some((l) => l.dep != null)
           ? null
-          : s.member
-            ? (
-                <>
-                  <Btn onClick={share}>Dela med en vän</Btn>
-                  {!s.commutes.some((c) => routeKey(c.a, c.b) === routeKey(s.peek!.a, s.peek!.b)) && <TextLink center onClick={api.keepPeek}>Lägg till som min sträcka</TextLink>}
-                </>
-              )
-            : <Btn onClick={api.leavePeek}>Välj dagarna du åkte</Btn>
+          : <Btn onClick={api.leavePeek}>Välj dagarna du åkte</Btn>
         : bar,
     ],
     all: [<AllScreen />, bar],

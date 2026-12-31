@@ -1,4 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode, type UIEvent } from "react"
+import { Logo } from "@/components/Logo"
 import { cn } from "@/lib/utils"
 import { StatusIcon, UsualIcon, type Status } from "./icons"
 import { useCount } from "./use-count"
@@ -104,9 +105,10 @@ export function DayScreen({ name, back, wide, foot, toast, problem, children }: 
   )
 }
 
-export function Head({ left = <span>tågstrul</span>, right }: { left?: ReactNode; right?: ReactNode }) {
+/** The top of a screen. The app's own first screen has the logo and a line under it, as its frame. */
+export function Head({ left = <Logo />, right, frame }: { left?: ReactNode; right?: ReactNode; frame?: boolean }) {
   return (
-    <header className="t-head">
+    <header className="t-head" data-frame={frame || undefined}>
       {left}
       {right}
     </header>
@@ -200,12 +202,12 @@ export interface DayCell {
   /** Full date, for screen readers. */
   name: string
   future?: boolean
-  /** none: nothing late. other: late, but outside their hours. open: money to claim. The rest: how far it has come. */
-  tone: "none" | "open" | "picked" | Status
+  /** none: nothing late. open: money to claim. gone: late, but too old to claim. The rest: how far it has come. */
+  tone: "none" | "open" | "gone" | "picked" | Exclude<Status, "other">
   text?: string
 }
 
-const TONE_NAMES = { open: "Att kräva", sent: "Krävd", paid: "Betald", denied: "Fick nej", other: "Andra tider" } as const
+const TONE_NAMES = { open: "Att kräva", sent: "Krävd", paid: "Betald", denied: "Fick nej" } as const
 const WEEKDAYS = ["mån", "tis", "ons", "tor", "fre", "lör", "sön"]
 
 function Day({ day, weekday, selected, onPick }: { day: DayCell; weekday?: string; selected: boolean; onPick: (i: number) => void }) {
@@ -213,69 +215,112 @@ function Day({ day, weekday, selected, onPick }: { day: DayCell; weekday?: strin
     <button className="t-day" data-tone={day.tone} disabled={day.future} aria-current={selected ? "date" : undefined} aria-label={[day.name, day.tone in TONE_NAMES && TONE_NAMES[day.tone as keyof typeof TONE_NAMES], day.text].filter(Boolean).join(", ")} onClick={() => onPick(day.i)}>
       {weekday && <em>{weekday}</em>}
       <b>{day.date}</b>
-      {day.text ? <span>{day.text}</span> : day.tone !== "none" && day.tone !== "open" && day.tone !== "picked" && <StatusIcon status={day.tone} />}
+      {day.text ? <span>{day.text}</span> : (day.tone === "sent" || day.tone === "paid" || day.tone === "denied") && <StatusIcon status={day.tone} />}
     </button>
   )
 }
 
-/** A month in one view. A day is picked by a tap, never by scrolling past it. */
-export function MonthGrid({ days, selected, onPick }: { days: DayCell[]; selected: number; onPick: (i: number) => void }) {
-  return (
-    <div className="t-month">
-      {WEEKDAYS.map((d) => (
-        <i key={d}>{d}</i>
-      ))}
-      {days.map((d) => (
-        <Day key={d.i} day={d} selected={d.i === selected} onPick={onPick} />
-      ))}
-      <div className="t-ring" style={{ "--col": selected % 7, "--row": Math.floor(selected / 7) } as CSSProperties} />
-    </div>
-  )
+export interface MonthCells {
+  key: string
+  /** Empty places before the 1st. */
+  offset: number
+  days: DayCell[]
 }
 
-/** What the marks in the month mean. Only the ones that are there. */
-export function Legend({ days }: { days: DayCell[] }) {
-  const tones = (["open", "sent", "paid", "denied", "other"] as const).filter((t) => days.some((d) => d.tone === t))
-  if (!tones.length) return null
-  return (
-    <p className="t-legend">
-      {tones.map((t) => (
-        <span key={t}>
-          {t === "open" ? <i /> : <StatusIcon status={t} />}
-          {TONE_NAMES[t]}
-        </span>
-      ))}
-    </p>
-  )
-}
-
-/** One week at a time, for someone new. Swiping is the browser's own scroll, so it follows the finger and can be caught. */
-export function WeekStrip({ days, selected, title, onPick, onWeek }: { days: DayCell[]; selected: number; title: string; onPick: (i: number) => void; onWeek: (w: number) => void }) {
+/** The browser's own sideways scroll, one page at a time. It follows the finger and can be caught, and `at` says which page to rest on. */
+function usePages(at: number, onPage: (n: number) => void) {
   const box = useRef<HTMLDivElement>(null)
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const weeks = days.length / 7
-  const week = Math.floor(selected / 7)
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
-    const place = () => {
-      if (Math.abs(el.scrollLeft - week * el.clientWidth) > el.clientWidth / 2) el.scrollLeft = week * el.clientWidth
-    }
-    place()
-    // Turning the phone or resizing the window changes the week's width: stay on the same week.
+    if (Math.abs(el.scrollLeft - at * el.clientWidth) > el.clientWidth / 2) el.scrollLeft = at * el.clientWidth
+    // Turning the phone or resizing the window changes the page's width: stay on the same page.
     let width = el.clientWidth
     const resized = new ResizeObserver(() => {
       if (el.clientWidth === width) return
       width = el.clientWidth
       clearTimeout(settle.current)
-      el.scrollLeft = week * width
+      el.scrollLeft = at * width
     })
     resized.observe(el)
     return () => resized.disconnect()
-  }, [week])
+  }, [at])
   useEffect(() => () => clearTimeout(settle.current), [])
-  const slide = (n: number) =>
-    box.current?.scrollTo({ left: (week + n) * box.current.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
+  return {
+    box,
+    onScroll: (e: UIEvent<HTMLDivElement>) => {
+      const el = e.currentTarget
+      clearTimeout(settle.current)
+      settle.current = setTimeout(() => onPage(Math.round(el.scrollLeft / el.clientWidth)), 90)
+    },
+    slide: (n: number) => box.current?.scrollTo({ left: (at + n) * box.current.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }),
+  }
+}
+
+/** Months side by side, under what they are about: which month, and which route. A day is picked by a tap, never by scrolling past it. */
+export function MonthStrip({ months, at, title, about, selected, locked, onPick, onMonth }: { months: MonthCells[]; at: number; title: string; about: ReactNode; selected: number; /** Amounts to look at, not to claim. */ locked?: boolean; onPick: (i: number) => void; onMonth: (n: number) => void }) {
+  const { box, onScroll, slide } = usePages(at, onMonth)
+  const rows = Math.ceil((months[at].offset + months[at].days.length) / 7)
+  return (
+    <div>
+      <div className="t-about">
+        <Turn to="left" label="Månaden före" disabled={at === 0} onClick={() => slide(-1)} />
+        <div>
+          <Title size="day">{title}</Title>
+          {about}
+        </div>
+        <Turn to="right" label="Månaden efter" disabled={at === months.length - 1} onClick={() => slide(1)} />
+      </div>
+      <div ref={box} className="t-strip t-months" data-locked={locked || undefined} style={{ "--rows": rows } as CSSProperties} onScroll={onScroll}>
+        {months.map((m, n) => (
+          <div key={m.key} className="t-month" inert={n !== at}>
+            <MonthGrid offset={m.offset} days={m.days} selected={selected} onPick={onPick} />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Turn({ to, label, disabled, onClick }: { to: "left" | "right"; label: string; disabled: boolean; onClick: () => void }) {
+  return (
+    <button className="t-turn" data-to={to} aria-label={label} disabled={disabled} onClick={onClick}>
+      <i className="t-chevron" />
+    </button>
+  )
+}
+
+function MonthGrid({ offset, days, selected, onPick }: { offset: number; days: DayCell[]; selected: number; onPick: (i: number) => void }) {
+  const place = days.findIndex((d) => d.i === selected) + offset
+  return (
+    <>
+      {WEEKDAYS.map((d) => (
+        <i key={d}>{d}</i>
+      ))}
+      {offset > 0 && <span style={{ gridColumn: `span ${offset}` }} />}
+      {days.map((d) => (
+        <Day key={d.i} day={d} selected={d.i === selected} onPick={onPick} />
+      ))}
+      {place >= offset && <div className="t-ring" style={{ "--col": place % 7, "--row": Math.floor(place / 7) } as CSSProperties} />}
+    </>
+  )
+}
+
+/** The whole month as one grid of weeks, for a calendar that doesn't turn. */
+export function WeeksGrid({ days, selected, onPick }: { days: DayCell[]; selected: number; onPick: (i: number) => void }) {
+  return (
+    <div className="t-month">
+      <MonthGrid offset={0} days={days} selected={selected} onPick={onPick} />
+    </div>
+  )
+}
+
+/** One week at a time, for someone new. Swiping is the browser's own scroll, so it follows the finger and can be caught. */
+export function WeekStrip({ days, selected, title, onPick, onWeek }: { days: DayCell[]; selected: number; title: string; onPick: (i: number) => void; onWeek: (w: number) => void }) {
+  const weeks = days.length / 7
+  const week = Math.floor(selected / 7)
+  const { box, onScroll, slide } = usePages(week, onWeek)
   return (
     <div>
       <div className="flex items-center justify-between">
@@ -290,11 +335,7 @@ export function WeekStrip({ days, selected, title, onPick, onWeek }: { days: Day
       <div
         ref={box}
         className="t-strip"
-        onScroll={(e) => {
-          const el = e.currentTarget
-          clearTimeout(settle.current)
-          settle.current = setTimeout(() => onWeek(Math.round(el.scrollLeft / el.clientWidth)), 90)
-        }}
+        onScroll={onScroll}
       >
         {Array.from({ length: weeks }, (_, w) => (
           <div key={w} className="t-week">
@@ -337,8 +378,8 @@ export interface TrainRowProps {
   next?: string
   /** Someone's own answer, for a cancelled one. */
   atLeast?: number
-  /** open: can be claimed. past: already claimed. quiet: no money in it. */
-  tone?: "open" | "past" | "quiet"
+  /** open: can be claimed. past: already claimed. gone: too old to claim. quiet: no money in it. */
+  tone?: "open" | "past" | "gone" | "quiet"
   kr?: number
   picked?: boolean
   status?: Exclude<Status, "other">
@@ -391,6 +432,7 @@ export function TrainRow({ time, to, toName, usual, delay, cancelled, plannedArr
           <UsualIcon />
         </span>
       )}
+      {tone === "gone" && <span className="t-train-status">{sv(kr)} kr</span>}
       {tone === "past" && status && (
         <span className="t-train-status">
           <span className="t-inline">
@@ -546,7 +588,7 @@ export function Progress({ step, of }: { step: number; of: number }) {
   )
 }
 
-/** How much of the card has come back. What's on its way is the paler part. */
+/** How much has come back, of the card or of a month. What's on its way is the paler part. */
 export function CardMeter({ paid, way }: { paid: number; way: number }) {
   const pct = (n: number) => `${Math.min(100, n * 100)}%`
   return (
@@ -554,6 +596,26 @@ export function CardMeter({ paid, way }: { paid: number; way: number }) {
       <i data-way style={{ width: pct(paid + way) }} />
       <i style={{ width: pct(paid) }} />
     </div>
+  )
+}
+
+/** A month's money: what has come, what's on its way, and the rest is left to claim. The icons are the ones in the month. */
+export function MonthMoney({ paid, way, left, onClick }: { paid: number; way: number; left: number; onClick: () => void }) {
+  const all = paid + way + left || 1
+  return (
+    <button className="t-month-money" onClick={onClick}>
+      <CardMeter paid={paid / all} way={way / all} />
+      <span className="t-keys">
+        <span>
+          <StatusIcon status="paid" /> <b>{sv(paid)} kr</b> tillbaka
+        </span>
+        {way > 0 && (
+          <span>
+            <StatusIcon status="sent" /> <b>{sv(way)} kr</b> på väg
+          </span>
+        )}
+      </span>
+    </button>
   )
 }
 

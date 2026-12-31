@@ -18,3 +18,10 @@ export function StatusIcon({ status }: { status: Status }) {
 
 /** Inside the hours they usually travel. */
 export const UsualIcon = () => svg(<path d="M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4" />, 18)
+
+/** A Movingo card covers this, so it can be claimed. */
+export const TicketIcon = () => (
+  <svg className="t-ticket" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+    <path d="M3.5 7h17v3.2a2 2 0 0 0 0 3.6V17h-17v-3.2a2 2 0 0 0 0-3.6zM14.5 7.5v9" />
+  </svg>
+)
