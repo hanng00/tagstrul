@@ -40,6 +40,14 @@ describe('findCardForDate', () => {
     expect(findCardForDate([uppsala, enkoping], '2026-11-25', { fromStation: 'Bålsta', toStation: 'Stockholm C' })?.cardId).toBe('e');
   });
 
+  test('leaves out a card for another stretch, but not one without stations', () => {
+    const uppsala = { ...november, fromStation: 'Uppsala C', toStation: 'Stockholm C' };
+    const trip = (fromStation: string, toStation: string) => ({ fromStation, toStation });
+    expect(findCardForDate([uppsala], '2026-11-25', trip('Knivsta', 'Stockholm C'))?.cardId).toBe('nov');
+    expect(findCardForDate([uppsala], '2026-11-25', trip('Enköping', 'Stockholm C'))).toBeUndefined();
+    expect(findCardForDate([{ ...uppsala, fromStation: '', toStation: '' }], '2026-11-25', trip('Enköping', 'Stockholm C'))?.cardId).toBe('nov');
+  });
+
   test('handles cards without a purchase date', () => {
     expect(findCardForDate([card('x', '', '2026-12-01')], '2026-11-01')?.cardId).toBe('x');
   });

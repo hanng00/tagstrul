@@ -85,6 +85,7 @@ export function cardOf(c: MovingoCard, cal: Calendar, route: Route): Card {
     number: c.movingoId,
     a: c.fromStation ? shortName(c.fromStation) : route.a,
     b: c.toStation ? shortName(c.toStation) : route.b,
+    ...(c.fromStation && c.toStation ? {} : { anywhere: true as const }),
     ...(c.priceConfirmed === false ? { guessed: true } : {}),
   }
 }

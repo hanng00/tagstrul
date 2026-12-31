@@ -29,7 +29,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     const activeCard = findCardForDate(movingoCards, delay.date, delay);
     if (!activeCard) {
-      return badRequest(`No Movingo card valid on ${delay.date}`);
+      return badRequest(`No Movingo card valid between ${delay.fromStation} and ${delay.toStation} on ${delay.date}`);
     }
 
     const provider = claimProviderFor(delay.operator);

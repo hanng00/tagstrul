@@ -4,7 +4,7 @@ import { fresh, returning, SAMPLE_PERSON, view, type Screen, type State, type Vi
 import type { DaysBackend } from "./backend"
 import { liveActions, saveChanges } from "./live-actions"
 import { perFor } from "./account"
-import { cardDays, cardPrice, dirTo, num, routeKey, type Card, type Commute, type Route, type Train, type TrainSource } from "./trains"
+import { cardDays, cardPrice, dirTo, ends, num, routeKey, type Card, type Commute, type Route, type Train, type TrainSource } from "./trains"
 
 const digits = (v = "") => Number.parseInt(v.replace(/\D/g, "")) || 0
 const clearCardForm = (d: State) => {
@@ -135,12 +135,14 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
       const uncovered = d.picks.map(w.find).filter((t) => !w.covered(t)).sort((p, q) => p.day - q.day)[0]
       // With a backend, liveActions sends them once the card is saved.
       if (!uncovered) return backend ? goTo(d, "days") : send(d, [...d.picks])
-      d.needDay = uncovered.day
-      if (w.locked) d.draftCard = { days: 30, price: cardPrice(d.look!.a, d.look!.b), ...d.look! }
-      else {
-        const { days, per, price, a, b } = d.cards.at(-1)!
-        d.draftCard = { days: cardDays(days), per: per === 10 ? per : undefined, price, a, b }
-      }
+      askCard(d, uncovered.day, uncovered.route)
+    }
+    /** Asks for the card they had on a route one day. Filled in like the last one there. */
+    const askCard = (d: State, day: number, route: string) => {
+      d.needDay = day
+      const last = see(d).cardsOn(route).at(-1)
+      const [a, b] = ends(route)
+      d.draftCard = last ? { days: cardDays(last.days), per: last.per === 10 ? last.per : undefined, price: last.price, a: last.a, b: last.b } : { days: 30, price: cardPrice(a, b), a, b }
       clearCardForm(d)
       goTo(d, "nextCard")
     }
@@ -221,10 +223,24 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
             return
           }
           const on = d.picks.includes(id)
+          // Nothing to claim: it unfolds with the reason.
+          if (!on && !v.claimable(t)) {
+            d.open = d.open === id ? null : id
+            return
+          }
           d.picks = d.picks.filter((p) => !v.same(v.find(p), t))
           d.asking = null
           if (!on) d.picks.push(id)
         }),
+      /** The card they had when they took a train we can't claim yet, and then the claim. */
+      addCardFor: (id: string) =>
+        change((d, v) => {
+          const t = v.find(id)
+          d.picks = [...d.picks.filter((p) => !v.same(v.find(p), t)), id]
+          trySend(d)
+        }),
+      /** The same for a whole day, before they have picked a train. */
+      addCardOn: (day: number, route: string) => change((d) => askCard(d, day, route)),
       setLateness: (id: string, minutes: number) =>
         change((d) => {
           d.lateness[id] = minutes
@@ -278,7 +294,7 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
             goTo(d, "profile", true)
             return say(d, "Kortet är sparat")
           }
-          if (days.some((i) => !see(d).cardFor(i))) return trySend(d)
+          if (d.picks.some((id) => !see(d).covered(v.find(id)))) return trySend(d)
           d.just = { ids: [...d.picks], kr: see(d).sum(d.picks) }
           for (const id of d.picks) d.sent[id] = cal.today
           d.picks = []
@@ -411,7 +427,9 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
       setCardRoute: (r: Route, saved: boolean) =>
         change((d) => {
           if (saved) {
-            Object.assign(d.cards.at(-1)!, r)
+            const card = d.cards.at(-1)!
+            Object.assign(card, r)
+            delete card.anywhere
             return say(d, "Sparat")
           }
           Object.assign(d.draftCard, r)
@@ -442,8 +460,13 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
           const card: Card = { id: crypto.randomUUID(), days, per: perFor({ days, per }, cal.iso(from)), price, from, number: d.form.nr || "KMRT4A518", ...v.cardRoute(d.draftCard) }
           d.cards = [...d.cards, card].sort((p, q) => p.from - q.from)
           // A card for a route they were only looking at makes it one of theirs.
-          if (v.locked) d.commutes.push({ ...d.look!, hours: { ...v.defaultHours(d.look!), ...hoursSeen(d.picks.map(v.find)) } })
-          if (need != null) return trySend(d)
+          if (v.locked && v.foreign) d.commutes.push({ ...d.look!, hours: { ...v.defaultHours(d.look!), ...hoursSeen(d.picks.map(v.find)) } })
+          if (v.cardClaims) return trySend(d)
+          if (need != null) {
+            d.sel = need
+            goTo(d, "days", true)
+            return say(d, "Kortet är sparat")
+          }
           goTo(d, "cardDetails", true)
           say(d, "Kortet är sparat")
         }),
