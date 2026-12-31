@@ -1,5 +1,5 @@
 import { createCalendar } from "@/features/days/calendar"
-import { clock, routeKey, type Train, type TrainSource } from "@/features/days/trains"
+import { clock, ends, routeKey, type Train, type TrainSource } from "@/features/days/trains"
 
 /**
  * Made-up trains for the day screens. Seeded, so a route always shows the same month.
@@ -27,8 +27,7 @@ function operatorOf(key: string, n: number): Pick<Train, "operator"> & { label: 
 }
 
 function make(key: string): Train[][] {
-  const names = key.split("+")
-  const [home, away] = names[0] === "Stockholm" ? [names[1], names[0]] : names
+  const [home, away] = ends(key)
   const none = key === "Enköping+Uppsala"
   const next = random(key)
   type Raw = { dir: 0 | 1; dep: number; late: number; cancelled: boolean }

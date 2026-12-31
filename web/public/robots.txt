@@ -10,6 +10,7 @@ Disallow: /app
 Disallow: /app/
 Disallow: /onboarding
 Disallow: /login
+Disallow: /ny
 
 # Disallow utility pages
 Disallow: /design-system

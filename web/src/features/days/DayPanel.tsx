@@ -5,7 +5,7 @@ import { useDays } from "./use-days"
 
 /** One train: tap to pick it, and it unfolds with why it was late. */
 function TrainItem({ t }: { t: Train }) {
-  const { s, v, tapTrain, set, setLateness, sentToUl } = useDays()
+  const { s, v, live, tapTrain, set, setLateness, openUl, sentToUl } = useDays()
   const sent = s.sent[t.id] != null
   const picked = s.picks.includes(t.id)
   const byHand = t.operator === "sl"
@@ -16,8 +16,7 @@ function TrainItem({ t }: { t: Train }) {
 
   const detail = [
     `${t.number}.`,
-    t.operator === "sj" && "Vi skickar kravet till SJ.",
-    byHand && "UL betalar, men kravet skickar du själv hos dem.",
+    byHand && (asking ? "Skickade du kravet hos UL?" : "UL betalar, men kravet skickar du själv hos dem."),
     t.cancelled && !sent && (said ? `Du kom fram minst ${said} min senare.` : t.next ? `Vi räknar med att du tog ${t.next.time}, framme ${t.next.arrival}.` : "Det gick inget mer tåg den dagen."),
   ].filter(Boolean).join(" ")
 
@@ -38,7 +37,7 @@ function TrainItem({ t }: { t: Train }) {
       onClick={() => tapTrain(t.id)}
     >
       {tone !== "quiet" &&
-        (asking ? (
+        (asking && !byHand ? (
           <>
             <b>Hur mycket senare kom du fram?</b>
             <Choices
@@ -52,9 +51,15 @@ function TrainItem({ t }: { t: Train }) {
             reason={t.reason ?? "Ingen orsak angiven"}
             action={
               sent ? undefined : byHand ? (
-                <Btn size="sm" onClick={() => sentToUl(t.id)}>
-                  Till UL
-                </Btn>
+                asking ? (
+                  <Btn size="sm" busy={!!s.busy} onClick={() => sentToUl(t.id)}>
+                    Jag har skickat
+                  </Btn>
+                ) : (
+                  <Btn size="sm" onClick={() => openUl(t.id)}>
+                    {live ? "Öppna UL:s formulär" : "Till UL"}
+                  </Btn>
+                )
               ) : t.cancelled ? (
                 <TextLink onClick={() => set({ asking: t.id })}>Ändra</TextLink>
               ) : undefined
@@ -69,7 +74,7 @@ function TrainItem({ t }: { t: Train }) {
 
 /** A day's trains by direction, in time order. */
 function useGroups(list: Train[]) {
-  const { s, v } = useDays()
+  const { v } = useDays()
   const groups: { key: string; left: boolean; trains: Train[] }[] = []
   for (const t of list) {
     const key = t.route + t.dir
@@ -77,14 +82,14 @@ function useGroups(list: Train[]) {
     if (g) g.trains.push(t)
     else groups.push({ key, left: v.pointsLeft(t), trains: [t] })
   }
-  const hasTip = (g: (typeof groups)[number]) => g.trains.some((t) => t.id === s.tip)
+  const hasTip = (g: (typeof groups)[number]) => g.trains.some((t) => t === v.tip)
   return groups.sort((p, q) => Number(hasTip(q)) - Number(hasTip(p)) || Number(p.left) - Number(q.left))
 }
 
 export function DayPanel() {
-  const { s, v, cal, set, go } = useDays()
+  const { s, v, cal, set, go, retry } = useDays()
   const all = v.onDay(s.sel)
-  const always = (t: Train) => s.sent[t.id] != null || s.picks.includes(t.id) || s.tip === t.id
+  const always = (t: Train) => s.sent[t.id] != null || s.picks.includes(t.id) || v.tip === t
   const shown = all.filter((t) => always(t) || (v.claimable(t) && (s.more || v.inHours(t))))
   const rest = all.filter((t) => v.claimable(t) && !shown.includes(t)).length
   const groups = useGroups(shown)
@@ -102,9 +107,13 @@ export function DayPanel() {
   const left = cal.daysLeft(s.sel)
   const lead = open.length
     ? open.length > 1 ? "Åkte du med något av tågen?" : "Åkte du med tåget?"
+    : v.loading(s.sel) ? "Hämtar tågen…"
+    : v.failed(s.sel) ? "Vi når inte tågdatan just nu."
     : shown.length ? "Den här dagen är klar."
     : rest ? (s.member ? "Inget sent tåg på dina vanliga tider." : "Inget sent tåg i rusningen.")
-    : "Inget tåg var 20 minuter sent."
+    : all.length ? "Inget tåg var 20 minuter sent."
+    : s.sel === cal.today ? "Inga tåg har gått än."
+    : "Vi saknar tåg för den dagen."
   return (
     <section key={s.sel} className="t-arrive mt-6" style={{ "--way": s.way } as CSSProperties} aria-live="polite">
       <Heading>{cal.near(s.sel)}</Heading>
@@ -126,7 +135,9 @@ export function DayPanel() {
           ))}
         </div>
       ))}
-      {rest ? (
+      {v.failed(s.sel) ? (
+        <TextLink onClick={retry}>Försök igen</TextLink>
+      ) : v.loading(s.sel) || !all.length ? null : rest ? (
         <TextLink onClick={() => set({ more: true })}>{rest === 1 ? "1 sent tåg på en annan tid" : `${rest} sena tåg på andra tider`}</TextLink>
       ) : (
         <TextLink onClick={() => go("all")}>Alla tåg den dagen</TextLink>

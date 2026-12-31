@@ -1,16 +1,26 @@
 import { useState, type ReactNode } from "react"
+import { Link } from "react-router"
 import {
   Arrow, Avatar, Back, Btn, CardMeter, Check, FactRow, Field, Head, Heading, Money, MonthGrid, Progress, RoutePicker, Row, Select, SwitchRow, Text, TextLink,
   Title, WeekStrip, type DayCell,
 } from "@/ds/day"
 import { AllTrains, DayPanel } from "./DayPanel"
 import { HomeSections } from "./HomeSections"
-import { clock, initials, num, PAYER, resor, STATIONS, type Card, type Commute } from "./trains"
+import { cardDays, clock, initials, num, PAYER, perDay, resor, STATIONS, type Card, type Commute } from "./trains"
 import { useDays } from "./use-days"
 import type { Screen } from "./state"
 
-const PROTOTYPE = "Prototyp. Lämna fälten tomma, inget skickas."
-const cardName = (c: Pick<Card, "days">) => (c.days === 365 ? "Årskort" : `${c.days} dagar`)
+/** Only in Storybook, where nothing is sent. */
+function PrototypeNote() {
+  const { live } = useDays()
+  return live ? null : (
+    <Text small className="mt-5">
+      Prototyp. Lämna fälten tomma, inget skickas.
+    </Text>
+  )
+}
+const cardName = (c: Pick<Card, "days" | "per">) => (c.per === 10 ? "5 dagar på 30" : cardDays(c.days) === 365 ? "Årskort" : `${cardDays(c.days)} dagar`)
+const LOGIN_CODE = { label: "Koden vi mejlade", inputMode: "numeric", maxLength: 8, autoComplete: "one-time-code" } as const
 
 function BackTo({ to, children }: { to: Screen; children: ReactNode }) {
   const { go } = useDays()
@@ -72,13 +82,27 @@ function MoneySoFar() {
 }
 
 function MemberTop() {
-  const { s, v } = useDays()
+  const { s, v, retry } = useDays()
   const left = v.left.reduce((n, t) => n + v.kr(t), 0)
   if (s.picks.length && !s.cards.length)
     return (
       <>
         <Title>{num(v.sum(s.picks))} kr väntar på dig</Title>
         <Text className="mt-2">{s.person.name ? "Resorna är sparade. Bara ditt Movingo-nummer är kvar." : "Resorna är sparade. Två korta frågor är kvar."}</Text>
+      </>
+    )
+  if (v.pending)
+    return (
+      <>
+        <Title>Vi letar efter dina tåg</Title>
+        <Text className="mt-2">Det tar några sekunder.</Text>
+      </>
+    )
+  if (v.anyFailed && !v.left.length)
+    return (
+      <>
+        <Title>Vi når inte tågdatan just nu</Title>
+        <TextLink onClick={retry}>Försök igen</TextLink>
       </>
     )
   if (v.left.length)
@@ -124,19 +148,19 @@ function MemberDays() {
 }
 
 function GuestDays() {
-  const { s, v, cal, go, setRoute, pickDay, pickWeek, lookAtMine } = useDays()
+  const { s, v, cal, go, setRoute, pickDay, pickWeek, lookAtMine, logOut } = useDays()
+  const { tip } = v
   const cells = useCells()
-  const tip = s.tip ? v.find(s.tip) : null
   const none = v.noTrains(s.route)
   return (
     <>
-      <Head right={<button onClick={() => go("login")}>Logga in</button>} />
+      <Head right={s.signedIn ? <button onClick={() => logOut()}>Logga ut</button> : <button onClick={() => go("login")}>Logga in</button>} />
       <div className="t-top mt-2">
         <div>
           {s.entry === "poster" ? (
             <>
               <Title>Vilken dag åkte du?</Title>
-              <Text className="t-lead mt-2">Sena tåg mellan Stockholm och Uppsala, senaste 30 dagarna.</Text>
+              <Text className="t-lead mt-2">Sena tåg mellan {s.route.a} och {s.route.b}, senaste 30 dagarna.</Text>
             </>
           ) : tip ? (
             <>
@@ -176,7 +200,7 @@ export function DaysScreen() {
 
 /** Any route's month, for you or a friend: one named train each way, every weekday. */
 function PeekMonth() {
-  const { s, v, cal, look, setPeek, set, save, pickDay, leavePeek } = useDays()
+  const { s, v, cal, look, setPeek, set, save, pickDay, leavePeek, retry } = useDays()
   const q = s.peek!
   const none = v.noTrains(q)
   const trains = cal.days.flatMap((d) => v.peekDay(d.i))
@@ -195,6 +219,11 @@ function PeekMonth() {
           <Title>Inga direkttåg här</Title>
           <Text className="mt-2">Välj den del av resan där tåget kan bli sent.</Text>
         </>
+      ) : !trains.length ? (
+        <>
+          <Title>{v.anyFailed ? "Vi når inte tågdatan just nu" : "Räknar på tågen…"}</Title>
+          {v.anyFailed && <TextLink onClick={retry}>Försök igen</TextLink>}
+        </>
       ) : (
         <>
           <Money value={total} />
@@ -209,7 +238,7 @@ function PeekMonth() {
       <div className="my-4">
         <RoutePicker a={q.a} b={q.b} stations={STATIONS} onChange={look} />
       </div>
-      {!none && (
+      {!none && trains.length > 0 && (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3">
             {v.peekLegs().map((l) => (
@@ -219,9 +248,9 @@ function PeekMonth() {
                 </span>
                 <Select
                   label={`Tid mot ${l.to}`}
-                  value={String(l.slot)}
+                  value={String(l.dep)}
                   onChange={(x) => setPeek({ [l.field]: Number(x) })}
-                  options={Array.from({ length: 32 }, (_, j) => ({ value: String(j), label: clock(v.slotTime(l.dir, j)) }))}
+                  options={l.times.map((dep) => ({ value: String(dep), label: clock(dep) }))}
                 />
               </div>
             ))}
@@ -241,7 +270,7 @@ function PeekMonth() {
                 end={<span className="t-row-end">{t.pays ? v.kr(t) : 0} kr</span>}
               />
             ))}
-            {!day.length && <Text>Helg räknas inte med.</Text>}
+            {!day.length && <Text>{cal.weekend(s.sel) ? "Helg räknas inte med." : "De tågen gick inte den dagen."}</Text>}
           </section>
           <div className="mt-6">
             <FactRow label="Räknat på ett 30-dagarskort för" value={`${num(q.price)} kr`} raw={String(q.price)} inputMode="numeric" editing={s.edit === "peekPrice"} onEdit={() => set({ edit: "peekPrice" })} onSave={save} />
@@ -295,12 +324,13 @@ function CardFields() {
           <Select
             field
             label="Kort"
-            value={String(s.draftCard.days)}
+            value={s.draftCard.per === 10 ? "5/30" : String(s.draftCard.days)}
             onChange={(x) => type("type", x)}
             options={[
               { value: "30", label: "30 dagar" },
               { value: "90", label: "90 dagar" },
               { value: "365", label: "Ett år" },
+              { value: "5/30", label: "5 dagar på 30" },
             ]}
           />
         </div>
@@ -330,9 +360,7 @@ function Step({ n, title, why, children }: { n: 1 | 2 | 3; title: string; why: s
       </div>
       <Text>{why}</Text>
       {children}
-      <Text small className="mt-5">
-        {PROTOTYPE}
-      </Text>
+      <PrototypeNote />
     </>
   )
 }
@@ -342,8 +370,8 @@ export function EmailScreen() {
   return (
     <Step n={1} title="Var når vi dig?" why="Vi sparar dina resor, så att du kan fortsätta senare.">
       <div className="mt-4 grid gap-3.5">
-        <Field label="Mejl" type="email" placeholder="namn@exempel.se" value={s.form.email ?? ""} onChange={(e) => type("email", e.target.value)} />
-        {s.codeSent && <Field label="Koden vi mejlade" inputMode="numeric" maxLength={6} placeholder="123456" autoFocus value={s.form.code ?? ""} onChange={(e) => type("code", e.target.value)} />}
+        <Field label="Mejl" type="email" autoComplete="email" placeholder="namn@exempel.se" value={s.form.email ?? ""} onChange={(e) => type("email", e.target.value)} />
+        {s.codeSent && <Field {...LOGIN_CODE} autoFocus value={s.form.code ?? ""} onChange={(e) => type("code", e.target.value)} />}
       </div>
     </Step>
   )
@@ -354,9 +382,9 @@ export function WhoScreen() {
   return (
     <Step n={2} title="Vem ska ha pengarna?" why={`${v.payers(s.picks)} betalar till en person, inte till oss. Därför behöver de veta vem du är.`}>
       <div className="mt-4 grid gap-3.5">
-        <Field label="Namn" placeholder="För- och efternamn" value={s.form.name ?? ""} onChange={(e) => type("name", e.target.value)} />
-        <Field label="Personnummer" inputMode="numeric" placeholder="ÅÅÅÅMMDD-NNNN" value={s.form.personalNumber ?? ""} onChange={(e) => type("personalNumber", e.target.value)} />
-        <Field label="Swish" type="tel" placeholder="070-123 45 67" value={s.form.swish ?? ""} onChange={(e) => type("swish", e.target.value)} />
+        <Field label="Namn" autoComplete="name" placeholder="För- och efternamn" value={s.form.name ?? s.person.name} onChange={(e) => type("name", e.target.value)} />
+        <Field label="Personnummer" inputMode="numeric" placeholder="ÅÅÅÅMMDD-NNNN" value={s.form.personalNumber ?? s.person.personalNumber} onChange={(e) => type("personalNumber", e.target.value)} />
+        <Field label="Swish" type="tel" autoComplete="tel" placeholder="070-123 45 67" value={s.form.swish ?? s.person.swish} onChange={(e) => type("swish", e.target.value)} />
       </div>
     </Step>
   )
@@ -369,7 +397,7 @@ export function CardScreen() {
       <CardFields />
       {s.picks.length > 0 && (
         <Text small className="mt-4">
-          När du skickar godkänner du villkoren och att vi ansöker åt dig.
+          När du skickar godkänner du <Link to="/villkor" target="_blank" className="underline">villkoren</Link> och att vi ansöker åt dig.
         </Text>
       )}
     </Step>
@@ -431,7 +459,7 @@ export function PushScreen() {
 }
 
 export function AskScreen() {
-  const { s, v } = useDays()
+  const { s, v, cal } = useDays()
   const t = s.live ? v.find(s.live) : null
   if (!t) return null
   return (
@@ -444,7 +472,7 @@ export function AskScreen() {
         </Title>
       </div>
       <Text className="mt-2">
-        Idag. Framme {t.arrival} i stället för {t.plannedArrival}.
+        {cal.near(t.day)}. {t.cancelled ? "Tåget blev inställt." : t.arrival ? `Framme ${t.arrival} i stället för ${t.plannedArrival}.` : `${t.late} minuter sent.`}
       </Text>
     </>
   )
@@ -539,10 +567,10 @@ export function MoneyScreen() {
 }
 
 export function ThanksScreen({ gift, custom, onCustom }: { gift: number; custom: string | null; onCustom: (v: string) => void }) {
-  const { s, v } = useDays()
+  const { s, v, gifts } = useDays()
   const got = v.sum(v.paidIds, v.paidKr)
   const since = s.thanks == null ? got : got - s.giftAsked
-  const asks = s.thanks == null || since >= 200
+  const asks = gifts && (s.thanks == null || since >= 200)
   return (
     <>
       {s.thanks == null ? (
@@ -586,7 +614,7 @@ export function ThanksScreen({ gift, custom, onCustom }: { gift: number; custom:
 }
 
 export function ProfileScreen() {
-  const { s, v, cal, set, save, go, openCommute, say, logOut } = useDays()
+  const { s, v, cal, gifts, set, save, setNotify, go, openCommute, logOut } = useDays()
   const c = v.latestCard
   const fact = (key: "swish" | "name" | "personalNumber", label: string, extra = {}) => {
     const value = s.person[key]
@@ -611,28 +639,31 @@ export function ProfileScreen() {
       ) : (
         <Row title="Lägg till ditt kort" note="Behövs först när du kräver pengar" onClick={() => go("card")} />
       )}
+      {c?.guessed && <Text small className="mt-1">Priset är vår gissning. Kolla att det stämmer.</Text>}
       <Heading className="mt-9">Pengarna går till</Heading>
       {fact("swish", "Swish", { inputMode: "tel" })}
       {fact("name", "Namn")}
       {fact("personalNumber", "Personnummer", { inputMode: "numeric", placeholder: "ÅÅÅÅMMDD-NNNN" })}
       <Heading className="mt-9">Säg till</Heading>
-      <SwitchRow title="När mitt tåg blir sent" note={s.notify ? "Från 20 minuter, på dina vanliga tider" : "Av. Då behöver du titta själv."} on={s.notify} onChange={() => set({ notify: !s.notify })} />
+      <SwitchRow title="När mitt tåg blir sent" note={s.notify ? "Från 20 minuter, på dina vanliga tider" : "Av. Då behöver du titta själv."} on={s.notify} onChange={() => setNotify(!s.notify)} />
       <Heading className="mt-9">Tågstrul</Heading>
       <Row title="Tipsa någon på tåget" note="De kan få lika mycket som du" onClick={() => go("tip")} />
-      <Row
-        title="Stötta Tågstrul"
-        note="Gratis att använda, frivilligt att stötta"
-        onClick={() => {
-          set({ thanks: null })
-          go("thanks")
-        }}
-      />
+      {gifts && (
+        <Row
+          title="Stötta Tågstrul"
+          note="Gratis att använda, frivilligt att stötta"
+          onClick={() => {
+            set({ thanks: null })
+            go("thanks")
+          }}
+        />
+      )}
       <Row label="Du loggar in med" title={s.person.email} end={<TextLink onClick={() => logOut()}>Logga ut</TextLink>} />
       <p className="flex gap-5">
-        {["Om", "Villkor", "Integritet"].map((x) => (
-          <TextLink key={x} onClick={() => say("Samma sidor som idag")}>
-            {x}
-          </TextLink>
+        {Object.entries({ Om: "/om", Villkor: "/villkor", Integritet: "/integritet" }).map(([label, to]) => (
+          <Link key={to} to={to} className="t-link">
+            {label}
+          </Link>
         ))}
       </p>
     </>
@@ -711,7 +742,7 @@ export function CardDetailsScreen() {
       <FactRow label="Första dag" value={cal.date(c.from)} raw={cal.iso(c.from)} type="date" {...edit("from")} />
       <FactRow label="Kortnummer" value={c.number} {...edit("nr")} />
       <CardRoute card={c} saved />
-      <Text className="mt-4">En resa som är 60 minuter sen ger {Math.round(c.price / c.days)} kr.</Text>
+      <Text className="mt-4">En resa som är 60 minuter sen ger {Math.round(perDay(c))} kr.</Text>
       {last > 0 && (
         <>
           <Heading className="mt-9">Tidigare kort</Heading>
@@ -739,17 +770,14 @@ export function NextCardScreen() {
       </div>
       <Text>{need == null ? `Det börjar gälla ${cal.date(v.nextCardFrom)}. Priset är samma som sist, ändra om det är nytt.` : "Kortet vi har sparat gällde inte då. Lägg in det du åkte på."}</Text>
       <CardFields />
-      <Text small className="mt-5">
-        {PROTOTYPE}
-      </Text>
+      <PrototypeNote />
     </>
   )
 }
 
 export function TipScreen() {
-  const { s, v, cal } = useDays()
-  const id = [...v.wayIds, ...v.paidIds].sort((p, q) => v.find(q).day - v.find(p).day)[0] ?? s.live
-  const t = id ? v.find(id) : null
+  const { v, cal } = useDays()
+  const t = v.shareable
   return (
     <>
       <BackTo to="profile">Din profil</BackTo>
@@ -776,13 +804,11 @@ export function LoginScreen() {
       <Title>{s.codeSent ? "Skriv koden" : "Välkommen tillbaka"}</Title>
       <Text className="mt-2 mb-4">{s.codeSent ? "Vi skickade den till din mejl." : "Vi mejlar en kod. Inget lösenord."}</Text>
       {s.codeSent ? (
-        <Field key="code" label="Kod" inputMode="numeric" maxLength={6} placeholder="123456" value={s.form.code ?? ""} onChange={(e) => type("code", e.target.value)} />
+        <Field key="code" {...LOGIN_CODE} value={s.form.code ?? ""} onChange={(e) => type("code", e.target.value)} />
       ) : (
-        <Field key="email" label="Mejl" type="email" placeholder="namn@exempel.se" value={s.form.email ?? ""} onChange={(e) => type("email", e.target.value)} />
+        <Field key="email" label="Mejl" type="email" autoComplete="email" placeholder="namn@exempel.se" value={s.form.email ?? ""} onChange={(e) => type("email", e.target.value)} />
       )}
-      <Text small className="mt-5">
-        {PROTOTYPE}
-      </Text>
+      <PrototypeNote />
     </>
   )
 }

@@ -1,7 +1,10 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react"
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { createCalendar } from "./calendar"
 import { fresh, returning, SAMPLE_PERSON, view, type Screen, type State, type View } from "./state"
-import { cardPrice, num, routeKey, type Card, type Commute, type Route, type TrainSource } from "./trains"
+import type { DaysBackend } from "./backend"
+import { liveActions, saveChanges } from "./live-actions"
+import { perFor } from "./account"
+import { cardDays, cardPrice, dirTo, num, routeKey, type Card, type Commute, type Route, type TrainSource } from "./trains"
 
 const digits = (v = "") => Number.parseInt(v.replace(/\D/g, "")) || 0
 const clearCardForm = (d: State) => {
@@ -9,9 +12,9 @@ const clearCardForm = (d: State) => {
 }
 
 /** Moves a commute to other stations and keeps the hours on the same end. */
-function moveCommute(v: View, c: Commute, to: Route): Commute {
-  const was = v.dirTo(c)
-  const is = v.dirTo(to)
+function moveCommute(c: Commute, to: Route): Commute {
+  const was = dirTo(c)
+  const is = dirTo(to)
   const hours: Commute["hours"] = {}
   const back = c.hours[was]
   const out = c.hours[(1 - was) as 0 | 1]
@@ -20,21 +23,58 @@ function moveCommute(v: View, c: Commute, to: Route): Commute {
   return { ...to, hours }
 }
 
+export interface DaysOptions {
+  /** Saves, signs in and sends for real. Without it everything stays on the screen, as in Storybook. */
+  backend?: DaysBackend
+  /** Asks for a gift once the money has come. Off until there are more users. */
+  gifts?: boolean
+}
+
 /**
  * The state and actions behind the day screens. `change` gives an action a copy of the state to edit.
- * Nothing here talks to the backend yet: sending, saving and codes only change the state.
+ * On their own they only change the state. With a backend, the ones that send, save or sign in are
+ * replaced by `liveActions`.
  */
-export function useDaysState(source: TrainSource, start: State) {
-  const [s, setS] = useState(start)
+export function useDaysState(source: TrainSource, start: State, { backend, gifts = false }: DaysOptions = {}) {
+  const [store] = useState(() => createStore(start))
+  const s = useSyncExternalStore(store.subscribe, store.get)
+  const setS = store.update
+  const version = useSyncExternalStore(source.live?.subscribe ?? never, source.live?.version ?? zero)
   const cal = useMemo(() => createCalendar(source.now), [source])
-  const v = useMemo(() => view(source, cal, s), [source, cal, s])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- version changes when more trains have arrived
+  const v = useMemo(() => view(source, cal, s), [source, cal, s, version])
+
+  const draft = s.commute?.draft
+  useEffect(() => {
+    source.live?.load([...(s.member ? s.commutes : [s.route]), ...(s.peek ? [s.peek] : []), ...(draft ? [draft] : [])])
+  }, [source, s.member, s.commutes, s.route, s.peek, draft])
+
+  // Until they choose a day, show the latest one with something to claim.
+  useEffect(() => {
+    if (s.touched || s.screen !== "days") return
+    let sel: number | undefined
+    if (s.member) {
+      if (v.pending) return
+      sel = v.left.at(-1)?.day
+    } else if (!s.tip) {
+      for (let i = s.peek ? cal.today : cal.today - 1; i >= 0 && sel == null; i--) {
+        if (v.loading(i)) return
+        if (s.peek ? v.peekDay(i).some((t) => t.pays) : v.lateOn(i).length) sel = i
+      }
+    }
+    setS((p) => ({ ...p, touched: true, sel: sel ?? p.sel, way: -1 }))
+  }, [s, v, cal, setS])
+
+  useEffect(() => {
+    if (backend && s.signedIn) saveChanges(backend, store)
+  }, [backend, store, s.signedIn, s.person, s.cards, s.commutes, s.paid, s.denied])
 
   useEffect(() => {
     if (!s.toast) return
     const n = s.toast.n
     const id = setTimeout(() => setS((p) => (p.toast?.n === n ? { ...p, toast: null } : p)), s.toast.undo ? 8000 : 5000)
     return () => clearTimeout(id)
-  }, [s.toast])
+  }, [s.toast, setS])
 
   const actions = useMemo(() => {
     const change = (fn: (d: State, v: View) => void) =>
@@ -49,7 +89,7 @@ export function useDaysState(source: TrainSource, start: State) {
     }
     const goTo = (d: State, screen: Screen, back = false) => {
       const wasPeek = !!d.peek
-      Object.assign(d, { screen, back, toast: null, answering: null, peek: null, edit: null, asking: null, open: null, more: false })
+      Object.assign(d, { screen, back, toast: null, problem: null, answering: null, peek: null, edit: null, asking: null, open: null, more: false })
       if (wasPeek && d.member) d.sel = see(d).left.at(-1)?.day ?? cal.today
       if (screen === "all") {
         const t = see(d).lateOn(d.sel)[0]
@@ -73,10 +113,11 @@ export function useDaysState(source: TrainSource, start: State) {
       if (!d.person.name || !d.person.swish || !d.person.personalNumber) return goTo(d, "who")
       if (!d.cards.length) return goTo(d, "card")
       const uncovered = d.picks.map(w.find).filter((t) => !w.cardFor(t.day)).sort((p, q) => p.day - q.day)[0]
-      if (!uncovered) return send(d, [...d.picks])
-      const { days, price, a, b } = d.cards.at(-1)!
+      // With a backend, liveActions sends them once the card is saved.
+      if (!uncovered) return backend ? goTo(d, "days") : send(d, [...d.picks])
+      const { days, per, price, a, b } = d.cards.at(-1)!
       d.needDay = uncovered.day
-      d.draftCard = { days, price, a, b }
+      d.draftCard = { days: cardDays(days), per: per === 10 ? per : undefined, price, a, b }
       clearCardForm(d)
       goTo(d, "nextCard")
     }
@@ -98,10 +139,8 @@ export function useDaysState(source: TrainSource, start: State) {
       d.member = true
     }
     const look = (d: State, r: Route) => {
-      d.peek = { ...r, out: d.peek?.out ?? 3, home: d.peek?.home ?? 21, price: cardPrice(r.a, r.b) }
-      Object.assign(d, { toast: null, edit: null, asking: null })
-      const w = see(d)
-      d.sel = cal.days.filter((x) => w.peekDay(x.i).some((t) => t.pays)).at(-1)?.i ?? cal.today
+      d.peek = { ...r, price: cardPrice(r.a, r.b) }
+      Object.assign(d, { touched: false, toast: null, edit: null, asking: null })
     }
     const thank = (d: State, ids: string[], kr: number) => {
       Object.assign(d, { answering: null, edit: null, toast: null, thanks: kr, screen: "thanks", back: false })
@@ -114,13 +153,13 @@ export function useDaysState(source: TrainSource, start: State) {
       type: (id: string, value: string) =>
         change((d) => {
           d.form[id] = value
-          if (id === "type") Object.assign(d.draftCard, { days: Number(value), price: 0 })
+          if (id === "type") Object.assign(d.draftCard, value === "5/30" ? { days: 30, per: 10, price: 0 } : { days: Number(value), per: undefined, price: 0 })
           if (id === "price") d.draftCard.price = digits(value)
           if (id === "type") d.form.price = ""
         }),
       pickDay: (i: number) =>
         change((d) => {
-          if (i !== d.sel) Object.assign(d, { way: i > d.sel ? 1 : -1, sel: i, asking: null, more: false, open: null })
+          if (i !== d.sel) Object.assign(d, { way: i > d.sel ? 1 : -1, sel: i, touched: true, asking: null, more: false, open: null })
         }),
       /** A week scrolled into view: land on its best day. */
       pickWeek: (w: number) =>
@@ -130,17 +169,18 @@ export function useDaysState(source: TrainSource, start: State) {
             .filter((x) => !x.future && cal.weekOf(x.i) === w)
             .map((x) => ({ i: x.i, delay: Math.max(0, ...v.lateOn(x.i).map((t) => t.delay)) }))
             .sort((p, q) => q.delay - p.delay)[0]
-          Object.assign(d, { way: w > cal.weekOf(d.sel) ? 1 : -1, sel: best.i, asking: null, more: false, open: null })
+          Object.assign(d, { way: w > cal.weekOf(d.sel) ? 1 : -1, sel: best.i, touched: true, asking: null, more: false, open: null })
         }),
       setRoute: (r: Route) =>
         change((d) => {
-          Object.assign(d, { route: r, picks: [], tip: null, asking: null, more: false, sel: cal.today - 1 })
+          Object.assign(d, { route: r, picks: [], tip: null, asking: null, more: false, sel: cal.today - 1, touched: false })
           d.draftCard.price = cardPrice(r.a, r.b)
           if (d.entry !== "poster") d.entry = "google"
         }),
       tapTrain: (id: string) =>
         change((d, v) => {
           const t = v.find(id)
+          d.touched = true
           if (d.sent[id] != null || t.operator === "sl") {
             d.open = d.open === id ? null : id
             return
@@ -155,13 +195,15 @@ export function useDaysState(source: TrainSource, start: State) {
           d.lateness[id] = minutes
           d.asking = null
         }),
-      sentToUl: (id: string) =>
+      retry: () => source.live?.retry(),
+      openUl: (id: string) =>
         change((d) => {
           d.undo = { sent: { ...d.sent }, picks: [...d.picks] }
           d.sent[id] = cal.today
           d.open = null
           say(d, "Här öppnas UL:s formulär. Vi följer kravet härifrån.", true)
         }),
+      sentToUl: (id: string) => change((d) => void (d.sent[id] = cal.today)),
       collect: () => change((d) => goTo(d, "email")),
       send: () => change(trySend),
       stepBack: () =>
@@ -172,7 +214,7 @@ export function useDaysState(source: TrainSource, start: State) {
           }
           const steps: Screen[] = ["email", "who", "card"]
           const i = steps.indexOf(d.screen)
-          goTo(d, d.member || i < 1 ? "days" : steps[i - 1], true)
+          goTo(d, d.member || i < 1 || (d.signedIn && i < 2) ? "days" : steps[i - 1], true)
         }),
       next: () =>
         change((d, v) => {
@@ -194,9 +236,9 @@ export function useDaysState(source: TrainSource, start: State) {
           if (!d.draftCard.price) return say(d, "Fyll i vad kortet kostade")
           join(d)
           const days = d.picks.map((id) => v.find(id).day)
-          const { days: length, price } = d.draftCard
+          const { days: length, per, price } = d.draftCard
           const from = cal.fromIso(f.from ?? "") ?? (days.length ? Math.min(...days) : 1)
-          d.cards = [{ days: length, price, ...see(d).cardRoute(d.draftCard), from, number: f.nr || "BWTF8E962" }]
+          d.cards = [{ id: crypto.randomUUID(), days: length, per, price, ...see(d).cardRoute(d.draftCard), from, number: f.nr || "BWTF8E962" }]
           if (!days.length) {
             goTo(d, "profile", true)
             return say(d, "Kortet är sparat")
@@ -224,13 +266,13 @@ export function useDaysState(source: TrainSource, start: State) {
       claimLive: () => change((d) => d.live && send(d, [d.live])),
       notOnLive: () =>
         change((d) => {
-          d.sel = cal.today - 1
+          if (d.live) d.skipped[d.live] = true
           goTo(d, "days")
-          say(d, "Okej, vi kräver inget för idag")
+          say(d, "Okej, vi kräver inget för den resan")
         }),
       otherTrain: () =>
-        change((d) => {
-          d.sel = cal.today
+        change((d, v) => {
+          if (d.live) d.sel = v.find(d.live).day
           goTo(d, "days")
         }),
       undo: () =>
@@ -256,9 +298,9 @@ export function useDaysState(source: TrainSource, start: State) {
           thank(d, v.due, total)
         }),
       notYet: () =>
-        change((d) => {
-          if (d.answering) d.answering = null
-          else d.snoozed = true
+        change((d, v) => {
+          for (const id of v.due) d.snoozed[id] = true
+          d.answering = null
           say(d, "Vi frågar igen om en vecka")
         }),
       denied: () =>
@@ -297,7 +339,10 @@ export function useDaysState(source: TrainSource, start: State) {
         change((d, v) => {
           if (!d.peek) return
           const hours: Commute["hours"] = {}
-          for (const l of v.peekLegs()) hours[l.dir] = [6 + (l.slot >> 1), 8 + (l.slot >> 1)]
+          for (const l of v.peekLegs()) {
+            const h = Math.floor((l.dep ?? l.near) / 60)
+            hours[l.dir] = [h, h + 2]
+          }
           d.commutes.push({ a: d.peek.a, b: d.peek.b, hours })
           goTo(d, "days", true)
           say(d, "Sträckan är med i dina dagar")
@@ -310,7 +355,7 @@ export function useDaysState(source: TrainSource, start: State) {
           goTo(d, "commute")
           d.commute = { index, from, draft: index == null ? { ...extra, hours: v.defaultHours(extra) } : structuredClone(d.commutes[index]) }
         }),
-      moveCommute: (r: Route) => change((d, v) => void (d.commute && (d.commute.draft = moveCommute(v, d.commute.draft, r)))),
+      moveCommute: (r: Route) => change((d) => void (d.commute && (d.commute.draft = moveCommute(d.commute.draft, r)))),
       setHours: (dir: 0 | 1, end: 0 | 1, value: number) =>
         change((d) => {
           const h = d.commute?.draft.hours[dir]
@@ -330,6 +375,7 @@ export function useDaysState(source: TrainSource, start: State) {
           if (!d.commute) return
           const { index, draft, from } = d.commute
           if (v.noTrains(draft)) return say(d, "Välj två andra stationer")
+          if (!draft.hours[0] && !draft.hours[1]) return say(d, "Välj minst en riktning")
           if (d.commutes.some((c, i) => i !== index && routeKey(c.a, c.b) === routeKey(draft.a, draft.b))) return say(d, "Den sträckan har du redan")
           if (index == null) d.commutes.push(draft)
           else d.commutes[index] = draft
@@ -350,15 +396,15 @@ export function useDaysState(source: TrainSource, start: State) {
             return say(d, "Sparat")
           }
           Object.assign(d.draftCard, r)
-          if (d.draftCard.days === 30) {
+          if (d.draftCard.days === 30 && !d.draftCard.per) {
             d.draftCard.price = cardPrice(r.a, r.b)
             delete d.form.price
           }
         }),
       newCard: () =>
         change((d) => {
-          const { days, price, a, b } = d.cards.at(-1)!
-          d.draftCard = { days, price, a, b }
+          const { days, per, price, a, b } = d.cards.at(-1)!
+          d.draftCard = { days: cardDays(days), per: per === 10 ? per : undefined, price, a, b }
           d.needDay = null
           clearCardForm(d)
           d.form.from = cal.iso(see(d).nextCardFrom)
@@ -366,7 +412,7 @@ export function useDaysState(source: TrainSource, start: State) {
         }),
       saveCard: () =>
         change((d, v) => {
-          const { days, price } = d.draftCard
+          const { days, per, price } = d.draftCard
           if (!price) return say(d, "Fyll i vad kortet kostade")
           const need = d.needDay
           const typed = cal.fromIso(d.form.from ?? "")
@@ -374,7 +420,7 @@ export function useDaysState(source: TrainSource, start: State) {
           let from = typed ?? need ?? v.nextCardFrom
           // No date given: end the day before the next card starts, if it would otherwise overlap it.
           if (need != null && typed == null) from = Math.min(need, ...d.cards.filter((c) => c.from > need).map((c) => c.from - days))
-          const card: Card = { days, price, from, number: d.form.nr || "KMRT4A518", ...v.cardRoute(d.draftCard) }
+          const card: Card = { id: crypto.randomUUID(), days, per: perFor({ days, per }, cal.iso(from)), price, from, number: d.form.nr || "KMRT4A518", ...v.cardRoute(d.draftCard) }
           d.cards = [...d.cards, card].sort((p, q) => p.from - q.from)
           if (need != null) return trySend(d)
           goTo(d, "cardDetails", true)
@@ -385,7 +431,7 @@ export function useDaysState(source: TrainSource, start: State) {
           const undo = { cards: structuredClone(d.cards) }
           const [c] = d.cards.splice(index, 1)
           if (!d.cards.length) {
-            d.draftCard = { days: c.days, price: c.price, a: c.a, b: c.b }
+            d.draftCard = { days: cardDays(c.days), per: c.per === 10 ? c.per : undefined, price: c.price, a: c.a, b: c.b }
             goTo(d, "profile", true)
           }
           d.undo = undo
@@ -402,11 +448,15 @@ export function useDaysState(source: TrainSource, start: State) {
           const okPrice = price > 0 && price < 60000
           const c = d.cards.at(-1)
           if (k === "peekPrice" && d.peek && okPrice) d.peek.price = price
-          else if (k === "price" && c && okPrice) c.price = price
+          else if (k === "price" && c && okPrice) {
+            Object.assign(c, { price, guessed: false })
+            // Claims still waiting are worked out again. Answered ones keep what they were.
+            for (const id of Object.keys(d.amounts)) if (d.paid[id] == null && !d.denied[id]) delete d.amounts[id]
+          }
           else if (k === "nr" && c) c.number = v
           else if (k === "from" && c) {
             const from = cal.fromIso(v)
-            if (from != null) c.from = from
+            if (from != null) Object.assign(c, { from, per: perFor(c, v) })
             d.cards.sort((p, q) => p.from - q.from)
           } else if (k === "name" || k === "swish" || k === "personalNumber") d.person[k] = v
           say(d, "Sparat")
@@ -419,10 +469,40 @@ export function useDaysState(source: TrainSource, start: State) {
       logOut: () => setS(fresh(cal)),
       /** Signs in as someone with a month behind them. */
       signIn: () => setS(returning(source)),
+      setNotify: (on: boolean) => change((d) => void (d.notify = on)),
+      share: () => change((d) => say(d, "Här öppnas telefonens delning")),
+      core: { change, see, say, goTo, join },
     }
-  }, [source, cal])
+  }, [source, cal, setS, backend])
 
-  return { s, v, cal, source, ...actions }
+  const live = useMemo(() => (backend ? liveActions(backend, store, cal, actions) : null), [backend, store, cal, actions])
+  return { s, v, cal, source, live: !!backend, gifts, ...actions, ...live }
+}
+
+const never = () => () => {}
+const zero = () => 0
+
+export interface Store {
+  get(): State
+  update(next: State | ((s: State) => State)): void
+  subscribe(fn: () => void): () => void
+}
+
+/** The state outside React, so an action can read it again after waiting for the backend. */
+function createStore(start: State): Store {
+  let state = start
+  const listeners = new Set<() => void>()
+  return {
+    get: () => state,
+    update(next) {
+      state = typeof next === "function" ? next(state) : next
+      listeners.forEach((fn) => fn())
+    },
+    subscribe(fn) {
+      listeners.add(fn)
+      return () => listeners.delete(fn)
+    },
+  }
 }
 
 export type DaysApi = ReturnType<typeof useDaysState>

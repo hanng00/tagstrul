@@ -2,14 +2,13 @@ import { FAQSchema, HowToSchema, OrganizationSchema, SoftwareApplicationSchema, 
 import { SEO } from "@/components/SEO"
 import { DaysApp } from "@/features/days/DaysApp"
 import { homeFaq } from "@/features/days/HomeSections"
-import type { Entry } from "@/features/days/state"
-import type { TrainSource } from "@/features/days/trains"
+import type { ComponentProps } from "react"
 
 /**
  * The new start page, not on tagstrul.se yet: LandingPage still is. The tool comes first and works
  * without an account. Below it, short sections for people and search engines.
  */
-export function HomePage({ source, entry = "google" }: { source: TrainSource; entry?: Entry }) {
+export function HomePage(props: ComponentProps<typeof DaysApp>) {
   return (
     <>
       <SEO canonical="/" />
@@ -18,7 +17,7 @@ export function HomePage({ source, entry = "google" }: { source: TrainSource; en
       <SoftwareApplicationSchema />
       <HowToSchema />
       <FAQSchema items={homeFaq} />
-      <DaysApp source={source} entry={entry} />
+      <DaysApp {...props} />
     </>
   )
 }

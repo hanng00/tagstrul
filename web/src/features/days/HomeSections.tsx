@@ -17,7 +17,7 @@ export const homeFaq = [
   { question: "Hur gamla resor kan jag kräva för?", answer: "Resor från de senaste 30 dagarna." },
   { question: "När kommer pengarna?", answer: "Oftast inom 2 till 4 veckor, direkt till ditt Swish." },
   { question: "Vilka biljetter och sträckor stöds?", answer: today("Vilka biljetter och sträckor stöds?") },
-  { question: "Är tjänsten gratis?", answer: "Ja. Vi tar ingen del av dina pengar, varken nu eller senare. Tågstrul drivs med frivilliga gåvor." },
+  { question: "Är tjänsten gratis?", answer: "Ja, helt gratis. Vi tar ingen del av dina pengar." },
   { question: "Är mina uppgifter säkra?", answer: today("Är mina uppgifter säkra?") },
 ]
 

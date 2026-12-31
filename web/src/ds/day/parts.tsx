@@ -65,7 +65,7 @@ function scrollerOf(el: HTMLElement | null): HTMLElement | null {
 }
 
 /** One screen: its content, and what sits at the bottom. `name` changes when the screen does, which slides it in. */
-export function DayScreen({ name, back, wide, foot, toast, children }: { name: string; back?: boolean; wide?: boolean; foot?: ReactNode; toast?: ReactNode; children: ReactNode }) {
+export function DayScreen({ name, back, wide, foot, toast, problem, children }: { name: string; back?: boolean; wide?: boolean; foot?: ReactNode; toast?: ReactNode; problem?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const first = useRef(true)
   useLayoutEffect(() => {
@@ -88,6 +88,11 @@ export function DayScreen({ name, back, wide, foot, toast, children }: { name: s
         <div className="t-foot-in" role="status">
           {toast}
         </div>
+        {problem && (
+          <div className="t-foot-in" role="alert">
+            <div className="t-problem">{problem}</div>
+          </div>
+        )}
         {foot && (
           <div className="t-foot-bar">
             <div className="t-foot-in">{foot}</div>
@@ -125,7 +130,7 @@ export function Avatar({ initials, onClick }: { initials: string; onClick: () =>
 }
 
 /** What's picked so far, and the one thing to do with it. */
-export function SumBar({ kr, note, action, onAction }: { kr: number; note: string; action: string; onAction: () => void }) {
+export function SumBar({ kr, note, action, busy, onAction }: { kr: number; note: string; action: string; busy?: boolean; onAction: () => void }) {
   const shown = useCount(kr)
   return (
     <div className="t-bar">
@@ -133,7 +138,7 @@ export function SumBar({ kr, note, action, onAction }: { kr: number; note: strin
         <b>{sv(shown)} kr</b>
         <span className="t-quiet t-small">{note}</span>
       </div>
-      <Btn onClick={onAction}>{action}</Btn>
+      <Btn busy={busy} onClick={onAction}>{action}</Btn>
     </div>
   )
 }
@@ -149,9 +154,9 @@ export function DayToast({ children, onUndo }: { children: ReactNode; onUndo?: (
 
 /* ---- Buttons ---- */
 
-export function Btn({ children, onClick, tone = "main", size }: { children: ReactNode; onClick?: () => void; tone?: "main" | "quiet"; size?: "sm" }) {
+export function Btn({ children, onClick, tone = "main", size, busy }: { children: ReactNode; onClick?: () => void; tone?: "main" | "quiet"; size?: "sm"; busy?: boolean }) {
   return (
-    <button className="t-btn" data-tone={tone} data-size={size} onClick={onClick}>
+    <button className="t-btn" data-tone={tone} data-size={size} aria-busy={busy || undefined} disabled={busy} onClick={onClick}>
       {children}
     </button>
   )
@@ -188,14 +193,14 @@ export function Select({ value, options, label, onChange, field }: { value: stri
 
 /** Two stations, each a plain dropdown. It covers both directions. */
 export function RoutePicker({ a, b, stations, onChange }: { a: string; b: string; stations: string[]; onChange: (r: { a: string; b: string }) => void }) {
-  const options = (other: string) => stations.filter((s) => s !== other).map((s) => ({ value: s, label: s }))
+  const options = (own: string, other: string) => (stations.includes(own) ? stations : [own, ...stations]).filter((s) => s !== other).map((s) => ({ value: s, label: s }))
   return (
     <div className="t-route">
-      <Select label="Ena stationen" value={a} options={options(b)} onChange={(v) => onChange({ a: v, b })} />
+      <Select label="Ena stationen" value={a} options={options(a, b)} onChange={(v) => onChange({ a: v, b })} />
       <span>
         <Arrow to="both" />
       </span>
-      <Select label="Andra stationen" value={b} options={options(a)} onChange={(v) => onChange({ a, b: v })} />
+      <Select label="Andra stationen" value={b} options={options(b, a)} onChange={(v) => onChange({ a, b: v })} />
     </div>
   )
 }
