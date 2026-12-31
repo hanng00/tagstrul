@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 import {
-  Arrow, Avatar, Back, Btn, CardMeter, Check, FactRow, Field, Head, Heading, Money, MonthGrid, Progress, RoutePicker, Row, Select, SwitchRow, Text, TextLink,
-  Title, WeekStrip, type DayCell,
+  Arrow, Avatar, Back, Btn, CardMeter, Check, FactRow, Field, Head, Heading, HoursSlider, Legend, Money, MonthGrid, Progress, RoutePicker, Row, Select, SwitchRow, Text, TextLink,
+  Title, UsualIcon, WeekStrip, type DayCell,
 } from "@/ds/day"
 import { AllTrains, DayPanel } from "./DayPanel"
 import { HomeSections } from "./HomeSections"
-import { cardDays, clock, initials, num, PAYER, perDay, resor, STATIONS, type Card, type Commute } from "./trains"
+import { cardDays, clock, COMMON_STATIONS, initials, num, PAYER, perDay, resor, STATIONS, type Card, type Commute } from "./trains"
 import { useDays } from "./use-days"
 import type { Screen } from "./state"
 
@@ -38,21 +38,23 @@ function useCells(): DayCell[] {
     const base = { i: d.i, date: d.date, name: cal.name(d.i), future: d.future }
     const mine = picks.filter((t) => t.day === d.i)
     if (mine.length) return { ...base, tone: "picked", text: kr(mine.reduce((n, t) => n + v.kr(t), 0)) }
-    const late = v.lateOn(d.i).filter((t) => !v.taken(t))
-    if (late.length) return { ...base, tone: "open", text: kr(Math.max(...late.map(v.kr))) }
-    const done = sent.filter((t) => t.day === d.i)
-    if (!done.length) return { ...base, tone: "none" }
-    if (done.every((t) => s.denied[t.id])) return { ...base, tone: "none", text: "nej" }
-    return { ...base, tone: done.some((t) => s.paid[t.id] != null) ? "paid" : "sent", text: kr(done.reduce((n, t) => n + v.paidKr(t), 0)) }
+    const late = v.onDay(d.i).filter((t) => v.claimable(t) && !s.skipped[t.id])
+    const usual = late.filter(v.inHours)
+    if (usual.length) return { ...base, tone: "open", text: kr(Math.max(...usual.map(v.kr))) }
+    const done = sent.filter((t) => t.day === d.i).map((t) => v.status(t.id))
+    // The one furthest from done says the most: something is still on its way.
+    const status = (["sent", "paid", "denied"] as const).find((x) => done.includes(x))
+    return { ...base, tone: status ?? (late.length ? "other" : "none") }
   })
 }
 
-function HasItCome() {
+function HasItCome({ small }: { small?: boolean }) {
   const { confirmPaid, notYet } = useDays()
+  const size = small ? "sm" : undefined
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Btn onClick={confirmPaid}>Ja</Btn>
-      <Btn tone="quiet" onClick={notYet}>
+      <Btn size={size} onClick={confirmPaid}>Ja</Btn>
+      <Btn size={size} tone="quiet" onClick={notYet}>
         Inte än
       </Btn>
     </div>
@@ -61,88 +63,87 @@ function HasItCome() {
 
 const shareText = (paid: number) => (paid >= 1 ? "Ditt Movingo-kort har betalat sig självt" : `${Math.round(paid * 100)} % av ditt Movingo-kort är tillbaka`)
 
-function MoneySoFar() {
-  const { v, go } = useDays()
-  return (
-    <button className="mt-4 block w-full border-y border-border py-3" onClick={() => go("money")}>
-      <span className="flex items-center justify-between font-[650]">
-        {v.cardShare ? shareText(v.cardShare.paid) : "Dina pengar"}
+/** What's left to claim, in one line. */
+function useNow(): { title: string; ask?: boolean; retry?: boolean } {
+  const { s, v } = useDays()
+  if (s.picks.length && !s.cards.length) return { title: `${num(v.sum(s.picks))} kr väntar på dig` }
+  if (v.pending) return { title: "Letar efter dina tåg" }
+  if (v.anyFailed && !v.left.length) return { title: "Vi når inte tågdatan", retry: true }
+  if (v.left.length) return { title: `${num(v.left.reduce((n, t) => n + v.kr(t), 0))} kr att hämta` }
+  if (v.due.length) return { title: `Har ${num(v.sum(v.due))} kr kommit?`, ask: true }
+  return { title: "Du är ikapp" }
+}
+
+/** Their commute, and the hours the month and the list go by. */
+function CommuteLine() {
+  const { s, v, openCommute, go } = useDays()
+  const [c, ...more] = s.commutes
+  if (more.length)
+    return (
+      <button className="t-line" onClick={() => go("profile")}>
+        <UsualIcon /> {s.commutes.length} sträckor
         <i className="t-chevron" />
-      </span>
-      {v.cardShare && (
-        <span className="my-2 block">
-          <CardMeter {...v.cardShare} />
+      </button>
+    )
+  const back = v.dirTo(c)
+  const leg = (dir: 0 | 1, to: string) => {
+    const h = c.hours[dir]
+    return (
+      h && (
+        <span aria-label={`Mot ${to} ${h[0]} till ${h[1]}`}>
+          <Arrow to={dir === back ? "left" : "right"} /> {h[0]}–{h[1]}
         </span>
-      )}
-      <span className="t-quiet t-small block">
-        <b className="t-strong">{num(v.sum(v.paidIds, v.paidKr))} kr</b> har kommit, <b className="t-strong">{num(v.sum(v.wayIds))} kr</b> på väg
+      )
+    )
+  }
+  return (
+    <button className="t-line" onClick={() => openCommute(0)}>
+      <span className="!block truncate">
+        {c.a}–{c.b}
       </span>
+      {leg((1 - back) as 0 | 1, c.b)}
+      {leg(back, c.a)}
+      <i className="t-chevron" />
     </button>
   )
 }
 
-function MemberTop() {
-  const { s, v, retry } = useDays()
-  const left = v.left.reduce((n, t) => n + v.kr(t), 0)
-  if (s.picks.length && !s.cards.length)
-    return (
-      <>
-        <Title>{num(v.sum(s.picks))} kr väntar på dig</Title>
-        <Text className="mt-2">{s.person.name ? "Resorna är sparade. Bara ditt Movingo-nummer är kvar." : "Resorna är sparade. Två korta frågor är kvar."}</Text>
-      </>
-    )
-  if (v.pending)
-    return (
-      <>
-        <Title>Vi letar efter dina tåg</Title>
-        <Text className="mt-2">Det tar några sekunder.</Text>
-      </>
-    )
-  if (v.anyFailed && !v.left.length)
-    return (
-      <>
-        <Title>Vi når inte tågdatan just nu</Title>
-        <TextLink onClick={retry}>Försök igen</TextLink>
-      </>
-    )
-  if (v.left.length)
-    return (
-      <>
-        <Title>{num(left)} kr kan vara dina</Title>
-        <Text className="mt-2">{v.left.length === 1 ? "Ett tåg på din vanliga tid var sent." : `${v.left.length} tåg på dina vanliga tider var sena.`}</Text>
-      </>
-    )
-  if (v.due.length)
-    return (
-      <>
-        <Title>Har {num(v.sum(v.due))} kr kommit?</Title>
-        <Text className="mt-2 mb-4">Titta i Swish efter {v.payers(v.due)}.</Text>
-        <HasItCome />
-      </>
-    )
-  return (
-    <>
-      <Title>Du är ikapp</Title>
-      <Text className="mt-2">{s.notify ? "Vi säger till nästa gång ditt tåg blir sent." : "Titta in när ditt tåg har varit sent."}</Text>
-    </>
-  )
-}
-
+/** Everything needed to claim fits the first screen: what's left, the month and the day's trains. */
 function MemberDays() {
-  const { s, v, go, look, pickDay } = useDays()
+  const { s, v, go, pickDay, lookAtMine, retry } = useDays()
   const cells = useCells()
+  const now = useNow()
   return (
     <>
-      <Head right={<Avatar initials={initials(s.person.name)} onClick={() => go("profile")} />} />
-      <div className="mt-2">
-        <MemberTop />
+      <div className="t-now">
+        <Title size="day">{now.title}</Title>
+        <Avatar initials={initials(s.person.name)} onClick={() => go("profile")} />
       </div>
-      {v.sentIds.length > 0 && <MoneySoFar />}
-      <div className="my-4">
-        <RoutePicker {...s.commutes[0]} stations={STATIONS} onChange={look} />
-      </div>
+      {now.retry && <TextLink onClick={retry}>Försök igen</TextLink>}
+      {now.ask && (
+        <div className="mb-2">
+          <Text small className="mb-2">
+            Titta i Swish efter {v.payers(v.due)}.
+          </Text>
+          <HasItCome small />
+        </div>
+      )}
+      {v.sentIds.length > 0 && (
+        <button className="t-line" data-quiet onClick={() => go("money")}>
+          <span className="!block truncate">
+            <b className="t-strong">{num(v.sum(v.paidIds, v.paidKr))} kr</b> tillbaka
+            {v.cardShare && `, ${Math.round(v.cardShare.paid * 100)} % av kortet`}
+          </span>
+          <i className="t-chevron" />
+        </button>
+      )}
+      <CommuteLine />
       <MonthGrid days={cells} selected={s.sel} onPick={pickDay} />
+      <Legend days={cells} />
       <DayPanel />
+      <div className="mt-6 border-t border-border">
+        <Row title="Vad ger en annan sträcka?" note="Se en hel månad, för dig eller en vän" onClick={lookAtMine} />
+      </div>
     </>
   )
 }
@@ -173,8 +174,8 @@ function GuestDays() {
               <Text className="t-lead mt-2">Åker du på Movingo? Välj en dag du åkte.</Text>
             </>
           )}
-          <div className="mt-5 mb-5">
-            <RoutePicker {...s.route} stations={STATIONS} onChange={setRoute} />
+          <div className="mt-4 mb-3">
+            <RoutePicker {...s.route} stations={STATIONS} common={COMMON_STATIONS} onChange={setRoute} />
           </div>
         </div>
         <div id="dagar">
@@ -208,7 +209,7 @@ function PeekMonth() {
   const total = late.reduce((n, t) => n + v.kr(t), 0)
   const cells: DayCell[] = cal.days.map((d) => {
     const kr = v.peekDay(d.i).filter((t) => t.pays).reduce((n, t) => n + v.kr(t), 0)
-    return { i: d.i, date: d.date, name: cal.name(d.i), future: d.future, tone: kr ? "sent" : "none", text: kr ? (kr < 100 ? `${kr} kr` : `${kr}`) : undefined }
+    return { i: d.i, date: d.date, name: cal.name(d.i), future: d.future, tone: kr ? "open" : "none", text: kr ? (kr < 100 ? `${kr} kr` : `${kr}`) : undefined }
   })
   const day = v.peekDay(s.sel)
   return (
@@ -236,7 +237,7 @@ function PeekMonth() {
         </>
       )}
       <div className="my-4">
-        <RoutePicker a={q.a} b={q.b} stations={STATIONS} onChange={look} />
+        <RoutePicker a={q.a} b={q.b} stations={STATIONS} common={COMMON_STATIONS} onChange={look} />
       </div>
       {!none && trains.length > 0 && (
         <>
@@ -308,7 +309,7 @@ function CardRoute({ card, saved = false }: { card: Partial<Card>; saved?: boole
       <Text small className="mb-1.5">
         Kortets sträcka
       </Text>
-      <RoutePicker {...r} stations={STATIONS} onChange={(x) => setCardRoute(x, saved)} />
+      <RoutePicker {...r} stations={STATIONS} common={COMMON_STATIONS} onChange={(x) => setCardRoute(x, saved)} />
     </div>
   )
 }
@@ -675,51 +676,45 @@ export function CommuteScreen() {
   if (!s.commute) return null
   const { draft, index, from } = s.commute
   const back = v.dirTo(draft)
-  const hours = Array.from({ length: 18 }, (_, i) => ({ value: String(i + 5), label: String(i + 5) }))
   const leg = (dir: 0 | 1, to: string) => {
     const h = draft.hours[dir]
+    const { late, caught, ready } = v.caught(draft, dir)
     return (
-      <div className="border-b border-border pb-1">
-        <SwitchRow
-          title={
-            <span className="t-inline">
-              <Arrow to={dir === back ? "left" : "right"} /> {to}
-            </span>
-          }
-          on={!!h}
-          onChange={() => toggleHours(dir)}
-        />
+      <div className="t-leg">
+        <div>
+          <span className="t-inline">
+            <Arrow to={dir === back ? "left" : "right"} /> {to}
+          </span>
+          {h ? <b>{h[0]}–{h[1]}</b> : <TextLink onClick={() => toggleHours(dir)}>Lägg till tid</TextLink>}
+        </div>
         {h && (
-          <div className="t-quiet my-2.5 flex items-center gap-2.5">
-            mellan
-            <div className="w-[84px]">
-              <Select label="Från klockan" value={String(h[0])} options={hours} onChange={(x) => setHours(dir, 0, Number(x))} />
+          <>
+            <HoursSlider value={h} label={`Mot ${to}`} onChange={(x) => setHours(dir, x)} />
+            <div className="flex items-center justify-between gap-3">
+              <Text small>{!ready ? "Räknar tågen…" : late ? `${caught} av ${late} sena tåg senaste månaden` : "Inga sena tåg senaste månaden"}</Text>
+              {draft.hours[(1 - dir) as 0 | 1] && <TextLink onClick={() => toggleHours(dir)}>Ta bort</TextLink>}
             </div>
-            och
-            <div className="w-[84px]">
-              <Select label="Till klockan" value={String(h[1])} options={hours} onChange={(x) => setHours(dir, 1, Number(x))} />
-            </div>
-          </div>
+          </>
         )}
       </div>
     )
   }
   return (
     <>
-      <BackTo to={from}>{from === "done" ? "Tillbaka" : "Din profil"}</BackTo>
+      <BackTo to={from}>{from === "done" ? "Tillbaka" : from === "days" ? "Dina dagar" : "Din profil"}</BackTo>
       <Title>{index == null ? "Ny sträcka" : "Din pendling"}</Title>
-      <Text className="mt-2">Ungefär när du åker räcker. Du säger vilket tåg det var när ett blir sent.</Text>
-      <div className="my-5">
-        <RoutePicker a={draft.a} b={draft.b} stations={STATIONS} onChange={moveCommute} />
+      <Text className="mt-2 mb-5">Ungefär när du åker. Då visar vi de sena tågen på dina tider först.</Text>
+      <div className="t-commute">
+        <RoutePicker a={draft.a} b={draft.b} stations={STATIONS} common={COMMON_STATIONS} onChange={moveCommute} />
+        {v.noTrains(draft) ? (
+          <Text className="mt-4">Inga direkttåg här. Välj den del av resan där tåget kan bli sent.</Text>
+        ) : (
+          <>
+            {leg((1 - back) as 0 | 1, draft.b)}
+            {leg(back, draft.a)}
+          </>
+        )}
       </div>
-      {v.noTrains(draft) ? (
-        <Text>Inga direkttåg här. Välj den del av resan där tåget kan bli sent.</Text>
-      ) : (
-        <>
-          {leg((1 - back) as 0 | 1, draft.b)}
-          {leg(back, draft.a)}
-        </>
-      )}
       {index != null && s.commutes.length > 1 && <TextLink onClick={removeCommute}>Ta bort sträckan</TextLink>}
     </>
   )

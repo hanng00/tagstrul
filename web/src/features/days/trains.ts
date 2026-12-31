@@ -71,11 +71,14 @@ export interface Card extends Route {
 
 /** Stations a Movingo card reaches, by the name the backend knows them by. */
 const FULL_NAMES = [
-  "Arboga", "Arlanda C", "Bålsta", "Enköping", "Eskilstuna C", "Flemingsberg", "Flen", "Gnesta", "Gävle C", "Hallsberg", "Heby", "Hälleforsnäs",
-  "Katrineholm C", "Knivsta", "Kolbäck", "Kolmården", "Kungsör", "Kvicksund", "Köping", "Linköping C", "Läggesta", "Morgongåva", "Märsta",
-  "Norrköping C", "Nykvarn", "Nyköping C", "Ransta", "Sala", "Skyttorp", "Stockholm C", "Storvreta", "Strängnäs", "Södertälje Syd", "Tierp",
-  "Uppsala C", "Vagnhärad", "Vattholma", "Vingåker", "Västerås C", "Örbyhus", "Örebro C",
-]
+  "Arboga", "Arlanda C", "Barkarby", "Bålsta", "Enköping", "Eskilstuna C", "Flemingsberg", "Flen", "Furuvik", "Gnesta", "Gävle C", "Hallsberg", "Heby",
+  "Hälleforsnäs", "Katrineholm C", "Knivsta", "Kolbäck", "Kolmården", "Kumla", "Kungsör", "Kvicksund", "Köping", "Laxå", "Linköping C", "Läggesta",
+  "Marma", "Mehedeby", "Morgongåva", "Märsta", "Norrköping C", "Nykvarn", "Nyköping C", "Ransta", "Sala", "Skutskär", "Skyttorp", "Stockholm C",
+  "Storvreta", "Strängnäs", "Sundbyberg", "Södertälje Syd", "Tierp", "Tobo", "Uppsala C", "Vagnhärad", "Vattholma", "Vingåker", "Västerås C",
+  "Älvkarleby", "Örbyhus", "Örebro C", "Örebro S",
+].sort((a, b) => a.localeCompare(b, "sv"))
+/** First in the station list. */
+export const COMMON_STATIONS = ["Stockholm", "Uppsala", "Västerås", "Enköping", "Eskilstuna"]
 const fullNames = new Map<string, string>()
 
 /** "Stockholm C" is shown as Stockholm. */
@@ -105,6 +108,9 @@ export const dirTo = (r: Route): 0 | 1 => (ends(routeKey(r.a, r.b))[0] === r.a ?
 export const cardDays = (n: number) => (n >= 365 ? 365 : n >= 90 ? 90 : 30)
 export const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
 export const perDay = (c: Pick<Card, "price" | "days" | "per">) => c.price / (c.per ?? c.days)
+/** Every Movingo is valid on SJ's trains here. On its other lines only Movingo Alla sträckor is (malardalstrafik.se, exceptions and restrictions). */
+const SJ_ANY_MOVINGO = ["Barkarby", "Sundbyberg", "Bålsta", "Enköping", "Västerås", "Köping", "Arboga", "Örebro", "Örebro S", "Kumla", "Laxå"]
+export const needsAllRoutes = (t: Train) => t.operator === "sj" && !SJ_ANY_MOVINGO.includes(t.from) && !SJ_ANY_MOVINGO.includes(t.to)
 export const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`
 export const num = (n: number) => n.toLocaleString("sv-SE")
 export const resor = (n: number) => (n === 1 ? "1 resa" : `${n} resor`)

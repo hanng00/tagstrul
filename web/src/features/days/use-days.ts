@@ -351,18 +351,12 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
         change((d, v) => {
           const first = d.commutes[0]
           const extra = { a: first.a, b: first.a === "Knivsta" ? "Uppsala" : "Knivsta" }
-          const from = d.screen === "done" ? "done" : "profile"
+          const from = d.screen === "done" || d.screen === "days" ? d.screen : "profile"
           goTo(d, "commute")
           d.commute = { index, from, draft: index == null ? { ...extra, hours: v.defaultHours(extra) } : structuredClone(d.commutes[index]) }
         }),
       moveCommute: (r: Route) => change((d) => void (d.commute && (d.commute.draft = moveCommute(d.commute.draft, r)))),
-      setHours: (dir: 0 | 1, end: 0 | 1, value: number) =>
-        change((d) => {
-          const h = d.commute?.draft.hours[dir]
-          if (!h) return
-          h[end] = value
-          if (h[1] <= h[0]) h[1 - end] = end ? h[1] - 1 : h[0] + 1
-        }),
+      setHours: (dir: 0 | 1, hours: [number, number]) => change((d) => void (d.commute && (d.commute.draft.hours[dir] = hours))),
       toggleHours: (dir: 0 | 1) =>
         change((d, v) => {
           if (!d.commute) return
@@ -385,7 +379,7 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
       removeCommute: () =>
         change((d) => {
           if (d.commute?.index != null) d.commutes.splice(d.commute.index, 1)
-          goTo(d, "profile", true)
+          goTo(d, d.commute?.from ?? "profile", true)
           say(d, "Sträckan är borttagen")
         }),
       /** The card being filled in, or the saved one, changes route. A known 30-day price follows. */

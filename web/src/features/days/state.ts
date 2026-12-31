@@ -60,7 +60,7 @@ export interface State {
   just: { ids: string[]; kr: number } | null
   /** Day no saved card covers. */
   needDay: number | null
-  commute: { index: number | null; draft: Commute; from: "profile" | "done" } | null
+  commute: { index: number | null; draft: Commute; from: "profile" | "done" | "days" } | null
   form: Record<string, string>
   undo: Partial<State> | null
   toast: { text: string; undo?: boolean; n: number } | null
@@ -134,6 +134,13 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
     : []
   const due = s.answering ? [s.answering] : wayIds.filter((id) => !s.snoozed[id] && s.sent[id] <= cal.today - 7)
   const payers = (ids: string[]) => [...new Set(ids.map((id) => PAYER[find(id).operator]))].join(" och ") || PAYER.malartag
+  const status = (id: string) => (s.denied[id] ? "denied" : s.paid[id] != null ? "paid" : "sent") as "denied" | "paid" | "sent"
+  /** Late weekday trains one way on a commute, and how many of them its hours catch. */
+  const caught = (c: Commute, dir: 0 | 1) => {
+    const h = c.hours[dir]
+    const late = cal.days.filter((d) => !cal.weekend(d.i)).flatMap((d) => (trains(c)[d.i] ?? []).filter((t) => t.dir === dir && t.pays))
+    return { late: late.length, caught: late.filter((t) => h && t.dep >= h[0] * 60 && t.dep < h[1] * 60).length, ready: !cal.days.some((d) => !d.future && source.live?.loading(c, d.i)) }
+  }
   /** The trip a tip to a friend is about: the newest one claimed. */
   const shareable = [...wayIds, ...paidIds].map(find).sort((p, q) => q.day - p.day)[0] ?? (s.live ? find(s.live) : undefined)
   const latestCard = s.cards.at(-1)
@@ -183,7 +190,7 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
   const failed = (i: number) => routes.some((r) => source.live?.failed(r, i))
   const tip = s.tip && onDay(s.tip.day).find((t) => t.time === s.tip!.time && t.to === s.tip!.to)
   return {
-    loading, failed, shareable, tip: tip ?? null,
+    loading, failed, shareable, status, caught, tip: tip ?? null,
     /** Some days are still on their way. */
     pending: cal.days.some((d) => loading(d.i)),
     anyFailed: cal.days.some((d) => failed(d.i)),

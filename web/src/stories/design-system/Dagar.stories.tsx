@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import {
-  Btn, CardMeter, Direction, FactRow, Faq, Field, Heading, Late, Money, MonthGrid, Progress, RoutePicker, Row, Segments, Struck, SwitchRow, Text, TextLink, Title,
+  Btn, CardMeter, Direction, FactRow, Faq, Field, Heading, HoursSlider, Late, Legend, Money, MonthGrid, Progress, RoutePicker, Row, Segments, Struck, SwitchRow, Text, TextLink, Title,
   TrainInfo, TrainRow, WeekStrip, type DayCell,
 } from "@/ds/day"
 import { createCalendar } from "@/features/days/calendar"
-import { STATIONS } from "@/features/days/trains"
+import { COMMON_STATIONS, STATIONS } from "@/features/days/trains"
 import { sampleTrains } from "../fixtures/dayTrains"
 
 /** The parts of the new look. Every screen under Flöden is built from these and nothing else. */
@@ -72,7 +72,7 @@ function Trains() {
         <TrainInfo reason="Signalfel">Mälartåg 810.</TrainInfo>
       </TrainRow>
       <Direction to="left">Uppsala</Direction>
-      <TrainRow time="16:41" delay={26} plannedArrival="17:19" arrival="17:45" kr={43} tone="past" status="På väg" />
+      <TrainRow time="16:41" delay={26} plannedArrival="17:19" arrival="17:45" kr={43} tone="past" status="sent" />
       <TrainRow time="17:11" delay={0} tone="quiet" />
     </>
   )
@@ -84,7 +84,7 @@ export const Tag: Story = { name: "Tåg", render: () => <Trains /> }
 const cal = createCalendar(sampleTrains.now)
 const sample: DayCell[] = cal.days.map((d) => ({
   i: d.i, date: d.date, name: cal.name(d.i), future: d.future,
-  ...(d.future || d.weekday > 4 || d.i % 3 === 0 ? { tone: "none" as const } : d.i < 14 ? { tone: "paid" as const, text: "43 kr" } : d.i < 20 ? { tone: "sent" as const, text: "64 kr" } : d.i === 28 ? { tone: "picked" as const, text: "85 kr" } : { tone: "open" as const, text: "43 kr" }),
+  ...(d.future || d.weekday > 4 || d.i % 3 === 0 ? { tone: "none" as const } : d.i < 14 ? { tone: "paid" as const } : d.i < 20 ? { tone: "sent" as const } : d.i === 28 ? { tone: "picked" as const, text: "85 kr" } : { tone: "open" as const, text: "43 kr" }),
 }))
 
 function Days() {
@@ -92,7 +92,7 @@ function Days() {
   return (
     <>
       <Part name="WeekStrip, för den som är ny"><WeekStrip days={sample} selected={sel} title={cal.weekName(cal.weekOf(sel))} onPick={setSel} onWeek={(w) => w !== cal.weekOf(sel) && setSel(Math.min(cal.today, w * 7 + 1))} /></Part>
-      <Part name="MonthGrid, för den som kommer tillbaka. Dra fingret över den"><MonthGrid days={sample} selected={sel} onPick={setSel} /></Part>
+      <Part name="MonthGrid och Legend, för den som kommer tillbaka"><MonthGrid days={sample} selected={sel} onPick={setSel} /><Legend days={sample} /></Part>
     </>
   )
 }
@@ -100,13 +100,15 @@ export const Dagarna: Story = { render: () => <Days /> }
 
 function Controls() {
   const [route, setRoute] = useState({ a: "Uppsala", b: "Stockholm" })
+  const [hours, setHours] = useState<[number, number]>([7, 9])
   const [on, setOn] = useState(true)
   const [seg, setSeg] = useState("a")
   const [edit, setEdit] = useState(false)
   const [swish, setSwish] = useState("070-123 45 67")
   return (
     <>
-      <Part name="RoutePicker"><RoutePicker {...route} stations={STATIONS} onChange={setRoute} /></Part>
+      <Part name="RoutePicker"><RoutePicker {...route} stations={STATIONS} common={COMMON_STATIONS} onChange={setRoute} /></Part>
+      <Part name="HoursSlider"><HoursSlider value={hours} label="Mot Stockholm" onChange={setHours} /></Part>
       <Part name="Btn"><div className="grid gap-2.5"><Btn>Hämta pengarna</Btn><Btn tone="quiet">Inte nu</Btn><TextLink center onClick={() => {}}>Fortsätt senare</TextLink></div></Part>
       <Part name="Segments"><Segments value={seg} onChange={setSeg} options={[{ value: "a", label: "Stockholm" }, { value: "b", label: "Uppsala" }]} /></Part>
       <Part name="Field"><Field label="Namn" placeholder="För- och efternamn" /></Part>

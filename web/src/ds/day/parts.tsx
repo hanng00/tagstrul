@@ -1,5 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type InputHTMLAttributes, type PointerEvent, type ReactNode } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
+import { StatusIcon, UsualIcon, type Status } from "./icons"
 import { useCount } from "./use-count"
 import "./day.css"
 
@@ -12,7 +13,7 @@ export function Money({ value }: { value: number }) {
   return <p className="t-money">{sv(useCount(value))} kr</p>
 }
 
-export function Title({ children, size = "lg", as: As = "h1" }: { children: ReactNode; size?: "lg" | "md" | "sm"; as?: "h1" | "h2" }) {
+export function Title({ children, size = "lg", as: As = "h1" }: { children: ReactNode; size?: "lg" | "md" | "day" | "sm"; as?: "h1" | "h2" }) {
   return (
     <As className="t-title" data-size={size}>
       {children}
@@ -191,20 +192,6 @@ export function Select({ value, options, label, onChange, field }: { value: stri
   )
 }
 
-/** Two stations, each a plain dropdown. It covers both directions. */
-export function RoutePicker({ a, b, stations, onChange }: { a: string; b: string; stations: string[]; onChange: (r: { a: string; b: string }) => void }) {
-  const options = (own: string, other: string) => (stations.includes(own) ? stations : [own, ...stations]).filter((s) => s !== other).map((s) => ({ value: s, label: s }))
-  return (
-    <div className="t-route">
-      <Select label="Ena stationen" value={a} options={options(a, b)} onChange={(v) => onChange({ a: v, b })} />
-      <span>
-        <Arrow to="both" />
-      </span>
-      <Select label="Andra stationen" value={b} options={options(b, a)} onChange={(v) => onChange({ a, b: v })} />
-    </div>
-  )
-}
-
 /* ---- Days ---- */
 
 export interface DayCell {
@@ -213,43 +200,28 @@ export interface DayCell {
   /** Full date, for screen readers. */
   name: string
   future?: boolean
-  /** none: nothing late. open: money to claim. picked, sent, paid: how far it has come. */
-  tone: "none" | "open" | "picked" | "sent" | "paid"
+  /** none: nothing late. other: late, but outside their hours. open: money to claim. The rest: how far it has come. */
+  tone: "none" | "open" | "picked" | Status
   text?: string
 }
 
+const TONE_NAMES = { open: "Att kräva", sent: "Krävd", paid: "Betald", denied: "Fick nej", other: "Andra tider" } as const
 const WEEKDAYS = ["mån", "tis", "ons", "tor", "fre", "lör", "sön"]
 
 function Day({ day, weekday, selected, onPick }: { day: DayCell; weekday?: string; selected: boolean; onPick: (i: number) => void }) {
   return (
-    <button className="t-day" data-day={day.i} data-tone={day.tone} disabled={day.future} aria-current={selected ? "date" : undefined} aria-label={[day.name, day.text].filter(Boolean).join(", ")} onClick={() => onPick(day.i)}>
+    <button className="t-day" data-tone={day.tone} disabled={day.future} aria-current={selected ? "date" : undefined} aria-label={[day.name, day.tone in TONE_NAMES && TONE_NAMES[day.tone as keyof typeof TONE_NAMES], day.text].filter(Boolean).join(", ")} onClick={() => onPick(day.i)}>
       {weekday && <em>{weekday}</em>}
       <b>{day.date}</b>
-      {day.text && <span>{day.text}</span>}
+      {day.text ? <span>{day.text}</span> : day.tone !== "none" && day.tone !== "open" && day.tone !== "picked" && <StatusIcon status={day.tone} />}
     </button>
   )
 }
 
-/** A month in one view. Slide a finger over it and the day follows. */
+/** A month in one view. A day is picked by a tap, never by scrolling past it. */
 export function MonthGrid({ days, selected, onPick }: { days: DayCell[]; selected: number; onPick: (i: number) => void }) {
-  const drag = useRef(false)
-  const move = (e: PointerEvent) => {
-    if (!drag.current || !e.buttons) return
-    const day = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLButtonElement>(".t-day:not(:disabled)")
-    if (day) onPick(Number(day.dataset.day))
-  }
   return (
-    <div
-      className="t-month"
-      onPointerDown={(e) => {
-        drag.current = true
-        if (e.target instanceof Element && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId)
-      }}
-      onPointerMove={move}
-      onPointerUp={() => (drag.current = false)}
-      onPointerCancel={() => (drag.current = false)}
-      onPointerLeave={() => (drag.current = false)}
-    >
+    <div className="t-month">
       {WEEKDAYS.map((d) => (
         <i key={d}>{d}</i>
       ))}
@@ -258,6 +230,22 @@ export function MonthGrid({ days, selected, onPick }: { days: DayCell[]; selecte
       ))}
       <div className="t-ring" style={{ "--col": selected % 7, "--row": Math.floor(selected / 7) } as CSSProperties} />
     </div>
+  )
+}
+
+/** What the marks in the month mean. Only the ones that are there. */
+export function Legend({ days }: { days: DayCell[] }) {
+  const tones = (["open", "sent", "paid", "denied", "other"] as const).filter((t) => days.some((d) => d.tone === t))
+  if (!tones.length) return null
+  return (
+    <p className="t-legend">
+      {tones.map((t) => (
+        <span key={t}>
+          {t === "open" ? <i /> : <StatusIcon status={t} />}
+          {TONE_NAMES[t]}
+        </span>
+      ))}
+    </p>
   )
 }
 
@@ -335,6 +323,11 @@ export function Direction({ to, children }: { to: "left" | "right"; children: Re
 
 export interface TrainRowProps {
   time: string
+  /** Which way it goes, as in the route picker. */
+  to?: "left" | "right"
+  toName?: string
+  /** Inside the hours they usually travel. */
+  usual?: boolean
   /** Minutes late when you got there. */
   delay: number
   cancelled?: boolean
@@ -348,17 +341,22 @@ export interface TrainRowProps {
   tone?: "open" | "past" | "quiet"
   kr?: number
   picked?: boolean
-  status?: string
+  status?: Exclude<Status, "other">
   /** Unfolds under the row. */
   open?: boolean
   onClick?: () => void
   children?: ReactNode
 }
 
-export function TrainRow({ time, delay, cancelled, plannedArrival, arrival, next, atLeast, tone = "open", kr = 0, picked, status, open, onClick, children }: TrainRowProps) {
+export function TrainRow({ time, to, toName, usual, delay, cancelled, plannedArrival, arrival, next, atLeast, tone = "open", kr = 0, picked, status, open, onClick, children }: TrainRowProps) {
   const quiet = tone === "quiet"
   const row = (
     <>
+      {to && (
+        <span className="t-train-to" role="img" aria-label={`mot ${toName}`}>
+          <Arrow to={to} />
+        </span>
+      )}
       <span className="t-train-time">{cancelled ? <Struck>{time}</Struck> : time}</span>
       <span className="t-train-what">
         {quiet ? (
@@ -388,9 +386,16 @@ export function TrainRow({ time, delay, cancelled, plannedArrival, arrival, next
           {sv(kr)} kr
         </span>
       )}
-      {tone === "past" && (
+      {quiet && usual && (
+        <span className="t-train-usual" role="img" aria-label="På dina tider">
+          <UsualIcon />
+        </span>
+      )}
+      {tone === "past" && status && (
         <span className="t-train-status">
-          {status}
+          <span className="t-inline">
+            <StatusIcon status={status} /> {{ sent: "Krävd", paid: "Betald", denied: "Fick nej" }[status]}
+          </span>
           <br />
           {sv(kr)} kr
         </span>
