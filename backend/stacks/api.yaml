@@ -543,6 +543,45 @@ Resources:
       BuildProperties:
         Sourcemap: true
 
+  GetRouteRanking:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/features/stats/GetRouteRanking.handler
+      Timeout: 29
+      MemorySize: 2048
+      Environment:
+        Variables:
+          ARCHIVE_BUCKET: !Ref ArchiveBucketName
+          TRAFIKVERKET_API_KEY_PARAMETER: !Ref TrafikverketApiKeyParameter
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref ArchiveBucketName
+        - Statement:
+            - Sid: ReadTrafikverketApiKey
+              Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${TrafikverketApiKeyParameter}
+            - Sid: DecryptWithDefaultSsmKey
+              Effect: Allow
+              Action: kms:Decrypt
+              Resource: !Sub arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Api
+            Path: /public/route-ranking
+            Method: GET
+            Auth:
+              Authorizer: NONE
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Sourcemap: true
+
   GetTrains:
     Type: AWS::Serverless::Function
     Properties:
