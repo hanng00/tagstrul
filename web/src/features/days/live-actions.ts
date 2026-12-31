@@ -186,7 +186,7 @@ export function liveActions(
     const s = now()
     const v = see(s)
     if (!complete(s)) return change((d) => goTo(d, "who"))
-    if (!s.cards.length || s.picks.some((id) => !v.cardFor(v.find(id).day))) return base.send()
+    if (!s.cards.length || s.picks.some((id) => !v.covered(v.find(id)))) return base.send()
     void claimAndStay([...s.picks])
   }
 
@@ -247,7 +247,7 @@ export function liveActions(
       const s = now()
       if (!s.live) return
       const v = see(s)
-      if (complete(s) && v.cardFor(v.find(s.live).day)) return void claimAndStay([s.live])
+      if (complete(s) && v.covered(v.find(s.live))) return void claimAndStay([s.live])
       change((d) => {
         d.picks = [d.live!]
         goTo(d, "days")

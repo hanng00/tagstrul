@@ -11,9 +11,22 @@ export interface CalendarDay {
   future: boolean
 }
 
+/** One month as the calendar shows it. Days are places in the list, negative before it starts. */
+export interface Month {
+  key: string
+  name: string
+  first: number
+  days: number
+  /** Empty places before the 1st. */
+  offset: number
+}
+
 export type Calendar = ReturnType<typeof createCalendar>
 
-/** The days someone can still claim for, as whole weeks from Monday to Sunday. A day is its place in the list. */
+/**
+ * The days someone can still claim for, as whole weeks from Monday to Sunday. A day is its place in the
+ * list. Days before the list have negative places: they can be looked at but not claimed.
+ */
 export function createCalendar(now: Date) {
   const at = (from: Date, n: number) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + n, 12)
   const oldest = at(now, -CLAIM_DAYS)
@@ -28,8 +41,26 @@ export function createCalendar(now: Date) {
   })
   const date = (i: number) => `${dateAt(i).getDate()} ${MONTHS[dateAt(i).getMonth()]}`
   const name = (i: number) => `${WEEKDAYS[(dateAt(i).getDay() + 6) % 7]} ${date(i)}`
+  /** Every month from the one day i is in to this one. */
+  const months = (i: number): Month[] => {
+    const from = dateAt(Math.min(i, today))
+    const n = (now.getFullYear() - from.getFullYear()) * 12 + now.getMonth() - from.getMonth() + 1
+    return Array.from({ length: n }, (_, k) => {
+      const d = new Date(from.getFullYear(), from.getMonth() + k, 1, 12)
+      const name = MONTHS[d.getMonth()]
+      return {
+        key: `${d.getFullYear()}-${d.getMonth() + 1}`,
+        name: name[0].toUpperCase() + name.slice(1) + (d.getFullYear() === now.getFullYear() ? "" : ` ${d.getFullYear()}`),
+        first: index(d),
+        days: new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(),
+        offset: (d.getDay() + 6) % 7,
+      }
+    })
+  }
   return {
     today,
+    months,
+    dayOfMonth: (i: number) => dateAt(i).getDate(),
     weeks,
     days,
     date,

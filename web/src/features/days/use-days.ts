@@ -4,7 +4,7 @@ import { fresh, returning, SAMPLE_PERSON, view, type Screen, type State, type Vi
 import type { DaysBackend } from "./backend"
 import { liveActions, saveChanges } from "./live-actions"
 import { perFor } from "./account"
-import { cardDays, cardPrice, dirTo, num, routeKey, type Card, type Commute, type Route, type TrainSource } from "./trains"
+import { cardDays, cardPrice, dirTo, num, routeKey, type Card, type Commute, type Route, type Train, type TrainSource } from "./trains"
 
 const digits = (v = "") => Number.parseInt(v.replace(/\D/g, "")) || 0
 const clearCardForm = (d: State) => {
@@ -21,6 +21,17 @@ function moveCommute(c: Commute, to: Route): Commute {
   if (back) hours[is] = back
   if (out) hours[(1 - is) as 0 | 1] = out
   return { ...to, hours }
+}
+
+/** Rough hours around the trips they picked. */
+function hoursSeen(trains: Train[]) {
+  const seen: Commute["hours"] = {}
+  for (const t of trains) {
+    const h = Math.floor(t.dep / 60)
+    const was = seen[t.dir] ?? [h, h + 2]
+    seen[t.dir] = [Math.min(was[0], h), Math.max(was[1], h + 2)]
+  }
+  return seen
 }
 
 export interface DaysOptions {
@@ -46,16 +57,27 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
 
   const draft = s.commute?.draft
   useEffect(() => {
-    source.live?.load([...(s.member ? s.commutes : [s.route]), ...(s.peek ? [s.peek] : []), ...(draft ? [draft] : [])])
-  }, [source, s.member, s.commutes, s.route, s.peek, draft])
+    source.live?.load([...(s.member ? s.commutes : [s.route]), ...(s.look ? [s.look] : []), ...(s.peek ? [s.peek] : []), ...(draft ? [draft] : [])])
+  }, [source, s.member, s.commutes, s.route, s.look, s.peek, draft])
+
+  // Older months are fetched when they are looked at.
+  const { first, days: length } = v.month
+  useEffect(() => {
+    if (!s.member || first >= 0) return
+    const from = cal.weekOf(first)
+    const weeks = Array.from({ length: cal.weekOf(first + length - 1) - from + 1 }, (_, i) => from + i)
+    source.live?.load(s.look ? [s.look] : s.commutes, weeks.filter((w) => w < 0))
+  }, [source, cal, s.member, s.commutes, s.look, first, length])
 
   // Until they choose a day, show the latest one with something to claim.
   useEffect(() => {
     if (s.touched || s.screen !== "days") return
     let sel: number | undefined
     if (s.member) {
-      if (v.pending) return
-      sel = v.left.at(-1)?.day
+      const older = cal.daysLeft(v.month.first + v.month.days - 1) < 0
+      if (older ? v.monthDays.some(v.loading) : v.pending) return
+      const picked = s.picks.at(-1)
+      sel = older ? v.bestDay(v.month) : picked ? v.find(picked).day : v.locked ? cal.days.filter((d) => v.lateOn(d.i).length).at(-1)?.i : v.left.at(-1)?.day
     } else if (!s.tip) {
       for (let i = s.peek ? cal.today : cal.today - 1; i >= 0 && sel == null; i--) {
         if (v.loading(i)) return
@@ -88,9 +110,7 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
       d.toast = { text, undo, n: (d.toast?.n ?? 0) + 1 }
     }
     const goTo = (d: State, screen: Screen, back = false) => {
-      const wasPeek = !!d.peek
       Object.assign(d, { screen, back, toast: null, problem: null, answering: null, peek: null, edit: null, asking: null, open: null, more: false })
-      if (wasPeek && d.member) d.sel = see(d).left.at(-1)?.day ?? cal.today
       if (screen === "all") {
         const t = see(d).lateOn(d.sel)[0]
         d.segment = t ? t.route + t.dir : null
@@ -111,13 +131,16 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
     const trySend = (d: State) => {
       const w = see(d)
       if (!d.person.name || !d.person.swish || !d.person.personalNumber) return goTo(d, "who")
-      if (!d.cards.length) return goTo(d, "card")
-      const uncovered = d.picks.map(w.find).filter((t) => !w.cardFor(t.day)).sort((p, q) => p.day - q.day)[0]
+      if (!d.cards.length && !w.locked) return goTo(d, "card")
+      const uncovered = d.picks.map(w.find).filter((t) => !w.covered(t)).sort((p, q) => p.day - q.day)[0]
       // With a backend, liveActions sends them once the card is saved.
       if (!uncovered) return backend ? goTo(d, "days") : send(d, [...d.picks])
-      const { days, per, price, a, b } = d.cards.at(-1)!
       d.needDay = uncovered.day
-      d.draftCard = { days: cardDays(days), per: per === 10 ? per : undefined, price, a, b }
+      if (w.locked) d.draftCard = { days: 30, price: cardPrice(d.look!.a, d.look!.b), ...d.look! }
+      else {
+        const { days, per, price, a, b } = d.cards.at(-1)!
+        d.draftCard = { days: cardDays(days), per: per === 10 ? per : undefined, price, a, b }
+      }
       clearCardForm(d)
       goTo(d, "nextCard")
     }
@@ -128,13 +151,7 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
       const picked = d.picks.map(w.find)
       const votes = picked.filter((t) => !cal.weekend(t.day)).reduce((n, t) => n + ((t.dep < 720 ? t.from : t.to) === d.route.a ? 1 : -1), 0)
       const hours = w.defaultHours(votes < 0 ? { a: d.route.b, b: d.route.a } : d.route)
-      const seen: Commute["hours"] = {}
-      for (const t of picked) {
-        const h = Math.floor(t.dep / 60)
-        const was = seen[t.dir] ?? [h, h + 2]
-        seen[t.dir] = [Math.min(was[0], h), Math.max(was[1], h + 2)]
-      }
-      d.commutes = [{ ...d.route, hours: { ...hours, ...seen } }]
+      d.commutes = [{ ...d.route, hours: { ...hours, ...hoursSeen(picked) } }]
       d.live = d.picks.at(-1) ?? null
       d.member = true
     }
@@ -156,6 +173,24 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
           if (id === "type") Object.assign(d.draftCard, value === "5/30" ? { days: 30, per: 10, price: 0 } : { days: Number(value), per: undefined, price: 0 })
           if (id === "price") d.draftCard.price = digits(value)
           if (id === "type") d.form.price = ""
+        }),
+      /** Another month scrolled into view: land on its newest day with something in it. */
+      pickMonth: (n: number) =>
+        change((d, v) => {
+          const m = v.months[n]
+          if (!m || m === v.month) return
+          const sel = v.bestDay(m)
+          // An older month's trains are fetched now, and the day is chosen again when they are here.
+          Object.assign(d, { way: sel > d.sel ? 1 : -1, sel, touched: m.first >= 0, asking: null, more: false, open: null })
+        }),
+      /** The calendar shows one of their routes, any other route, or with nothing given all of theirs. */
+      lookAt: (r: Route | null) =>
+        change((d, v) => {
+          const wasLocked = v.locked
+          d.look = r
+          // What's picked on a route without a card can't be sent together with their own.
+          if (wasLocked || see(d).locked) d.picks = d.picks.filter((id) => d.saved[id])
+          Object.assign(d, { sel: cal.today, touched: false, asking: null, more: false, open: null, problem: null })
         }),
       pickDay: (i: number) =>
         change((d) => {
@@ -333,36 +368,18 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
             d.draftCard.price = cardPrice(p.a, p.b)
           }
           goTo(d, "days", true)
-          if (!d.member) d.sel = cal.today - 1
-        }),
-      keepPeek: () =>
-        change((d, v) => {
-          if (!d.peek) return
-          const hours: Commute["hours"] = {}
-          for (const l of v.peekLegs()) {
-            const h = Math.floor((l.dep ?? l.near) / 60)
-            hours[l.dir] = [h, h + 2]
-          }
-          d.commutes.push({ a: d.peek.a, b: d.peek.b, hours })
-          goTo(d, "days", true)
-          say(d, "Sträckan är med i dina dagar")
+          d.sel = cal.today - 1
         }),
       openCommute: (index: number | null) =>
         change((d, v) => {
           const first = d.commutes[0]
           const extra = { a: first.a, b: first.a === "Knivsta" ? "Uppsala" : "Knivsta" }
-          const from = d.screen === "done" ? "done" : "profile"
+          const from = d.screen === "done" || d.screen === "days" ? d.screen : "profile"
           goTo(d, "commute")
           d.commute = { index, from, draft: index == null ? { ...extra, hours: v.defaultHours(extra) } : structuredClone(d.commutes[index]) }
         }),
       moveCommute: (r: Route) => change((d) => void (d.commute && (d.commute.draft = moveCommute(d.commute.draft, r)))),
-      setHours: (dir: 0 | 1, end: 0 | 1, value: number) =>
-        change((d) => {
-          const h = d.commute?.draft.hours[dir]
-          if (!h) return
-          h[end] = value
-          if (h[1] <= h[0]) h[1 - end] = end ? h[1] - 1 : h[0] + 1
-        }),
+      setHours: (dir: 0 | 1, hours: [number, number]) => change((d) => void (d.commute && (d.commute.draft.hours[dir] = hours))),
       toggleHours: (dir: 0 | 1) =>
         change((d, v) => {
           if (!d.commute) return
@@ -379,13 +396,15 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
           if (d.commutes.some((c, i) => i !== index && routeKey(c.a, c.b) === routeKey(draft.a, draft.b))) return say(d, "Den sträckan har du redan")
           if (index == null) d.commutes.push(draft)
           else d.commutes[index] = draft
+          Object.assign(d, { look: null, touched: false })
           goTo(d, from, true)
           say(d, index == null ? "Sträckan är med i dina dagar" : "Sparat")
         }),
       removeCommute: () =>
         change((d) => {
           if (d.commute?.index != null) d.commutes.splice(d.commute.index, 1)
-          goTo(d, "profile", true)
+          Object.assign(d, { look: null, touched: false })
+          goTo(d, d.commute?.from ?? "profile", true)
           say(d, "Sträckan är borttagen")
         }),
       /** The card being filled in, or the saved one, changes route. A known 30-day price follows. */
@@ -422,6 +441,8 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
           if (need != null && typed == null) from = Math.min(need, ...d.cards.filter((c) => c.from > need).map((c) => c.from - days))
           const card: Card = { id: crypto.randomUUID(), days, per: perFor({ days, per }, cal.iso(from)), price, from, number: d.form.nr || "KMRT4A518", ...v.cardRoute(d.draftCard) }
           d.cards = [...d.cards, card].sort((p, q) => p.from - q.from)
+          // A card for a route they were only looking at makes it one of theirs.
+          if (v.locked) d.commutes.push({ ...d.look!, hours: { ...v.defaultHours(d.look!), ...hoursSeen(d.picks.map(v.find)) } })
           if (need != null) return trySend(d)
           goTo(d, "cardDetails", true)
           say(d, "Kortet är sparat")

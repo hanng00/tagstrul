@@ -1,7 +1,7 @@
 import { api } from "@/lib/api"
 import type { DayTrain } from "@/types"
 import type { Calendar } from "./calendar"
-import { ends, fullName, minutesOf, routeKey, type Route, type Train, type TrainSource } from "./trains"
+import { ends, FIRST_TRAINS, fullName, minutesOf, routeKey, type Route, type Train, type TrainSource } from "./trains"
 
 export const trainId = (key: string, day: number, dir: 0 | 1, train: string, time: string) => `${key}|${day}|${dir}|${train}|${time}`
 
@@ -36,7 +36,9 @@ type Status = "loading" | "done" | "failed"
 /** Real trains, fetched a week at a time for the routes on screen. */
 export function createLiveTrains(cal: Calendar, now: Date, known: Map<string, Train>): TrainSource {
   const days = new Map<string, Train[][]>()
+  const older = new Map<string, Train[]>()
   const status = new Map<string, Status>()
+  const firstWeek = Math.floor((cal.fromIso(FIRST_TRAINS) ?? 0) / 7)
   const listeners = new Set<() => void>()
   let version = 0
   const changed = () => {
@@ -61,7 +63,10 @@ export function createLiveTrains(cal: Calendar, now: Date, known: Map<string, Tr
       for (const d of res.days) {
         const i = cal.fromIso(d.date)
         // A Movingo card isn't valid on trains whose operator we don't know.
-        if (i != null && l[i]) l[i] = d.trains.filter((t) => t.operator !== "unknown").map((t) => toTrain(key, i, t))
+        if (i == null) continue
+        const trains = d.trains.filter((t) => t.operator !== "unknown").map((t) => toTrain(key, i, t))
+        if (i < 0) older.set(`${key}|${i}`, trains)
+        else if (l[i]) l[i] = trains
       }
       days.set(key, l)
       status.set(weekKey(key, w), "done")
@@ -71,11 +76,11 @@ export function createLiveTrains(cal: Calendar, now: Date, known: Map<string, Tr
     changed()
   }
 
-  const load = (routes: Route[]) => {
+  const load = (routes: Route[], weeks = Array.from({ length: cal.weeks }, (_, i) => cal.weeks - 1 - i)) => {
     let started = false
     for (const key of new Set(routes.filter((r) => r.a !== r.b).map((r) => routeKey(r.a, r.b)))) {
-      for (let w = cal.weeks - 1; w >= 0; w--) {
-        if (status.has(weekKey(key, w))) continue
+      for (const w of weeks) {
+        if (w < firstWeek || status.has(weekKey(key, w))) continue
         started = true
         void fetchWeek(key, w)
       }
@@ -86,10 +91,11 @@ export function createLiveTrains(cal: Calendar, now: Date, known: Map<string, Tr
   return {
     now,
     trains: (a, b) => list(routeKey(a, b)),
+    older: (a, b, day) => older.get(`${routeKey(a, b)}|${day}`) ?? [],
     live: {
       load,
       // Not asked for yet counts as loading: it's asked for right after the screen is drawn.
-      loading: (r, day) => r.a !== r.b && (status.get(weekKey(routeKey(r.a, r.b), cal.weekOf(day))) ?? "loading") === "loading",
+      loading: (r, day) => r.a !== r.b && cal.weekOf(day) >= firstWeek && (status.get(weekKey(routeKey(r.a, r.b), cal.weekOf(day))) ?? "loading") === "loading",
       failed: (r, day) => status.get(weekKey(routeKey(r.a, r.b), cal.weekOf(day))) === "failed",
       retry() {
         for (const [k, st] of status) {

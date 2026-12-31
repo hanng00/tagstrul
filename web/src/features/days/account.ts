@@ -4,7 +4,7 @@ import type { Claim, Delay, MovingoCard, MovingoCardType, Profile, Route as Save
 import type { Calendar } from "./calendar"
 import { trainId } from "./live-trains"
 import type { Person } from "./state"
-import { cardDays, dirTo, minutesOf, routeKey, shortName, type Card, type Commute, type Route, type Train } from "./trains"
+import { cardDays, dirTo, ends, minutesOf, routeKey, shortName, type Card, type Commute, type Route, type Train } from "./trains"
 
 /** Everything the backend has saved for someone, before it's turned into what the screens use. */
 export interface Saved {
@@ -53,7 +53,8 @@ export function hoursOf(r: Leg, fallback: [number, number]): [number, number] {
 
 export function commutesOf(routes: SavedRoute[]): Commute[] {
   return groupCommutes(routes, []).map((g) => {
-    const [a, b] = g.stations.map(shortName)
+    // the backend returns the two directions in any order, so the ends keep a fixed one
+    const [a, b] = ends(routeKey(shortName(g.stations[0]), shortName(g.stations[1])))
     const back = dirTo({ a, b })
     const hours: Commute["hours"] = {}
     for (const r of g.routes) {

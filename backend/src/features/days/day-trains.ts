@@ -10,6 +10,8 @@ import type { Station } from '../trips/trip-source.ts';
 
 /** A claim has to be made within this many days of the trip. */
 export const CLAIM_DAYS = 30;
+/** Our archive began on 29 November, when Trafikverket still had the days from the 26th. There are no trains from before that. */
+export const ARCHIVE_START = '2026-11-26';
 /** How late you count as when no later train ran that day. */
 const NO_TRAIN_MINUTES = 60;
 

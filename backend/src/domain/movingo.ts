@@ -6,12 +6,15 @@ import { estimateCompensation } from './compensation.ts';
  *
  * SJ checks the card against the journey, not against today, so a trip made on a
  * card that has since expired is still claimable, and a card bought after the trip
- * is not. When several cards cover the date, the one valid the longest wins.
+ * is not. When several cards cover the date, one bought for the trip's own two stations
+ * comes first, and then the one valid the longest.
  */
-export function findCardForDate(cards: MovingoCard[], date: string): MovingoCard | undefined {
+export function findCardForDate(cards: MovingoCard[], date: string, trip?: { fromStation: string; toStation: string }): MovingoCard | undefined {
+  const forTrip = (c: MovingoCard) =>
+    Number(!!trip && [c.fromStation, c.toStation].includes(trip.fromStation) && [c.fromStation, c.toStation].includes(trip.toStation));
   return cards
     .filter((c) => (!c.purchaseDate || c.purchaseDate.slice(0, 10) <= date) && c.expiryDate.slice(0, 10) >= date)
-    .sort((a, b) => b.expiryDate.localeCompare(a.expiryDate))[0];
+    .sort((a, b) => forTrip(b) - forTrip(a) || b.expiryDate.localeCompare(a.expiryDate))[0];
 }
 
 /**
@@ -37,13 +40,13 @@ export function estimateForTrip(cards: MovingoCard[], date: string, delayMinutes
  * claim keeps the amount it had, and so does one whose card has been removed.
  */
 export function claimEstimate(
-  claim: Pick<Claim, 'date' | 'delayMinutes' | 'estimatedCompensation' | 'status'>,
+  claim: Pick<Claim, 'fromStation' | 'toStation' | 'date' | 'delayMinutes' | 'estimatedCompensation' | 'status'>,
   cancelled: boolean,
   cards: MovingoCard[],
   arrivalDelayMinutes?: number,
 ): number {
   if (claim.status !== 'submitted') return claim.estimatedCompensation;
-  const card = findCardForDate(cards, claim.date);
+  const card = findCardForDate(cards, claim.date, claim);
   return (card && estimateCompensation(...payingDelay({ delayMinutes: claim.delayMinutes, cancelled, arrivalDelayMinutes }), card)) || claim.estimatedCompensation;
 }
 
