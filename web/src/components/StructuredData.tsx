@@ -46,14 +46,6 @@ export function WebSiteSchema() {
     description:
       "Ersättning för Movingo-pendlare vid tågförseningar. Vi bevakar dina Mälartåg-resor automatiskt.",
     inLanguage: "sv-SE",
-    potentialAction: {
-      "@type": "SearchAction",
-      target: {
-        "@type": "EntryPoint",
-        urlTemplate: `${SITE_URL}/?q={search_term_string}`,
-      },
-      "query-input": "required name=search_term_string",
-    },
   }
 
   return (

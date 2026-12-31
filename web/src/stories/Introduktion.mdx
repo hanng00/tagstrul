@@ -4,31 +4,23 @@ import { Meta } from "@storybook/addon-docs/blocks"
 
 # Tågstrul Storybook
 
-Den nya designen, klickbar från början till slut, och appen som den ser ut på tagstrul.se idag. Inget når API:t, Cognito eller PostHog.
+Hela tagstrul.se, klickbar. Inget når API:t, Cognito eller PostHog, och inget krav skickas.
 
-**Flöden** är den nya designen. Ett flöde per väg in, och alla delar samma skärmar:
+**Flöden**: ett per väg in, och alla delar samma skärmar.
 
 - **Google**: startsidan är verktyget. Välj dag, tryck på tåget, hämta pengarna.
 - **Affisch**: samma skärm, med sträckan redan vald.
 - **Tips**: samma skärm, med tåget från tipset först.
 - **Tillbaka**: en notis, ett tryck. Härifrån nås pengar, profil, pendling, kort och tips.
 
-Tågen, tågnumren och orsakerna är påhittade. Idag är alltid onsdag 30 december 2026.
+**Sidor**: startsidan, alla andra sidor, och det som visas när något laddar eller går fel.
 
-**Sidor** har hela startsidan, i telefon och i full bredd.
+**Designsystem**: **Principer**, **Grunder** (färger) och **Delar**.
 
-**Designsystem**: **Principer**, **Grunder** (färger), **Dagar** (delarna i den nya designen) och **Komponenter** (dagens app).
-
-**Dagens app** är appens riktiga skärmar på en låtsasbackend, samma kod som på tagstrul.se. Allt du gör ändrar datan.
-
-Börja om en story med Remount i verktygsfältet (eller ladda om). Tryck F för helskärm och A för att dölja panelen.
+Tågen, tågnumren och orsakerna är påhittade. Idag är alltid onsdag 30 december 2026. Börja om en story med Remount i verktygsfältet. Tryck F för helskärm och A för att dölja panelen.
 
 ## För utvecklare
 
 - `bun run storybook` startar på http://localhost:6006
-- Låtsasbackenden: `src/stories/mocks` (MSW-handlers, in-page, ingen service worker). Login går via `src/stories/mocks/auth.ts`.
-- `AppStory` i `src/stories/harness.tsx` kör appen i en telefonram. Sidor utanför appen, som låsskärmen, läggs till med `outside`.
-- Designsystemet ligger i `src/ds`, skärmarna i `src/screens` (appen under /app) och `src/pages` (sidorna utanför). Skärmarna byggs bara av `src/ds` och har inga egna klassträngar.
-- Flödena under Dagens app kör appens riktiga rutter (`src/screens/routes.tsx`).
-- Den nya designen: delarna i `src/ds/day`, skärmar och logik i `src/features/days`, startsidan i `src/pages/HomePage.tsx`. Den är inte kopplad till någon rutt eller till API:t än. Tågen kommer från `src/stories/fixtures/dayTrains.ts`.
-- Struktur och flöden som diagram: `docs/app-structure.md`.
+- Delarna finns i `src/ds/day`, appens skärmar och logik i `src/features/days` och sidorna i `src/pages`.
+- Tågen kommer från `src/stories/fixtures/dayTrains.ts`. Svaren från API:t finns i `src/stories/mocks/fetch.ts`.

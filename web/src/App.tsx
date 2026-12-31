@@ -6,17 +6,16 @@ import { PWAInstallBanner } from "@/components/PWAInstallBanner"
 import { CookieConsentBanner } from "@/components/CookieConsentBanner"
 import { PostHogPageTracker } from "@/components/PostHogPageTracker"
 import { ScrollToTop } from "@/components/ScrollToTop"
-import { Toaster } from "@/components/ui/sonner"
-import { Loading } from "@/ds"
+import { Loading } from "@/components/Message"
 import { StartPage } from "@/pages/StartPage"
 import { AboutPage } from "@/pages/AboutPage"
+import { AnswerPage } from "@/pages/AnswerPage"
+import { NotFoundPage } from "@/pages/NotFoundPage"
 import { PrivacyPage } from "@/pages/PrivacyPage"
 import { TermsPage } from "@/pages/TermsPage"
 import { CookiePage } from "@/pages/CookiePage"
-import { RouteIndexPage } from "@/pages/RouteIndexPage"
+import { RankingPage } from "@/pages/RankingPage"
 import { RoutePage } from "@/pages/RoutePage"
-import { BlogIndexPage } from "@/pages/BlogIndexPage"
-import { BlogPostPage } from "@/pages/BlogPostPage"
 
 const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })))
@@ -24,16 +23,6 @@ const named = <K extends string>(load: () => Promise<Record<K, React.ComponentTy
 const PosterPage = named(() => import("@/pages/PosterPage"), "PosterPage")
 const AdminPage = named(() => import("@/pages/AdminPage"), "AdminPage")
 const AdminDataPage = named(() => import("@/pages/AdminDataPage"), "AdminDataPage")
-
-/** Install and cookie prompts. */
-function GlobalBanners() {
-  return (
-    <div className="global-banners">
-      <PWAInstallBanner />
-      <CookieConsentBanner />
-    </div>
-  )
-}
 
 export function App() {
   return (
@@ -43,24 +32,25 @@ export function App() {
         <Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/" element={<StartPage />} />
-            <Route path="/poster" element={<PosterPage />} />
+            <Route path="/stracka" element={<RankingPage />} />
+            <Route path="/stracka/:route" element={<RoutePage />} />
+            <Route path="/ersattning" element={<AnswerPage />} />
             <Route path="/om" element={<AboutPage />} />
             <Route path="/integritet" element={<PrivacyPage />} />
             <Route path="/villkor" element={<TermsPage />} />
             <Route path="/cookies" element={<CookiePage />} />
-            <Route path="/stracka" element={<RouteIndexPage />} />
-            <Route path="/stracka/:route" element={<RoutePage />} />
-            <Route path="/blogg" element={<BlogIndexPage />} />
-            <Route path="/blogg/:slug" element={<BlogPostPage />} />
+            <Route path="/poster" element={<PosterPage />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/admin/data" element={<AdminDataPage />} />
             </Route>
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
           <ScrollToTop />
         </Suspense>
-        <GlobalBanners />
-        <Toaster position="bottom-center" />
+        <div className="global-banners">
+          <CookieConsentBanner then={<PWAInstallBanner />} />
+        </div>
       </ErrorBoundary>
     </BrowserRouter>
   )

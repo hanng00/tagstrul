@@ -124,6 +124,29 @@ export const num = (n: number) => n.toLocaleString("sv-SE")
 export const resor = (n: number) => (n === 1 ? "1 resa" : `${n} resor`)
 /** Half, three quarters or all of a day's share of the card, at 20, 40 and 60 minutes. */
 export const share = (minutes: number) => (minutes >= 60 ? 1 : minutes >= 40 ? 0.75 : 0.5)
+/** What a daily commuter gets in a month: there and back, 21 days. `perTrip` is an average trip's share of the card's price per day. */
+export const monthly = (perTrip: number, price: number) => Math.round((perTrip * (price / 30) * 42) / 10) * 10
+/** How a route has run on the given days: how many trains paid, what a daily commuter got a month, and the rush-hour trains late most often. */
+export function routeFacts(days: Train[][], price: number, weekend: (i: number) => boolean) {
+  const all = days.flat()
+  const paying = all.filter((t) => t.pays)
+  const mean = paying.reduce((n, t) => n + share(t.delay), 0) / (all.length || 1)
+  const trains = new Map<string, { time: string; to: string; dir: 0 | 1; runs: number; paying: number }>()
+  for (const t of all) {
+    if (weekend(t.day) || !(t.dep < 600 || (t.dep >= 870 && t.dep < 1170))) continue
+    const key = `${t.dir}${t.time}`
+    const x = trains.get(key) ?? { time: t.time, to: t.to, dir: t.dir, runs: 0, paying: 0 }
+    x.runs++
+    if (t.pays) x.paying++
+    trains.set(key, x)
+  }
+  return {
+    runs: all.length,
+    paying: paying.length,
+    typical: monthly(mean, price),
+    worst: [...trains.values()].filter((x) => x.paying > 1 && x.runs >= 10).sort((x, y) => y.paying / y.runs - x.paying / x.runs || y.paying - x.paying).slice(0, 4),
+  }
+}
 export const initials = (name: string) =>
   name
     .trim()

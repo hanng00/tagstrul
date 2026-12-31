@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, type UIEvent } from "react"
 import { Link } from "react-router"
 import { Logo } from "@/components/Logo"
-import { cn } from "@/lib/utils"
+import clsx from "clsx"
 import { StatusIcon, UsualIcon, type Status } from "./icons"
 import { useCount } from "./use-count"
 import "./day.css"
@@ -24,11 +24,11 @@ export function Title({ children, size = "lg", as: As = "h1" }: { children: Reac
 }
 
 export function Heading({ children, className }: { children: ReactNode; className?: string }) {
-  return <h2 className={cn("t-heading", className)}>{children}</h2>
+  return <h2 className={clsx("t-heading", className)}>{children}</h2>
 }
 
 export function Text({ children, small, className }: { children: ReactNode; small?: boolean; className?: string }) {
-  return <p className={cn("t-quiet", small ? "t-small" : "t-body", className)}>{children}</p>
+  return <p className={clsx("t-quiet", small ? "t-small" : "t-body", className)}>{children}</p>
 }
 
 /** Struck through: this is not what happened. */
@@ -79,7 +79,7 @@ export function DayScreen({ name, back, wide, foot, toast, problem, children }: 
     else window.scrollTo(0, 0)
   }, [name])
   return (
-    <div ref={ref} data-look="day" className="min-h-svh" style={{ display: "flex", flexDirection: "column" }}>
+    <div ref={ref} className="t-frame min-h-svh">
       <div className="t-screen" data-wide={wide || undefined} style={{ flex: 1 }}>
         <main key={name} className="t-view t-slide" data-back={!!back}>
           {children}
@@ -264,7 +264,7 @@ function usePages(at: number, onPage: (n: number) => void) {
 }
 
 /** Months side by side, under what they are about: which month, and which route. A day is picked by a tap, never by scrolling past it. */
-export function MonthStrip({ months, at, title, about, selected, onPick, onMonth }: { months: MonthCells[]; at: number; title: string; about: ReactNode; selected: number; onPick: (i: number) => void; onMonth: (n: number) => void }) {
+export function MonthStrip({ months, at, title, about, selected, onPick, onMonth }: { months: MonthCells[]; at: number; title: string; about?: ReactNode; selected: number; onPick: (i: number) => void; onMonth: (n: number) => void }) {
   const { box, onScroll, slide } = usePages(at, onMonth)
   const rows = Math.ceil((months[at].offset + months[at].days.length) / 7)
   return (
@@ -272,7 +272,7 @@ export function MonthStrip({ months, at, title, about, selected, onPick, onMonth
       <div className="t-about">
         <Turn to="left" label="Månaden före" disabled={at === 0} onClick={() => slide(-1)} />
         <div>
-          <Title size="day">{title}</Title>
+          <Title size="day" as={about ? "h1" : "h2"}>{title}</Title>
           {about}
         </div>
         <Turn to="right" label="Månaden efter" disabled={at === months.length - 1} onClick={() => slide(1)} />
@@ -678,7 +678,7 @@ export function Faq({ question, children }: { question: string; children: ReactN
   return (
     <details className="t-faq">
       <summary>{question}</summary>
-      <p>{children}</p>
+      <div>{children}</div>
     </details>
   )
 }

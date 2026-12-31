@@ -9,6 +9,12 @@ test("old addresses lead to the same thing in the new app", () => {
   for (const path of ["/app", "/app/", "/app/pengar", "/login", "/onboarding"]) expect(newAddress(path, "")).toBe("/?logga-in=1")
 })
 
+test("the guides lead to the pages that took over", () => {
+  expect(newAddress("/blogg", "")).toBe("/ersattning")
+  expect(newAddress("/blogg/hur-mycket-ersattning-forsening/", "?utm_source=x")).toBe("/ersattning?utm_source=x")
+  expect(newAddress("/blogg/vanligaste-forseningarna-malardalen", "")).toBe("/stracka")
+})
+
 test("everything else stays where it is", () => {
-  for (const path of ["/", "/om", "/stracka/uppsala-c-till-stockholm-c/", "/admin", "/apple", "/nyheter"]) expect(newAddress(path, "?utm_source=affisch")).toBeNull()
+  for (const path of ["/", "/om", "/stracka/uppsala-c-till-stockholm-c/", "/admin", "/bloggen", "/apple", "/nyheter"]) expect(newAddress(path, "?utm_source=affisch")).toBeNull()
 })

@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { DayFlow } from "../flows/DayFlows"
 
 /**
- * The full start page: the tool first, then how it works, what it pays, routes, the story and questions.
- * Links lead to pages that are already on tagstrul.se.
+ * The full start page: the tool first, then how it works, the story and questions.
+ * Its links are followed under Alla sidor.
  */
 const meta = {
   title: "Sidor/Startsidan",

@@ -3,9 +3,8 @@ import { useSearchParams } from "react-router"
 import { SEO } from "@/components/SEO"
 import { InfoPage, Section } from "@/components/InfoPage"
 import { BreadcrumbSchema } from "@/components/StructuredData"
-import { faqItems } from "@/data/faq"
 import { api } from "@/lib/api"
-import { Btn, Faq, Field, Heading, Text, TextField } from "@/ds/day"
+import { Btn, Field, Heading, Row, Text, TextField } from "@/ds/day"
 
 /** Who made this and why, the questions people ask, and a way to tell us something. */
 export function AboutPage() {
@@ -29,12 +28,14 @@ export function AboutPage() {
         title="Byggt av en pendlare"
         after={
           <>
-            <Section title="Vanliga frågor" split>
-              {faqItems.map((f) => (
-                <Faq key={f.question} question={f.question}>
-                  {f.answer}
-                </Faq>
-              ))}
+            <Section title="Det här ber vi om, och varför" split>
+              <Row title="Din mejl" note="Så att du kan logga in och hitta dina resor igen." />
+              <Row title="Namn och personnummer" note="Tågbolaget betalar till en person, inte till oss, och behöver veta vem." />
+              <Row title="Ditt nummer för Swish" note="Dit skickar tågbolaget pengarna." />
+              <Row title="Numret på ditt Movingo-kort" note="Visar att du hade ett kort som gällde den dagen." />
+              <Text small className="mt-4">
+                Vi frågar först när du har valt en resa att få pengar för. Vi säljer aldrig dina uppgifter, och du kan radera kontot när du vill.
+              </Text>
             </Section>
             <div id="kontakt">
               <Section title="Skriv till oss" split>
@@ -46,7 +47,7 @@ export function AboutPage() {
       >
         <div className="t-prose">
           <p>Tågstrul började med en Mälartåg-pendlare som tröttnade på att missa ersättningen för sena tåg.</p>
-          <p>Reglerna säger att du har rätt till pengar tillbaka, men vem orkar hålla koll på varje resa och fylla i formulär? Det gör vi åt dig.</p>
+          <p>Du har rätt till pengarna, men det tar tid att hålla koll på varje resa och fylla i formulär. Det gör vi åt dig.</p>
           <p>
             <strong>Det är gratis, och vi tar ingen del av din ersättning.</strong>
           </p>

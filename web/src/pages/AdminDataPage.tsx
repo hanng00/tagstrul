@@ -1,10 +1,12 @@
-import { useMemo, useState } from "react"
-import { Link } from "react-router"
+import { useState } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { ArrowLeft, Download, RefreshCw } from "lucide-react"
-import { request, ApiError } from "@/lib/api-client"
-import { cn } from "@/lib/utils"
-import { TrainLoader } from "@/components/ui/train-loader"
+import { InfoPage, Section } from "@/components/InfoPage"
+import { Loading } from "@/components/Message"
+import { SEO } from "@/components/SEO"
+import { Btn, Field, Heading, Late, Row, Select, SwitchRow, Text, TextLink } from "@/ds/day"
+import { num } from "@/features/days/trains"
+import { request } from "@/lib/api-client"
+import { AdminFailed } from "./AdminPage"
 
 interface DayManifest {
   date: string
@@ -125,28 +127,8 @@ export function AdminDataPage() {
     },
   })
 
-
-  if (status.isLoading) {
-    return (
-      <div className="flex min-h-svh items-center justify-center bg-background">
-        <TrainLoader size="md" />
-      </div>
-    )
-  }
-
-  if (status.error || !status.data) {
-    const forbidden = status.error instanceof ApiError && status.error.statusCode === 403
-    return (
-      <div className="flex min-h-svh flex-col items-center justify-center gap-4 bg-background p-4">
-        <p className="text-sm text-destructive">
-          {forbidden ? "Ditt konto har inte adminbehörighet." : (status.error as Error)?.message ?? "Kunde inte hämta"}
-        </p>
-        <button onClick={() => status.refetch()} className="rounded-lg bg-muted px-4 py-2 text-sm font-medium">
-          Försök igen
-        </button>
-      </div>
-    )
-  }
+  if (status.error) return <AdminFailed error={status.error} retry={() => void status.refetch()} />
+  if (!status.data) return <Loading />
 
   const data = status.data
   // Days that can never be fetched again and have nothing stored are folded into one line.
@@ -155,168 +137,86 @@ export function AdminDataPage() {
   const missing = data.days.filter((d) => d.fetchable && (!d.manifest || d.manifest.partial) && d.date !== data.today)
 
   return (
-    <div className="min-h-svh bg-background">
-      <header className="app-padding pt-6 pb-4">
-        <Link to="/admin" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" /> Admin
-        </Link>
-        <div className="mt-2 flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">Tågdata</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Alla tåg i Sverige från Trafikverket. De sparar bara cirka 3 dagar, så det vi inte har hämtat
-              före {dayLabel(data.oldestFetchable).toLowerCase()} går inte att få tillbaka.
-            </p>
-          </div>
-          <button
-            onClick={() => status.refetch()}
-            disabled={status.isFetching}
-            aria-label="Uppdatera"
-            className="flex btn-icon-touch shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted disabled:opacity-50"
-          >
-            <RefreshCw className={cn("size-4", status.isFetching && "animate-spin")} />
-          </button>
-        </div>
-      </header>
-
-      <div className="app-padding space-y-6 pb-10">
-        <Health changes={data.changes} />
-
-        <section className="rounded-2xl bg-card">
-          <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-            <h2 className="text-base font-bold">Dagar</h2>
+    <>
+      <SEO title="Tågdata" noindex />
+      <InfoPage
+        name="admin-data"
+        up={{ label: "Admin", to: "/admin" }}
+        title="Tågdata"
+        lead={`Alla tåg i Sverige från Trafikverket. De sparar bara cirka 3 dagar, så det vi inte har hämtat före ${dayLabel(data.oldestFetchable).toLowerCase()} går inte att få tillbaka.`}
+        aside={
+          <div className="mt-8 grid gap-2.5" style={{ maxWidth: 390 }}>
+            <Health changes={data.changes} />
             {missing.length > 0 && (
-              <button
-                onClick={() => backfill.mutate(missing.map((d) => d.date))}
-                disabled={backfill.isPending}
-                className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-              >
-                Hämta {missing.length === 1 ? "1 dag" : `${missing.length} dagar`}
-              </button>
+              <Btn busy={backfill.isPending} onClick={() => backfill.mutate(missing.map((d) => d.date))}>
+                Hämta {missing.length === 1 ? "1 dag som saknas" : `${missing.length} dagar som saknas`}
+              </Btn>
             )}
+            {backfill.error && <p role="alert">{backfill.error.message}</p>}
           </div>
-          {backfill.error && (
-            <p className="px-4 pb-2 text-sm text-destructive">{(backfill.error as Error).message}</p>
-          )}
-          <ul className="divide-y divide-border">
-            {visibleDays.map((day) => (
-              <DayRow
-                key={day.date}
-                day={day}
-                today={data.today}
-                queued={queued.has(day.date)}
-                onFetch={() => backfill.mutate([day.date])}
-                busy={backfill.isPending}
-              />
-            ))}
-          </ul>
-          {lost > 0 && (
-            <p className="border-t border-border px-4 py-2.5 text-sm text-muted-foreground">
-              {lost === 1 ? "1 äldre dag" : `${lost} äldre dagar`} utan data, från innan insamlingen startade.
-            </p>
-          )}
-          <p className="px-4 py-3 text-xs text-muted-foreground">
-            Gårdagen hämtas automatiskt 04:30 varje morgon. Ladda ner en dag och öppna den i DuckDB:{" "}
-            <code className="rounded bg-muted px-1">select * from read_json_auto('announcements.jsonl.gz')</code>
-          </p>
-        </section>
-
-        <Explorer status={data} />
-      </div>
-    </div>
+        }
+        after={
+          <Section title="Titta på en sträcka">
+            <Explorer status={data} />
+          </Section>
+        }
+      >
+        {visibleDays.map((day) => (
+          <DayRow key={day.date} day={day} today={data.today} queued={queued.has(day.date)} busy={backfill.isPending} onFetch={() => backfill.mutate([day.date])} />
+        ))}
+        <Text small className="mt-4">
+          {lost > 0 && `${lost === 1 ? "1 äldre dag" : `${lost} äldre dagar`} saknar data, från innan insamlingen startade. `}
+          Gårdagen hämtas av sig själv 04:30 varje morgon. En nedladdad dag öppnas i DuckDB med <code>select * from read_json_auto('announcements.jsonl.gz')</code>
+        </Text>
+      </InfoPage>
+    </>
   )
 }
 
 function Health({ changes }: { changes: ArchiveStatus["changes"] }) {
   const ago = minutesAgo(changes.lastPollAt)
   const failing = changes.lastErrorAt && (!changes.lastPollAt || changes.lastErrorAt > changes.lastPollAt)
-  const level = ago === null || failing || ago > 60 ? "bad" : ago > 15 ? "warn" : "ok"
+  const well = ago !== null && ago <= 15 && !failing
+  const text = ago === null ? "Insamlingen har inte startat" : well ? "Spelar in" : "Insamlingen verkar ha stannat"
   return (
-    <section className="flex items-start gap-3 rounded-2xl bg-card p-4">
-      <span
-        className={cn(
-          "mt-1.5 size-2.5 shrink-0 rounded-full",
-          level === "ok" && "bg-primary",
-          level === "warn" && "bg-amber-500",
-          level === "bad" && "bg-destructive"
-        )}
-      />
-      <div className="min-w-0">
-        <p className="font-semibold">
-          {ago === null
-            ? "Insamlingen har inte startat"
-            : level === "ok"
-              ? "Spelar in"
-              : "Insamlingen verkar ha stannat"}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          {ago !== null && `Senaste hämtning för ${ago} min sedan, ${changes.lastCount ?? 0} ändringar. `}
-          {failing && `Fel: ${changes.lastError}`}
-        </p>
-      </div>
-    </section>
+    <div>
+      <Heading>{well ? text : <Late minutes={60}>{text}</Late>}</Heading>
+      <Text small className="mt-1">
+        {ago !== null && `Hämtade senast för ${ago} min sedan, ${changes.lastCount ?? 0} ändringar. `}
+        {failing && `Fel: ${changes.lastError}`}
+      </Text>
+    </div>
   )
 }
 
-function DayRow({
-  day,
-  today,
-  queued,
-  onFetch,
-  busy,
-}: {
-  day: ArchiveDay
-  today: string
-  queued: boolean
-  onFetch: () => void
-  busy: boolean
-}) {
+function DayRow({ day, today, queued, onFetch, busy }: { day: ArchiveDay; today: string; queued: boolean; onFetch: () => void; busy: boolean }) {
   const m = day.manifest
-  const state = queued
-    ? { label: "Hämtar…", cls: "bg-muted text-muted-foreground" }
-    : m && !m.partial
-      ? { label: "Klar", cls: "bg-primary-soft text-primary" }
-      : m
-        ? { label: "Delvis", cls: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300" }
-        : day.fetchable
-          ? { label: "Saknas", cls: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300" }
-          : { label: "Finns inte", cls: "bg-muted text-muted-foreground" }
-
+  const state = queued ? "Hämtar" : m?.partial ? "Delvis hämtad" : m ? null : day.fetchable ? "Saknas" : "Finns inte"
+  const facts = m
+    ? `${num(m.announcements)} rader, ${m.stations} stationer, ${(m.bytes / 1e6).toLocaleString("sv-SE", { maximumFractionDigits: 1 })} MB`
+    : day.changeFiles > 0
+      ? `${day.changeFiles} ändringsfiler, inte samlad än`
+      : "Ingen data"
   return (
-    <li className="flex items-center gap-3 px-4 py-2.5">
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">
-          {dayLabel(day.date)}
-          {day.date === today && <span className="font-normal text-muted-foreground"> · idag</span>}
-        </p>
-        <p className="text-xs text-muted-foreground tabular-nums">
-          {m
-            ? `${m.announcements.toLocaleString("sv-SE")} rader · ${m.stations} stationer · ${(m.bytes / 1e6).toFixed(1)} MB`
-            : day.changeFiles > 0
-              ? `${day.changeFiles} ändringsfiler, inte samlad än`
-              : "Ingen data"}
-        </p>
-      </div>
-      <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", state.cls)}>{state.label}</span>
-      {day.downloadUrl && (
-        <a
-          href={day.downloadUrl}
-          aria-label={`Ladda ner ${day.date}`}
-          className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
-        >
-          <Download className="size-4" />
-        </a>
-      )}
-      {day.fetchable && !queued && (
-        <button
-          onClick={onFetch}
-          disabled={busy}
-          className="rounded-lg px-2 py-1 text-sm font-semibold text-primary hover:bg-muted disabled:opacity-50"
-        >
-          {m ? "Hämta igen" : "Hämta"}
-        </button>
-      )}
-    </li>
+    <Row
+      title={day.date === today ? `${dayLabel(day.date)}, idag` : dayLabel(day.date)}
+      note={
+        <>
+          {state && <b className="t-strong">{state}. </b>}
+          {facts}
+        </>
+      }
+      end={
+        <span className="flex gap-4">
+          {day.downloadUrl && (
+            <a className="t-link" href={day.downloadUrl} aria-label={`Ladda ner ${day.date}`}>
+              Ladda ner
+            </a>
+          )}
+          {day.fetchable && !queued && !busy && <TextLink onClick={onFetch}>{m ? "Hämta igen" : "Hämta"}</TextLink>}
+        </span>
+      }
+    />
   )
 }
 
@@ -330,31 +230,15 @@ function Explorer({ status }: { status: ArchiveStatus }) {
 
   const runs = useQuery({
     queryKey: ["admin", "archive", "runs", params],
-    queryFn: () =>
-      request<RunsResult>(
-        `/admin/archive/runs?${new URLSearchParams(params as Record<string, string>).toString()}`
-      ),
+    queryFn: () => request<RunsResult>(`/admin/archive/runs?${new URLSearchParams(params!)}`),
     enabled: params !== null,
     retry: false,
   })
+  if (!settled.length) return <Text>Hämta en dag först, så kan du titta på en sträcka här.</Text>
 
-  const shown = useMemo(
-    () => (runs.data?.runs ?? []).filter((r) => !onlyLate || r.cancelled || (r.delayMinutes ?? 0) > 5),
-    [runs.data, onlyLate]
-  )
-
-  if (settled.length === 0) {
-    return (
-      <section className="rounded-2xl bg-card p-4">
-        <h2 className="text-base font-bold">Utforska</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Hämta en dag först, så kan du titta på en sträcka här.</p>
-      </section>
-    )
-  }
-
+  const shown = (runs.data?.runs ?? []).filter((r) => !onlyLate || r.cancelled || (r.delayMinutes ?? 0) > 5)
   return (
-    <section className="rounded-2xl bg-card p-4">
-      <h2 className="text-base font-bold">Utforska en sträcka</h2>
+    <>
       <datalist id="archive-stations">
         {status.stations.map((s) => (
           <option key={s.signature} value={s.name}>
@@ -363,98 +247,58 @@ function Explorer({ status }: { status: ArchiveStatus }) {
         ))}
       </datalist>
       <form
-        className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr_1fr_auto]"
+        className="grid items-end gap-3 sm:grid-cols-4"
         onSubmit={(e) => {
           e.preventDefault()
           setParams({ date, from, to })
         }}
       >
-        <select
-          id="archive-date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          className="h-11 rounded-lg border border-input bg-background px-3 text-base"
-        >
-          {settled.map((d) => (
-            <option key={d.date} value={d.date}>
-              {dayLabel(d.date)}
-              {d.manifest?.partial ? " (delvis)" : ""}
-            </option>
-          ))}
-        </select>
-        <input
-          id="archive-from"
-          list="archive-stations"
-          value={from}
-          onChange={(e) => setFrom(e.target.value)}
-          placeholder="Från"
-          className="h-11 rounded-lg border border-input bg-background px-3 text-base"
-        />
-        <input
-          id="archive-to"
-          list="archive-stations"
-          value={to}
-          onChange={(e) => setTo(e.target.value)}
-          placeholder="Till"
-          className="h-11 rounded-lg border border-input bg-background px-3 text-base"
-        />
-        <button className="h-11 rounded-lg bg-primary px-4 font-semibold text-primary-foreground">Visa</button>
-      </form>
-
-      {runs.isFetching && (
-        <div className="flex justify-center py-8">
-          <TrainLoader size="sm" />
+        <div className="t-field">
+          <span>Dag</span>
+          <Select field label="Dag" value={date} onChange={setDate} options={settled.map((d) => ({ value: d.date, label: `${dayLabel(d.date)}${d.manifest?.partial ? ", delvis" : ""}` }))} />
         </div>
+        <Field label="Från" list="archive-stations" value={from} onChange={(e) => setFrom(e.target.value)} />
+        <Field label="Till" list="archive-stations" value={to} onChange={(e) => setTo(e.target.value)} />
+        <Btn busy={runs.isFetching}>{runs.isFetching ? "Hämtar" : "Visa tågen"}</Btn>
+      </form>
+      {runs.error && (
+        <p className="mt-4" role="alert">
+          {runs.error.message}
+        </p>
       )}
-      {runs.error && <p className="mt-3 text-sm text-destructive">{(runs.error as Error).message}</p>}
-
       {runs.data && !runs.isFetching && (
-        <div className="mt-4">
+        <div className="mt-10">
           <Summary summary={runs.data.summary} />
-          <label className="mt-3 flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={onlyLate} onChange={(e) => setOnlyLate(e.target.checked)} />
-            Bara sena och inställda
-          </label>
-          <div className="mt-2 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs text-muted-foreground">
+          <SwitchRow title="Bara sena och inställda" on={onlyLate} onChange={() => setOnlyLate(!onlyLate)} />
+          <div className="overflow-x-auto">
+            <table className="t-table">
+              <thead>
                 <tr>
-                  <th className="py-2 pr-3 font-medium">Avg</th>
-                  <th className="py-2 pr-3 font-medium">Tåg</th>
-                  <th className="py-2 pr-3 font-medium">Ank plan</th>
-                  <th className="py-2 pr-3 font-medium">Ank faktisk</th>
-                  <th className="py-2 pr-3 font-medium">Min</th>
-                  <th className="py-2 font-medium">Info</th>
+                  {["Avgick", "Tåg", "Skulle fram", "Kom fram", "Sent", "Orsak"].map((h) => (
+                    <th key={h}>{h}</th>
+                  ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody>
                 {shown.map((r) => (
-                  <tr key={`${r.train}-${r.departurePlanned}`} className="align-top">
-                    <td className="py-2 pr-3 font-semibold tabular-nums">
-                      {time(r.departurePlanned)}
-                      {r.departureActual && (
-                        <span className="block text-xs font-normal text-muted-foreground">{time(r.departureActual)}</span>
-                      )}
+                  <tr key={`${r.train}-${r.departurePlanned}`}>
+                    <td>
+                      <b>{time(r.departurePlanned)}</b>
+                      {r.departureActual && <small>{time(r.departureActual)}</small>}
                     </td>
-                    <td className="py-2 pr-3">
+                    <td>
                       {r.train}
-                      <span className="block text-xs text-muted-foreground">{r.product ?? r.owner}</span>
+                      <small>{r.product ?? r.owner}</small>
                     </td>
-                    <td className="py-2 pr-3 tabular-nums">{time(r.arrivalPlanned)}</td>
-                    <td className="py-2 pr-3 tabular-nums">
+                    <td>{time(r.arrivalPlanned)}</td>
+                    <td>
                       {r.cancelled ? "–" : time(r.arrivalActual ?? r.arrivalEstimated)}
-                      {!r.final && !r.cancelled && <span className="block text-xs text-muted-foreground">prognos</span>}
+                      {!r.final && !r.cancelled && <small>prognos</small>}
                     </td>
-                    <td
-                      className={cn(
-                        "py-2 pr-3 font-semibold tabular-nums",
-                        (r.cancelled || (r.delayMinutes ?? 0) >= 20) && "text-destructive",
-                        !r.cancelled && (r.delayMinutes ?? 0) > 5 && (r.delayMinutes ?? 0) < 20 && "text-amber-600"
-                      )}
-                    >
-                      {r.cancelled ? "Inställt" : r.delayMinutes === null ? "?" : r.delayMinutes > 0 ? `+${r.delayMinutes}` : r.delayMinutes}
+                    <td>{r.cancelled ? <Late minutes={60}>Inställt</Late> : r.delayMinutes === null ? "?" : r.delayMinutes >= 20 ? <Late minutes={r.delayMinutes}>{r.delayMinutes} min</Late> : `${r.delayMinutes} min`}</td>
+                    <td>
+                      <small>{r.deviations.join(", ")}</small>
                     </td>
-                    <td className="py-2 text-xs text-muted-foreground">{r.deviations.join(", ")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -462,40 +306,21 @@ function Explorer({ status }: { status: ArchiveStatus }) {
           </div>
         </div>
       )}
-    </section>
+    </>
   )
 }
 
-function Summary({ summary }: { summary: RunsResult["summary"] }) {
-  const parts = [
-    { label: "I tid (≤5)", n: summary.onTime, cls: "bg-primary/40" },
-    { label: "6–19 min", n: summary.minor, cls: "bg-amber-500" },
-    { label: "20+ min", n: summary.late, cls: "bg-destructive" },
-    { label: "Inställt", n: summary.cancelled, cls: "bg-destructive/60" },
-    { label: "Okänt", n: summary.unknown, cls: "bg-muted-foreground/30" },
-  ]
-  const paid = summary.late + summary.cancelled
+function Summary({ summary: s }: { summary: RunsResult["summary"] }) {
+  const paid = s.late + s.cancelled
   return (
-    <div>
-      <p className="text-lg font-bold">
-        {summary.runs} tåg, {paid} gav ersättning
-        {paid > 0 && ` (1 av ${Math.round(summary.runs / paid)})`}
-      </p>
-      {summary.medianLateMinutes !== null && (
-        <p className="text-sm text-muted-foreground">Typiskt {summary.medianLateMinutes} min när de var 20+ sena</p>
-      )}
-      <div className="mt-2 flex h-3 overflow-hidden rounded">
-        {parts.map((p) =>
-          p.n > 0 ? <div key={p.label} className={p.cls} style={{ width: `${(p.n / summary.runs) * 100}%` }} /> : null
-        )}
-      </div>
-      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        {parts.map((p) => (
-          <span key={p.label} className="tabular-nums">
-            {p.label}: {p.n}
-          </span>
-        ))}
-      </div>
+    <div className="mb-4">
+      <Heading>
+        {paid} av {s.runs} tåg gav pengar tillbaka
+      </Heading>
+      <Text className="mt-1">
+        {s.late} var minst 20 min sena{s.medianLateMinutes !== null && `, typiskt ${s.medianLateMinutes} min`}. {s.cancelled} inställda, {s.minor} mellan 6 och 19 min sena, {s.onTime} i tid
+        {s.unknown > 0 && `, ${s.unknown} okända`}.
+      </Text>
     </div>
   )
 }

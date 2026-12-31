@@ -1,8 +1,8 @@
 /*
- * The day look: white, bold, airy. It overrides the app's own tokens inside [data-look="day"], so
- * screens still on the old look are untouched. When every screen has moved, these go to :root.
+ * The design: white, bold, airy. Every page follows the phone's light or dark setting.
+ * What's printed sets data-theme="light".
  */
-[data-look="day"] {
+:root, [data-theme="light"] {
   --background: #ffffff;
   --foreground: #15201b;
   --card: #ffffff;
@@ -16,12 +16,9 @@
   --late: #b4431c;
   --move: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
-  background: var(--background);
-  color: var(--foreground);
-  font: 400 16px/1.45 "Hanken Grotesk Variable", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  [data-look="day"]:not([data-theme="light"]) {
+  :root {
     --background: #101512;
     --foreground: #eef3ef;
     --card: #101512;
@@ -37,12 +34,18 @@
   }
 }
 
-[data-look="day"] {
-  & *, & *::before, & *::after { min-width: 0; -webkit-tap-highlight-color: transparent; }
-  & button { cursor: pointer; text-align: inherit; }
-  & button:disabled { cursor: default; }
-  & :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
-  & h1:focus { outline: none; }
+body, [data-theme="light"] {
+  background: var(--background);
+  color: var(--foreground);
+  font: 400 16px/1.45 "Hanken Grotesk Variable", system-ui, sans-serif;
+}
+/* In the base layer, so a utility class can still win. */
+@layer base {
+  *, *::before, *::after { min-width: 0; -webkit-tap-highlight-color: transparent; }
+  button { cursor: pointer; text-align: inherit; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+  h1:focus { outline: none; }
 }
 
 /* ---- Type: five sizes, weight does the rest ---- */
@@ -60,7 +63,8 @@
 .t-struck { text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 54% / 100% 2px no-repeat; }
 .t-small .t-struck, .t-train-what .t-struck { background-size: 100% 1.5px; }
 
-/* ---- Frame ---- */
+/* ---- Frame. The wide layout goes by its width, not the window's, so a phone in Storybook is a phone. ---- */
+.t-frame { container-type: inline-size; display: flex; flex-direction: column; }
 .t-screen { display: flex; flex-direction: column; min-height: 100%; margin-inline: auto; width: 100%; max-width: 430px; }
 .t-screen[data-wide] { max-width: 1080px; }
 .t-view { flex: 1; padding: 0 20px 32px; }
@@ -71,6 +75,12 @@ body:has(.t-foot-bar, .t-toast, .t-problem) .global-banners { display: none; }
 /* Room to scroll the last rows out from under them. */
 body:has(.global-banners > *):not(:has(.t-foot-bar)) .t-screen { padding-bottom: 180px; }
 .t-problem { margin: 0 20px 14px; padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); font-weight: 550; line-height: 1.4; animation: t-up 0.3s var(--move); }
+/* Cookies and "add to home screen": the same small box. */
+.t-banner { position: fixed; z-index: 50; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; right: 12px; max-width: 406px; margin-inline: auto; padding: 16px; border-radius: 20px; background: var(--background); border: 1px solid var(--border); box-shadow: 0 16px 40px rgb(0 0 0 / 0.22); animation: t-up 0.3s var(--move); }
+.t-banner p { font-size: 15px; line-height: 1.4; color: var(--muted-foreground); }
+.t-banner b { display: block; font-size: 17px; font-weight: 750; color: var(--foreground); }
+.t-banner a { font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.t-banner .t-btn { width: 100%; }
 .t-foot-in { display: grid; gap: 10px; width: 100%; max-width: 430px; margin-inline: auto; }
 .t-slide { animation: t-in 0.32s var(--move); }
 .t-slide[data-back="true"] { animation-name: t-back; }
@@ -87,7 +97,6 @@ body:has(.global-banners > *):not(:has(.t-foot-bar)) .t-screen { padding-bottom:
 
 /* ---- Buttons. They answer on touch, not on release. ---- */
 .t-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; padding: 0 18px; border-radius: 16px; background: var(--primary); color: var(--primary-foreground); font-size: 18px; font-weight: 750; text-align: center; transition: transform 0.25s var(--move), background 0.2s; }
-[data-look="day"] .t-btn { text-align: center; }
 .t-btn[data-tone="quiet"] { background: var(--muted); color: var(--foreground); }
 .t-btn:disabled { opacity: 0.6; }
 .t-btn[data-size="sm"] { width: auto; flex: none; min-height: 44px; font-size: 15px; border-radius: 14px; padding: 0 16px; }
@@ -299,7 +308,7 @@ button.t-why { min-height: 52px; font-size: 15px; }
 .t-faq summary::-webkit-details-marker { display: none; }
 .t-faq summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: 0 4px 5px 0; border: solid var(--muted-foreground); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.25s var(--move); }
 .t-faq[open] summary::after { transform: translateY(5px) rotate(225deg); }
-.t-faq p { padding-bottom: 18px; max-width: 60ch; color: var(--muted-foreground); }
+.t-faq > div { padding-bottom: 18px; max-width: 60ch; color: var(--muted-foreground); }
 
 /* ---- The homepage below the tool: one idea per section, lots of air ---- */
 .t-section { margin-top: 72px; }
@@ -312,6 +321,13 @@ button.t-why { min-height: 52px; font-size: 15px; }
 .t-footer { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; gap: 28px 16px; font-size: 15px; }
 .t-footer h2 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
 .t-footer a { display: flex; align-items: center; min-height: 40px; color: var(--muted-foreground); }
+
+/* ---- The top of the homepage: the amount, the route, the month ---- */
+.t-home { padding-top: 18px; }
+.t-lead-money { margin: 14px 0 18px; }
+.t-lead-money[aria-busy] .t-money { opacity: 0.45; }
+.t-lead-money .t-money { transition: opacity 0.3s; margin: 2px 0 6px; }
+.t-home .t-about { padding: 10px 0 2px; }
 
 /* ---- Pages to read: routes, guides, Om oss, terms ---- */
 .t-up { min-height: 44px; margin-top: 12px; display: inline-flex; align-items: center; color: var(--muted-foreground); font-weight: 600; }
@@ -339,13 +355,29 @@ button.t-why { min-height: 52px; font-size: 15px; }
 .t-often > .t-late { font-size: 18px; font-variant-numeric: tabular-nums; }
 .t-often > .t-meter { grid-column: 1 / -1; height: 6px; margin-top: 6px; }
 .t-often > .t-meter i { background: var(--late); }
+.t-rank { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+.t-rank > b { font-size: 18px; font-weight: 750; }
+.t-rank > .t-late { text-align: right; }
+.t-rank > .t-meter { grid-column: 1 / -1; height: 6px; margin: 6px 0 4px; }
+.t-rank > .t-meter i { background: var(--late); }
+.t-rank > small { grid-column: 1 / -1; font-size: 14px; color: var(--muted-foreground); }
 .t-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .t-facts b { display: block; font-size: 34px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.t-count { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px 16px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.t-count b { font-size: 21px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.t-count .t-meter { grid-column: 1 / -1; height: 6px; }
+.t-said { padding: 16px 0; border-bottom: 1px solid var(--border); }
+.t-table { width: 100%; margin-top: 12px; text-align: left; font-variant-numeric: tabular-nums; }
+.t-table :is(th, td) { padding: 12px 16px 12px 0; vertical-align: top; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.t-table td:last-child { white-space: normal; min-width: 160px; }
+.t-table th, .t-table small { font-size: 14px; font-weight: 400; color: var(--muted-foreground); }
+.t-table small { display: block; }
 .t-wait { display: block; border-radius: 14px; background: var(--muted); animation: t-wait 1.4s ease-in-out infinite alternate; }
 
-@media (min-width: 900px) {
+@container (min-width: 900px) {
+  .t-page { padding-top: 40px; }
   /* The title stays while you read. */
-  .t-page[data-split] { display: grid; grid-template-columns: 1fr 1.4fr; gap: 72px; align-items: start; padding-top: 40px; }
+  .t-page[data-split] { display: grid; grid-template-columns: 1fr 1.4fr; gap: 72px; align-items: start; }
   .t-page[data-split] > .t-page-top { position: sticky; top: 40px; }
   .t-page[data-split] .t-body-part { margin-top: 0; }
   .t-page .t-title:not([data-size]), .t-page .t-title[data-size="lg"] { font-size: 48px; line-height: 1.03; }
@@ -361,6 +393,10 @@ button.t-why { min-height: 52px; font-size: 15px; }
   .t-top .t-title { font-size: 60px; line-height: 1; }
   .t-top .t-route { max-width: 420px; margin-top: 36px; }
   .t-top .t-lead { font-size: 20px; margin-top: 16px; }
+  .t-home .t-lead-money { margin: 28px 0 0; }
+  .t-home .t-money { font-size: 112px; margin: 0 0 12px; }
+  .t-home .t-title[data-size="sm"] { font-size: 34px; line-height: 1.1; }
+  .t-home .t-title[data-size="day"] { font-size: 28px; }
   .t-section { margin-top: 128px; }
   .t-section > .t-title { font-size: 44px; margin-bottom: 32px; }
   .t-steps, .t-tiers { grid-template-columns: repeat(3, 1fr); gap: 48px; }
@@ -368,7 +404,7 @@ button.t-why { min-height: 52px; font-size: 15px; }
   .t-tier b { font-size: 64px; line-height: 1; }
   .t-routes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
   .t-section[data-split] { display: grid; grid-template-columns: 1fr 1.4fr; gap: 72px; }
-  .t-footer { grid-template-columns: repeat(4, 1fr); margin-top: 128px; }
+  .t-footer { grid-template-columns: repeat(3, 1fr); margin-top: 128px; }
 }
 
 @keyframes t-in { from { opacity: 0; transform: translateX(28px); } }
@@ -388,4 +424,22 @@ button.t-why { min-height: 52px; font-size: 15px; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .t-foot-bar { background: var(--background); backdrop-filter: none; }
+}
+
+/* ---- The poster: an A4, 794 by 1123 at 96 dpi. A small screen shows it smaller. ---- */
+.t-poster-page { display: grid; justify-content: center; padding: 24px 0; overflow: hidden; background: var(--muted); min-height: 100svh; }
+.t-poster { width: 794px; height: 1123px; padding: 64px; display: flex; flex-direction: column; font-size: 26px; line-height: 1.35; zoom: min(1, calc((100vw - 32px) / 794px)); }
+.t-poster h1 { margin-top: auto; font-size: 112px; line-height: 0.95; font-weight: 800; letter-spacing: -0.04em; }
+.t-poster-tiers { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; margin: 52px 0 36px; }
+.t-poster-tiers b:last-child { display: block; font-size: 80px; line-height: 1; font-weight: 800; letter-spacing: -0.04em; color: var(--primary); }
+.t-poster p { max-width: 600px; }
+.t-poster footer { display: flex; align-items: center; gap: 32px; margin-top: auto; padding-top: 36px; border-top: 3px solid var(--foreground); }
+.t-poster footer img { flex: none; width: 184px; height: 184px; margin: -12px; }
+.t-poster footer b { display: block; font-size: 52px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; }
+.t-poster footer small { display: block; margin-top: 8px; font-size: 15px; color: var(--muted-foreground); }
+@media print {
+  @page { size: A4; margin: 0; }
+  .t-poster-page { display: block; padding: 0; background: none; }
+  .t-poster { zoom: 1; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .global-banners { display: none; }
 }

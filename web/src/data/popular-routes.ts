@@ -26,10 +26,6 @@ export const popularRoutes = [
   { from: "Uppsala C", to: "Tierp" },
 ]
 
-export const popularRouteSlugs = popularRoutes.map(
-  (r) => `${stationToSlug(r.from)}-till-${stationToSlug(r.to)}`
-)
-
 export { stationToSlug }
 
 /** "Uppsala C" is just Uppsala to the people who travel there. */

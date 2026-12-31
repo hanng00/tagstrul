@@ -2,11 +2,10 @@ import type { ReactNode } from "react"
 import { Link } from "react-router"
 import { Logo } from "@/components/Logo"
 import { TIERS } from "@/data/compensation"
-import { blogPosts } from "@/data/blog-posts"
 import { popularRoutes, routePath, short } from "@/data/popular-routes"
 import { DayScreen, Head, Late, Text, Title } from "@/ds/day"
 import { LOGIN } from "@/lib/old-links"
-import { useAuth } from "@/lib/queries"
+import { useAuth } from "@/lib/use-auth"
 
 /**
  * A page to read, in the same frame as the app: the logo, the title, the content and the footer.
@@ -56,6 +55,22 @@ export function Section({ title, split, children }: { title: string; split?: boo
   )
 }
 
+/** How often one train has been late. */
+export function Often({ time, to, n, of }: { time: string; to: string; n: number; of: number }) {
+  return (
+    <div className="t-often">
+      <b>{time}</b>
+      <span>till {to}</span>
+      <span className="t-late" data-weight="2">
+        {n} av {of}
+      </span>
+      <div className="t-meter" aria-hidden="true">
+        <i style={{ width: `${(n / of) * 100}%` }} />
+      </div>
+    </div>
+  )
+}
+
 /** What a late trip gives, in kronor on the example card or as a share of any card. */
 export function Tiers({ share }: { share?: boolean }) {
   return (
@@ -80,18 +95,11 @@ export function SiteFooter() {
             {short(r.from)}–{short(r.to)}
           </Link>
         ))}
-        <Link to="/stracka">Alla sträckor</Link>
-      </nav>
-      <nav aria-label="Guider">
-        <h2>Guider</h2>
-        {blogPosts.map((p) => (
-          <Link key={p.slug} to={`/blogg/${p.slug}`}>
-            {p.short}
-          </Link>
-        ))}
+        <Link to="/stracka">Oftast sena</Link>
       </nav>
       <nav aria-label="Tågstrul">
         <h2>Tågstrul</h2>
+        <Link to="/ersattning">Så mycket får du</Link>
         <Link to="/om">Om oss</Link>
         <Link to="/om#kontakt">Kontakt</Link>
       </nav>

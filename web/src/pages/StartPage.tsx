@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
-import { useQueryClient } from "@tanstack/react-query"
 import { HomeSeo } from "./HomePage"
 import type { Link } from "@/features/days/live-start"
 import { DaysApp } from "@/features/days/DaysApp"
@@ -9,12 +8,13 @@ import { liveStart, readLink } from "@/features/days/live-start"
 import { createLiveTrains } from "@/features/days/live-trains"
 import type { Train } from "@/features/days/trains"
 import { usePushNotifications } from "@/hooks/usePushNotifications"
-import { queryKeys, useAuth } from "@/lib/queries"
-import { Loading, PrimaryButton } from "@/ds"
+import { useAuth } from "@/lib/use-auth"
+import { Loading, Message } from "@/components/Message"
+import { Btn } from "@/ds/day"
 
 /**
  * tagstrul.se: the start page and the whole app in one, on real trains, accounts and claims.
- * A poster's page shows it for the poster's route.
+ * A line's page shows it for that line.
  */
 export function StartPage({ route, seo = <HomeSeo /> }: { route?: Link["route"]; seo?: ReactNode }) {
   // A new day means other days to claim for, so an app left open overnight starts over.
@@ -27,7 +27,7 @@ export function StartPage({ route, seo = <HomeSeo /> }: { route?: Link["route"];
   return (
     <>
       {seo}
-      <LiveDays key={day} route={route} />
+      <LiveDays key={`${day} ${route?.a} ${route?.b}`} route={route} />
     </>
   )
 }
@@ -35,7 +35,6 @@ export function StartPage({ route, seo = <HomeSeo /> }: { route?: Link["route"];
 function LiveDays({ route }: { route?: Link["route"] }) {
   const auth = useAuth()
   const push = usePushNotifications()
-  const client = useQueryClient()
   // The backend outlives renders, and these change with each one.
   const latest = useRef({ auth, push })
   useEffect(() => {
@@ -56,6 +55,7 @@ function LiveDays({ route }: { route?: Link["route"] }) {
       q.set("till", route.b)
     }
     const link = readLink(q, cal)
+    if (route && link.entry === "google") link.entry = "route"
     const source = createLiveTrains(cal, now, known)
     const backend = createLiveBackend({
       auth: {
@@ -69,9 +69,6 @@ function LiveDays({ route }: { route?: Link["route"] }) {
       known,
       route: link.route,
       asked: link.asked,
-      onSaved: () => {
-        for (const queryKey of [queryKeys.delays, queryKeys.claims, queryKeys.routes, queryKeys.movingoCards, queryKeys.profile]) void client.invalidateQueries({ queryKey })
-      },
       tipPath: "/",
     })
     Promise.resolve(isAuthenticated ? backend.load() : null)
@@ -80,14 +77,13 @@ function LiveDays({ route }: { route?: Link["route"] }) {
         console.error(e)
         setApp("failed")
       })
-  }, [isLoading, isAuthenticated, app, client, route])
+  }, [isLoading, isAuthenticated, app, route])
 
   if (app === "failed")
     return (
-      <main data-look="day" className="flex min-h-svh flex-col items-center justify-center gap-4 p-6 text-center">
-        <p>Vi når inte dina uppgifter just nu.</p>
-        <PrimaryButton onClick={() => setApp(null)}>Försök igen</PrimaryButton>
-      </main>
+      <Message title="Vi når inte dina uppgifter just nu" lead="Kolla att du har täckning och försök igen.">
+        <Btn onClick={() => setApp(null)}>Försök igen</Btn>
+      </Message>
     )
   if (!app) return <Loading />
   return <DaysApp {...app} />
