@@ -106,6 +106,9 @@ Resources:
     Properties:
       UserPoolId: !Ref CognitoUserPool
       ExplicitAuthFlows: [ALLOW_USER_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      # How long a sign-in lasts before the next emailed code. Cognito's default is 30 days.
+      RefreshTokenValidity: 365
+      TokenValidityUnits: { RefreshToken: days }
 
   # Members of this group can read /admin/stats. Add users with:
   #   aws cognito-idp admin-add-user-to-group --user-pool-id <pool> --username <email> --group-name admin

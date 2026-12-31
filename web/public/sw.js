@@ -1,5 +1,5 @@
-const CACHE_NAME = "tagstrul-v1"
-const STATIC_ASSETS = ["/", "/manifest.json", "/favicon.svg", "/icon-192.svg", "/icon-512.svg"]
+const CACHE_NAME = "tagstrul-v2"
+const STATIC_ASSETS = ["/", "/manifest.json", "/favicon.svg", "/icon-192.png", "/icon-512.png"]
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -42,8 +42,8 @@ self.addEventListener("push", (event) => {
 
   const options = {
     body,
-    icon: "/favicon.svg",
-    badge: "/favicon.svg",
+    icon: "/icon-192.png",
+    badge: "/badge-96.png",
     tag: notificationData?.delayId || "delay-notification",
     renotify: true,
     data: notificationData,

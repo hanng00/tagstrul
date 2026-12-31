@@ -87,7 +87,8 @@ function WhichRoute() {
   }, [open])
   const several = s.commutes.length > 1
   const only = v.shown.length === 1 ? v.shown[0] : null
-  const card = v.shown.map(v.ticketFor).find((c) => c)
+  const { own, cards } = v.tickets()
+  const [card, ...others] = cards
   const choose = (r: Route | null) => {
     lookAt(r)
     setOpen(null)
@@ -113,8 +114,11 @@ function WhichRoute() {
       </div>
       {open === "ticket" && card && (
         <div className="t-pop" data-tip role="status">
-          <b>Ditt Movingo-kort gäller här</b>
-          {cardName(card)}, från {cal.date(card.from)} till {cal.date(card.from + card.days - 1)}. Du kan kräva pengar för de gröna dagarna.
+          <b>{own && others.length ? `Ditt Movingo-kort ${cal.date(s.sel)}` : "Ditt Movingo-kort gäller här"}</b>
+          {cardName(card)}, från {cal.date(card.from)} till {cal.date(card.from + card.days - 1)}.
+          {others.length
+            ? others.map((c) => <p key={c.id} className="mt-2">Du har också ett från {cal.date(c.from)} till {cal.date(c.from + c.days - 1)}.</p>)
+            : " Du kan kräva pengar för de gröna dagarna."}
         </div>
       )}
       {open === "routes" && (
@@ -127,7 +131,7 @@ function WhichRoute() {
           {s.commutes.map((c) => (
             <button key={routeKey(c.a, c.b)} className="t-pop-row" aria-current={(only && same(only, c)) || undefined} onClick={() => choose(several ? { a: c.a, b: c.b } : null)}>
               {c.a}–{c.b}
-              {v.ticketFor(c) && <TicketIcon />}
+              {v.ticketsFor(c).length > 0 && <TicketIcon />}
             </button>
           ))}
           <div className="t-pop-other">
