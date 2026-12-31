@@ -101,7 +101,7 @@ export function usePushNotifications() {
       const registration = await navigator.serviceWorker.ready
       await registration.showNotification("🚂 Testnotis från Tågstrul", {
         body: "Så här ser det ut när ditt tåg är försenat!",
-        icon: "/favicon.svg",
+        icon: "/icon-192.png",
         tag: "test-notification",
       })
       return true
