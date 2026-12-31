@@ -89,7 +89,7 @@ function InviteFlow() {
 }
 
 const meta = {
-  title: "Flöden/Bjud in",
+  title: "Dagens app/Bjud in",
   component: InviteFlow,
   parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof InviteFlow>

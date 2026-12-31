@@ -9,8 +9,8 @@ const schema = z.object({
   toStation: z.string().min(1),
   date: z.string().min(1),
   scheduledDeparture: z.string().min(1),
-  delayMinutes: z.number().positive(),
-  estimatedCompensation: z.number().positive(),
+  delayMinutes: z.number().min(0),
+  estimatedCompensation: z.number().min(0),
 });
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {

@@ -1,9 +1,9 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, QueryCommand, PutCommand, DeleteCommand, GetCommand, UpdateCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb';
-import type { Route, Delay, Claim, Profile, MovingoCard } from './types.ts';
+import type { Route, Delay, Claim, Profile, MovingoCard, Hours } from './types.ts';
 import type { ClaimProviderId } from './domain/claims.ts';
 import { isClaimable } from './domain/compensation.ts';
-import { claimEstimate, estimateForTrip, isPriceConfirmed } from './domain/movingo.ts';
+import { claimEstimate, estimateForTrip, isPriceConfirmed, payingDelay } from './domain/movingo.ts';
 
 const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const TABLE = process.env.TABLE_NAME!;
@@ -33,6 +33,7 @@ export async function getRoutes(uid: string): Promise<Route[]> {
     toStation: item.toStation,
     toStationUic: item.toStationUic,
     departureTime: item.departureTime,
+    hours: item.hours,
   }));
 }
 
@@ -48,6 +49,7 @@ export async function putRoute(uid: string, route: Route): Promise<void> {
         toStation: route.toStation,
         toStationUic: route.toStationUic,
         departureTime: route.departureTime,
+        ...(route.hours ? { hours: route.hours } : {}),
       },
     })
   );
@@ -78,7 +80,7 @@ export async function getDelays(uid: string): Promise<Delay[]> {
     const delayMinutes = item.delayMinutes as number;
     const cancelled = (item.cancelled ?? false) as boolean;
     const claimable = isClaimable(delayMinutes, cancelled);
-    const compensation = claimable ? estimateForTrip(cards, item.date, delayMinutes, cancelled) : 0;
+    const compensation = claimable ? estimateForTrip(cards, item.date, ...payingDelay({ delayMinutes, cancelled, arrivalDelayMinutes: item.arrivalDelayMinutes })) : 0;
 
     return {
       delayId: item.SK.replace('DELAY#', ''),
@@ -99,6 +101,8 @@ export async function getDelays(uid: string): Promise<Delay[]> {
       disruptionReason: item.disruptionReason,
       operator: item.operator,
       likelyScheduledChange: item.likelyScheduledChange ?? false,
+      arrivalDelayMinutes: item.arrivalDelayMinutes,
+      ridden: item.ridden ?? false,
     };
   });
 }
@@ -119,7 +123,7 @@ export async function getDelay(uid: string, delayId: string): Promise<(Delay & {
   const delayMinutes = result.Item.delayMinutes as number;
   const cancelled = (result.Item.cancelled ?? false) as boolean;
   const claimable = isClaimable(delayMinutes, cancelled);
-  const compensation = claimable ? estimateForTrip(cards, result.Item.date, delayMinutes, cancelled) : 0;
+  const compensation = claimable ? estimateForTrip(cards, result.Item.date, ...payingDelay({ delayMinutes, cancelled, arrivalDelayMinutes: result.Item.arrivalDelayMinutes })) : 0;
 
   return {
     delayId: result.Item.SK.replace('DELAY#', ''),
@@ -171,7 +175,7 @@ export async function getClaims(uid: string): Promise<Claim[]> {
     );
   const [claims, delays, cards] = await Promise.all([query('CLAIM#'), query('DELAY#'), getMovingoCards(uid)]);
   // A claim doesn't say whether the train was cancelled; its delay does.
-  const cancelled = new Set((delays.Items ?? []).filter((d) => d.cancelled).map((d) => d.SK.replace('DELAY#', '')));
+  const cancelled = new Map((delays.Items ?? []).filter((d) => d.cancelled).map((d) => [d.SK.replace('DELAY#', ''), d.arrivalDelayMinutes as number | undefined]));
 
   return (claims.Items ?? []).map((item) => {
     const claim: Claim = {
@@ -188,7 +192,7 @@ export async function getClaims(uid: string): Promise<Claim[]> {
       actualCompensation: item.actualCompensation,
       resolvedAt: item.resolvedAt,
     };
-    return { ...claim, estimatedCompensation: claimEstimate(claim, cancelled.has(claim.delayId), cards) };
+    return { ...claim, estimatedCompensation: claimEstimate(claim, cancelled.has(claim.delayId), cards, cancelled.get(claim.delayId)) };
   });
 }
 
@@ -406,6 +410,8 @@ export async function getMovingoCards(uid: string): Promise<MovingoCard[]> {
     priceConfirmed: isPriceConfirmed({ price: item.price, priceConfirmed: item.priceConfirmed }),
     purchaseDate: item.purchaseDate,
     expiryDate: item.expiryDate,
+    fromStation: item.fromStation,
+    toStation: item.toStation,
   }));
 }
 
@@ -422,21 +428,34 @@ export async function putMovingoCard(uid: string, card: MovingoCard): Promise<vo
         ...(card.priceConfirmed ? { priceConfirmed: true } : {}),
         purchaseDate: card.purchaseDate,
         expiryDate: card.expiryDate,
+        ...(card.fromStation && card.toStation ? { fromStation: card.fromStation, toStation: card.toStation } : {}),
       },
     })
   );
 }
 
-/** Sets what the user paid for a card. False when they have no such card. */
-export async function updateMovingoCardPrice(uid: string, cardId: string, price: number): Promise<boolean> {
+/** Changes a saved card. False when they have no such card. A price they set counts as checked. */
+export async function updateMovingoCard(uid: string, cardId: string, patch: Partial<Omit<MovingoCard, 'cardId'>>): Promise<boolean> {
+  const fields = { ...patch, ...(patch.price !== undefined ? { priceConfirmed: true } : {}) };
+  return updateExisting(uid, `MOVINGO#${cardId}`, fields);
+}
+
+/** Changes a saved route's times. False when they have no such route. */
+export async function updateRouteTimes(uid: string, routeId: string, times: { hours: Hours; departureTime: string }): Promise<boolean> {
+  return updateExisting(uid, `ROUTE#${routeId}`, times);
+}
+
+async function updateExisting(uid: string, sk: string, fields: Record<string, unknown>): Promise<boolean> {
+  const set = Object.entries(fields).filter(([, v]) => v !== undefined);
   try {
     await client.send(
       new UpdateCommand({
         TableName: TABLE,
-        Key: { PK: `USER#${uid}`, SK: `MOVINGO#${cardId}` },
-        UpdateExpression: 'SET price = :price, priceConfirmed = :true',
+        Key: { PK: `USER#${uid}`, SK: sk },
+        UpdateExpression: `SET ${set.map(([k]) => `#${k} = :${k}`).join(', ')}`,
         ConditionExpression: 'attribute_exists(PK)',
-        ExpressionAttributeValues: { ':price': price, ':true': true },
+        ExpressionAttributeNames: Object.fromEntries(set.map(([k]) => [`#${k}`, k])),
+        ExpressionAttributeValues: Object.fromEntries(set.map(([k, v]) => [`:${k}`, v])),
       })
     );
     return true;

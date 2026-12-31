@@ -40,6 +40,15 @@ export function snoozedUntil(claimId: string): string | null {
   }
 }
 
+/** "Inte än": ask again in a week. */
+export function snoozeClaim(claimId: string) {
+  try {
+    localStorage.setItem(snoozeKey(claimId), addDays(today(), 7))
+  } catch {
+    // Private mode: we ask again next time.
+  }
+}
+
 /** Time to ask "har du fått pengarna?": the money is due and the user hasn't put us off. */
 export function needsAnswer(c: Claim) {
   const t = today()
@@ -62,11 +71,7 @@ export function useAnswerClaim() {
     mutationFn: async (a: PayoutAnswer) => {
       if (a.answer === "paid") return api.updateClaimStatus(a.claimId, "approved", a.kr)
       if (a.answer === "rejected") return api.updateClaimStatus(a.claimId, "rejected")
-      try {
-        localStorage.setItem(snoozeKey(a.claimId), addDays(today(), 7))
-      } catch {
-        // Private mode: we ask again next time.
-      }
+      snoozeClaim(a.claimId)
     },
     onSuccess: (_result, a) => {
       if (a.answer === "paid") events.payoutConfirmed({ kr: a.kr })

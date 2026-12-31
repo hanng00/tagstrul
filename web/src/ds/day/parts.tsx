@@ -1,0 +1,572 @@
+import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type InputHTMLAttributes, type PointerEvent, type ReactNode } from "react"
+import { cn } from "@/lib/utils"
+import { useCount } from "./use-count"
+import "./day.css"
+
+const sv = (n: number) => n.toLocaleString("sv-SE")
+
+/* ---- Type ---- */
+
+/** The amount at stake, first on every screen that asks for something. */
+export function Money({ value }: { value: number }) {
+  return <p className="t-money">{sv(useCount(value))} kr</p>
+}
+
+export function Title({ children, size = "lg", as: As = "h1" }: { children: ReactNode; size?: "lg" | "md" | "sm"; as?: "h1" | "h2" }) {
+  return (
+    <As className="t-title" data-size={size}>
+      {children}
+    </As>
+  )
+}
+
+export function Heading({ children, className }: { children: ReactNode; className?: string }) {
+  return <h2 className={cn("t-heading", className)}>{children}</h2>
+}
+
+export function Text({ children, small, className }: { children: ReactNode; small?: boolean; className?: string }) {
+  return <p className={cn("t-quiet", small ? "t-small" : "t-body", className)}>{children}</p>
+}
+
+/** Struck through: this is not what happened. */
+export function Struck({ children }: { children: ReactNode }) {
+  return <s className="t-struck">{children}</s>
+}
+
+/** The delay. Always the warm colour, heavier at 40 and 60 minutes. */
+export function Late({ minutes, children }: { minutes: number; children: ReactNode }) {
+  return (
+    <b className="t-late" data-weight={minutes >= 60 ? 3 : minutes >= 40 ? 2 : 1}>
+      {children}
+    </b>
+  )
+}
+
+const ARROWS = {
+  right: "M4 12h16M13 5l7 7-7 7",
+  left: "M20 12H4M11 5l-7 7 7 7",
+  both: "M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4",
+}
+
+/** Right is towards the second station in the route picker, left towards the first. */
+export function Arrow({ to }: { to: keyof typeof ARROWS }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ARROWS[to]} />
+    </svg>
+  )
+}
+
+/* ---- Frame ---- */
+
+function scrollerOf(el: HTMLElement | null): HTMLElement | null {
+  for (let p = el?.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p
+  return null
+}
+
+/** One screen: its content, and what sits at the bottom. `name` changes when the screen does, which slides it in. */
+export function DayScreen({ name, back, wide, foot, toast, problem, children }: { name: string; back?: boolean; wide?: boolean; foot?: ReactNode; toast?: ReactNode; problem?: ReactNode; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const first = useRef(true)
+  useLayoutEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    const box = scrollerOf(ref.current)
+    if (box) box.scrollTop = 0
+    else window.scrollTo(0, 0)
+  }, [name])
+  return (
+    <div ref={ref} data-look="day" className="min-h-svh" style={{ display: "flex", flexDirection: "column" }}>
+      <div className="t-screen" data-wide={wide || undefined} style={{ flex: 1 }}>
+        <main key={name} className="t-view t-slide" data-back={!!back}>
+          {children}
+        </main>
+      </div>
+      <div className="t-foot">
+        <div className="t-foot-in" role="status">
+          {toast}
+        </div>
+        {problem && (
+          <div className="t-foot-in" role="alert">
+            <div className="t-problem">{problem}</div>
+          </div>
+        )}
+        {foot && (
+          <div className="t-foot-bar">
+            <div className="t-foot-in">{foot}</div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function Head({ left = <span>tågstrul</span>, right }: { left?: ReactNode; right?: ReactNode }) {
+  return (
+    <header className="t-head">
+      {left}
+      {right}
+    </header>
+  )
+}
+
+export function Back({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return <button onClick={onClick}>‹ {children}</button>
+}
+
+export function Avatar({ initials, onClick }: { initials: string; onClick: () => void }) {
+  return (
+    <button className="t-avatar" onClick={onClick} aria-label="Din profil">
+      {initials || (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4.5 20c1.2-4 4-5.5 7.5-5.5s6.3 1.5 7.5 5.5" />
+        </svg>
+      )}
+    </button>
+  )
+}
+
+/** What's picked so far, and the one thing to do with it. */
+export function SumBar({ kr, note, action, busy, onAction }: { kr: number; note: string; action: string; busy?: boolean; onAction: () => void }) {
+  const shown = useCount(kr)
+  return (
+    <div className="t-bar">
+      <div className="t-bar-sum">
+        <b>{sv(shown)} kr</b>
+        <span className="t-quiet t-small">{note}</span>
+      </div>
+      <Btn busy={busy} onClick={onAction}>{action}</Btn>
+    </div>
+  )
+}
+
+export function DayToast({ children, onUndo }: { children: ReactNode; onUndo?: () => void }) {
+  return (
+    <div className="t-toast">
+      <span>{children}</span>
+      {onUndo && <button onClick={onUndo}>Ångra</button>}
+    </div>
+  )
+}
+
+/* ---- Buttons ---- */
+
+export function Btn({ children, onClick, tone = "main", size, busy }: { children: ReactNode; onClick?: () => void; tone?: "main" | "quiet"; size?: "sm"; busy?: boolean }) {
+  return (
+    <button className="t-btn" data-tone={tone} data-size={size} aria-busy={busy || undefined} disabled={busy} onClick={onClick}>
+      {children}
+    </button>
+  )
+}
+
+export function TextLink({ children, onClick, center }: { children: ReactNode; onClick: () => void; center?: boolean }) {
+  return (
+    <button className="t-link" data-center={center || undefined} onClick={onClick}>
+      {children}
+    </button>
+  )
+}
+
+/* ---- Route ---- */
+
+export interface Option {
+  value: string
+  label: string
+}
+
+export function Select({ value, options, label, onChange, field }: { value: string; options: Option[]; label: string; onChange: (v: string) => void; field?: boolean }) {
+  return (
+    <label className="t-select" data-field={field || undefined}>
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+/** Two stations, each a plain dropdown. It covers both directions. */
+export function RoutePicker({ a, b, stations, onChange }: { a: string; b: string; stations: string[]; onChange: (r: { a: string; b: string }) => void }) {
+  const options = (own: string, other: string) => (stations.includes(own) ? stations : [own, ...stations]).filter((s) => s !== other).map((s) => ({ value: s, label: s }))
+  return (
+    <div className="t-route">
+      <Select label="Ena stationen" value={a} options={options(a, b)} onChange={(v) => onChange({ a: v, b })} />
+      <span>
+        <Arrow to="both" />
+      </span>
+      <Select label="Andra stationen" value={b} options={options(b, a)} onChange={(v) => onChange({ a, b: v })} />
+    </div>
+  )
+}
+
+/* ---- Days ---- */
+
+export interface DayCell {
+  i: number
+  date: number
+  /** Full date, for screen readers. */
+  name: string
+  future?: boolean
+  /** none: nothing late. open: money to claim. picked, sent, paid: how far it has come. */
+  tone: "none" | "open" | "picked" | "sent" | "paid"
+  text?: string
+}
+
+const WEEKDAYS = ["mån", "tis", "ons", "tor", "fre", "lör", "sön"]
+
+function Day({ day, weekday, selected, onPick }: { day: DayCell; weekday?: string; selected: boolean; onPick: (i: number) => void }) {
+  return (
+    <button className="t-day" data-day={day.i} data-tone={day.tone} disabled={day.future} aria-current={selected ? "date" : undefined} aria-label={[day.name, day.text].filter(Boolean).join(", ")} onClick={() => onPick(day.i)}>
+      {weekday && <em>{weekday}</em>}
+      <b>{day.date}</b>
+      {day.text && <span>{day.text}</span>}
+    </button>
+  )
+}
+
+/** A month in one view. Slide a finger over it and the day follows. */
+export function MonthGrid({ days, selected, onPick }: { days: DayCell[]; selected: number; onPick: (i: number) => void }) {
+  const drag = useRef(false)
+  const move = (e: PointerEvent) => {
+    if (!drag.current || !e.buttons) return
+    const day = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLButtonElement>(".t-day:not(:disabled)")
+    if (day) onPick(Number(day.dataset.day))
+  }
+  return (
+    <div
+      className="t-month"
+      onPointerDown={(e) => {
+        drag.current = true
+        if (e.target instanceof Element && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId)
+      }}
+      onPointerMove={move}
+      onPointerUp={() => (drag.current = false)}
+      onPointerCancel={() => (drag.current = false)}
+      onPointerLeave={() => (drag.current = false)}
+    >
+      {WEEKDAYS.map((d) => (
+        <i key={d}>{d}</i>
+      ))}
+      {days.map((d) => (
+        <Day key={d.i} day={d} selected={d.i === selected} onPick={onPick} />
+      ))}
+      <div className="t-ring" style={{ "--col": selected % 7, "--row": Math.floor(selected / 7) } as CSSProperties} />
+    </div>
+  )
+}
+
+/** One week at a time, for someone new. Swiping is the browser's own scroll, so it follows the finger and can be caught. */
+export function WeekStrip({ days, selected, title, onPick, onWeek }: { days: DayCell[]; selected: number; title: string; onPick: (i: number) => void; onWeek: (w: number) => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const weeks = days.length / 7
+  const week = Math.floor(selected / 7)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const place = () => {
+      if (Math.abs(el.scrollLeft - week * el.clientWidth) > el.clientWidth / 2) el.scrollLeft = week * el.clientWidth
+    }
+    place()
+    // Turning the phone or resizing the window changes the week's width: stay on the same week.
+    let width = el.clientWidth
+    const resized = new ResizeObserver(() => {
+      if (el.clientWidth === width) return
+      width = el.clientWidth
+      clearTimeout(settle.current)
+      el.scrollLeft = week * width
+    })
+    resized.observe(el)
+    return () => resized.disconnect()
+  }, [week])
+  useEffect(() => () => clearTimeout(settle.current), [])
+  const slide = (n: number) =>
+    box.current?.scrollTo({ left: (week + n) * box.current.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <button className="t-round" aria-label="Veckan före" disabled={week === 0} onClick={() => slide(-1)}>
+          <span className="t-chevron" style={{ transform: "rotate(-135deg)", margin: "0 0 0 4px", borderColor: "currentColor" }} />
+        </button>
+        <h2 className="t-heading">{title}</h2>
+        <button className="t-round" aria-label="Veckan efter" disabled={week === weeks - 1} onClick={() => slide(1)}>
+          <span className="t-chevron" style={{ borderColor: "currentColor" }} />
+        </button>
+      </div>
+      <div
+        ref={box}
+        className="t-strip"
+        onScroll={(e) => {
+          const el = e.currentTarget
+          clearTimeout(settle.current)
+          settle.current = setTimeout(() => onWeek(Math.round(el.scrollLeft / el.clientWidth)), 90)
+        }}
+      >
+        {Array.from({ length: weeks }, (_, w) => (
+          <div key={w} className="t-week">
+            {days.slice(w * 7, w * 7 + 7).map((d, i) => (
+              <Day key={d.i} day={d} weekday={WEEKDAYS[i]} selected={d.i === selected} onPick={onPick} />
+            ))}
+            {w === week && <div className="t-ring" style={{ "--col": selected % 7 } as CSSProperties} />}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* ---- Trains ---- */
+
+/** Heads a direction: an arrow and where it goes. */
+export function Direction({ to, children }: { to: "left" | "right"; children: ReactNode }) {
+  return (
+    <h3 className="t-direction">
+      <Arrow to={to} />
+      {children}
+    </h3>
+  )
+}
+
+export interface TrainRowProps {
+  time: string
+  /** Minutes late when you got there. */
+  delay: number
+  cancelled?: boolean
+  plannedArrival?: string
+  arrival?: string
+  /** The next train that ran, for a cancelled one. */
+  next?: string
+  /** Someone's own answer, for a cancelled one. */
+  atLeast?: number
+  /** open: can be claimed. past: already claimed. quiet: no money in it. */
+  tone?: "open" | "past" | "quiet"
+  kr?: number
+  picked?: boolean
+  status?: string
+  /** Unfolds under the row. */
+  open?: boolean
+  onClick?: () => void
+  children?: ReactNode
+}
+
+export function TrainRow({ time, delay, cancelled, plannedArrival, arrival, next, atLeast, tone = "open", kr = 0, picked, status, open, onClick, children }: TrainRowProps) {
+  const quiet = tone === "quiet"
+  const row = (
+    <>
+      <span className="t-train-time">{cancelled ? <Struck>{time}</Struck> : time}</span>
+      <span className="t-train-what">
+        {quiet ? (
+          cancelled ? "Inställt" : delay ? `${delay} min sent` : "I tid"
+        ) : (
+          <>
+            <Late minutes={delay}>{cancelled ? "Inställt" : `${delay} min sent`}</Late>
+            {!cancelled ? (
+              <>
+                <Struck>{plannedArrival}</Struck> <em>{arrival}</em>
+              </>
+            ) : atLeast ? (
+              `minst ${atLeast} min senare`
+            ) : next ? (
+              <>
+                nästa <em>{next}</em>
+              </>
+            ) : (
+              "inget mer tåg"
+            )}
+          </>
+        )}
+      </span>
+      {tone === "open" && (
+        <span className="t-pill">
+          {picked ? "✓ " : ""}
+          {sv(kr)} kr
+        </span>
+      )}
+      {tone === "past" && (
+        <span className="t-train-status">
+          {status}
+          <br />
+          {sv(kr)} kr
+        </span>
+      )}
+    </>
+  )
+  return (
+    <div className="t-train-item">
+      {onClick && !quiet ? (
+        <button className="t-train" data-tone={tone} aria-pressed={tone === "open" ? !!picked : undefined} aria-expanded={!!open} onClick={onClick}>
+          {row}
+        </button>
+      ) : (
+        <div className="t-train" data-tone={tone}>
+          {row}
+        </div>
+      )}
+      {children && (
+        <div className="t-fold" data-open={!!open} inert={!open}>
+          <div>{children}</div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Why the train was late, which one it was, and the odd thing to do about it. */
+export function TrainInfo({ reason, children, action }: { reason: string; children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="t-info">
+      <p>
+        <b>{reason}</b>
+        {children}
+      </p>
+      {action}
+    </div>
+  )
+}
+
+export function Choices({ options, value, onChange }: { options: { value: number; label: string; note: string }[]; value: number; onChange: (v: number) => void }) {
+  return (
+    <div className="t-choices">
+      {options.map((o) => (
+        <button key={o.value} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
+          {o.label}
+          <span>{o.note}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/* ---- Rows and fields ---- */
+
+export function Row({ title, label, note, end, onClick }: { title: ReactNode; /** Above the title, for a saved fact. */ label?: string; note?: ReactNode; end?: ReactNode; onClick?: () => void }) {
+  const inner = (
+    <>
+      <div>
+        {label && <span>{label}</span>}
+        <b>{title}</b>
+        {note && <span>{note}</span>}
+      </div>
+      {end ?? (onClick && <i className="t-chevron" />)}
+    </>
+  )
+  return onClick ? (
+    <button className="t-row" onClick={onClick}>
+      {inner}
+    </button>
+  ) : (
+    <div className="t-row">{inner}</div>
+  )
+}
+
+export function SwitchRow({ title, note, on, onChange }: { title: ReactNode; note?: ReactNode; on: boolean; onChange: () => void }) {
+  return (
+    <button className="t-row" role="switch" aria-checked={on} onClick={onChange}>
+      <div>
+        <b>{title}</b>
+        {note && <span>{note}</span>}
+      </div>
+      <i className="t-switch" />
+    </button>
+  )
+}
+
+/** A saved fact. Ändra turns the value into a field in the same place. */
+export function FactRow({ label, value, editing, raw, onEdit, onSave, ...input }: { label: string; value: string; editing: boolean; raw?: string; onEdit: () => void; onSave: (v: string) => void } & Pick<InputHTMLAttributes<HTMLInputElement>, "type" | "inputMode" | "placeholder">) {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!editing) return
+    ref.current?.focus()
+    ref.current?.select()
+  }, [editing])
+  if (!editing)
+    return (
+      <div className="t-row">
+        <div>
+          <span>{label}</span>
+          <b>{value || "Saknas"}</b>
+        </div>
+        <TextLink onClick={onEdit}>{value ? "Ändra" : "Lägg till"}</TextLink>
+      </div>
+    )
+  const save = () => onSave(ref.current?.value ?? "")
+  return (
+    <div className="t-row">
+      <div>
+        <span>{label}</span>
+        <input ref={ref} aria-label={label} defaultValue={raw ?? value} autoComplete="off" onKeyDown={(e) => e.key === "Enter" && save()} {...input} />
+      </div>
+      <TextLink onClick={save}>Klar</TextLink>
+    </div>
+  )
+}
+
+export function Field({ label, ...input }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId()
+  return (
+    <label className="t-field" htmlFor={id}>
+      <span>{label}</span>
+      <input id={id} autoComplete="off" {...input} />
+    </label>
+  )
+}
+
+export function Segments({ options, value, onChange }: { options: { value: string; label: ReactNode }[]; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="t-segments">
+      {options.map((o) => (
+        <button key={o.value} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/* ---- Small things ---- */
+
+export function Progress({ step, of }: { step: number; of: number }) {
+  return (
+    <div className="t-progress" role="img" aria-label={`Steg ${step} av ${of}`}>
+      {Array.from({ length: of }, (_, i) => (
+        <i key={i} data-on={i < step} />
+      ))}
+    </div>
+  )
+}
+
+/** How much of the card has come back. What's on its way is the paler part. */
+export function CardMeter({ paid, way }: { paid: number; way: number }) {
+  const pct = (n: number) => `${Math.min(100, n * 100)}%`
+  return (
+    <div className="t-meter" role="img" aria-label={`${Math.round(paid * 100)} % har kommit`}>
+      <i data-way style={{ width: pct(paid + way) }} />
+      <i style={{ width: pct(paid) }} />
+    </div>
+  )
+}
+
+export function Check() {
+  return (
+    <div className="t-check">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M5 13l5 5 9-11" />
+      </svg>
+    </div>
+  )
+}
+
+export function Faq({ question, children }: { question: string; children: ReactNode }) {
+  return (
+    <details className="t-faq">
+      <summary>{question}</summary>
+      <p>{children}</p>
+    </details>
+  )
+}

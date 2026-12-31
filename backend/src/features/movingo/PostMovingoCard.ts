@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { putMovingoCard, userId } from '../../repository.ts';
 import { success, badRequest, internalServerError } from '../../utils/response.ts';
 
-const MOVINGO_ID_REGEX = /^[A-Za-z0-9]{9,10}$/;
+export const MOVINGO_ID_REGEX = /^[A-Za-z0-9]{9,10}$/;
 
 const schema = z.object({
   movingoId: z
@@ -16,6 +16,8 @@ const schema = z.object({
   priceConfirmed: z.boolean().optional(),
   purchaseDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   expiryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  fromStation: z.string().optional(),
+  toStation: z.string().optional(),
 });
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {

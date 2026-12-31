@@ -5,7 +5,7 @@ export const faqItems = [
   {
     question: "Vilka biljetter och sträckor stöds?",
     answer:
-      "Bara Movingo-kort, på Mälartåg (t.ex. Uppsala–Stockholm, Västerås–Stockholm, Eskilstuna–Stockholm). Enkelbiljetter och andra tåg, som SJ Regional, Tåg i Bergslagen eller lokaltrafik, stöds inte.",
+      "Movingo-kort, på Mälartåg och på SJ-tågen där kortet gäller (t.ex. Uppsala–Stockholm, Enköping–Stockholm, Eskilstuna–Stockholm). Enkelbiljetter, Tåg i Bergslagen och lokaltrafik stöds inte.",
   },
   {
     question: "Hur mycket ersättning får jag?",

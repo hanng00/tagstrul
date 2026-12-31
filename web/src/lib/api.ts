@@ -1,4 +1,4 @@
-import type { Delay, Route, Claim, Profile, MovingoCard, TripLog, RouteStats, PairStats } from "@/types"
+import type { Delay, Route, Claim, Profile, MovingoCard, TripLog, RouteStats, PairStats, TrainWeek } from "@/types"
 import { request, publicRequest } from "@/lib/api-client"
 
 export { ApiError } from "@/lib/api-client"
@@ -26,6 +26,33 @@ export const api = {
   /** No login: shown while adding a route. */
   async getPairStats(from: string, to: string): Promise<PairStats> {
     return publicRequest<PairStats>(`/public/route-stats?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)
+  },
+
+  /** Every train both ways per day, at most a week at a time. No login. */
+  async getTrains(from: string, to: string, start: string, end: string): Promise<TrainWeek> {
+    return publicRequest<TrainWeek>(`/public/trains?${new URLSearchParams({ from, to, start, end })}`)
+  },
+
+  /** "I was on this train": makes it a delay they can claim, on any route. */
+  async addRide(ride: { from: string; to: string; date: string; train: string; departure: string; lateMinutes?: number }): Promise<{ delayId: string; estimatedCompensation: number }> {
+    return request("/rides", { method: "POST", body: JSON.stringify(ride) })
+  },
+
+  async dismissDelay(delayId: string): Promise<void> {
+    await request(`/delays/${encodeURIComponent(delayId)}/dismiss`, { method: "POST" })
+  },
+
+  /** A claim they sent in themselves, so we can follow the money. */
+  async addClaim(claim: Omit<Claim, "claimId" | "status" | "submittedAt">): Promise<Claim> {
+    return request<Claim>("/claims", { method: "POST", body: JSON.stringify(claim) })
+  },
+
+  async updateRouteHours(routeId: string, hours: [number, number]): Promise<Route> {
+    return request<Route>(`/routes/${routeId}`, { method: "PUT", body: JSON.stringify({ hours }) })
+  },
+
+  async updateMovingoCard(cardId: string, patch: Partial<Omit<MovingoCard, "cardId" | "cardType">>): Promise<void> {
+    await request(`/movingo-cards/${cardId}`, { method: "PUT", body: JSON.stringify(patch) })
   },
 
   async getRouteStats(routeId: string): Promise<RouteStats> {

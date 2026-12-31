@@ -16,6 +16,8 @@ export interface DetectedDelay {
   rawRef?: string;
   announcedAt?: string;
   disruptionReason?: string;
+  /** For a cancelled train, how late the user got there. Without it, a cancelled train counts in full. */
+  arrivalDelayMinutes?: number;
 }
 
 /** One delay record to write for one user. */
@@ -29,6 +31,10 @@ export interface UserDelayMatch {
   claimable: boolean;
   /** True if announced >72h before departure: likely a scheduled change, not eligible. */
   likelyScheduledChange: boolean;
+  /** Last day to claim, when known. Otherwise counted from the first sighting. */
+  claimDeadline?: string;
+  /** The user said they were on this train, so it counts even if they dismissed it before. */
+  ride?: boolean;
 }
 
 /** Days a user has to file a claim, counted from when we first saw the delay as claimable. */
@@ -74,8 +80,10 @@ export function buildDelayUpsert(table: string, m: UserDelayMatch, now: Date): U
     trainDataRef: m.delay.rawRef,
     announcedAt: m.delay.announcedAt,
     disruptionReason: m.delay.disruptionReason,
+    arrivalDelayMinutes: m.delay.arrivalDelayMinutes,
     likelyScheduledChange: m.likelyScheduledChange,
     lastSeenAt: now.toISOString(),
+    ...(m.ride ? { ridden: true, dismissed: false } : {}),
   };
 
   // Fields set only when the record is first created (or first becomes claimable).
@@ -83,7 +91,7 @@ export function buildDelayUpsert(table: string, m: UserDelayMatch, now: Date): U
     claimed: false,
     detectedAt: now.toISOString(),
     firstSeenAt: now.toISOString(),
-    ...(m.claimable ? { claimDeadline: deadline.toISOString().slice(0, 10) } : {}),
+    ...(m.claimable ? { claimDeadline: m.claimDeadline ?? deadline.toISOString().slice(0, 10) } : {}),
   };
 
   const names: Record<string, string> = { '#claimed': 'claimed' };

@@ -14,7 +14,7 @@ import { flowRender } from "./flow-story"
  * follows.
  */
 const meta = {
-  title: "Flöden/Hem",
+  title: "Dagens app/Hem",
   component: AppStory,
   render: flowRender(),
   parameters: { navPath: "Hem → Pengar / Dina tåg (Visa mer)" },
