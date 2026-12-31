@@ -1,4 +1,4 @@
-import type { Delay, Route, Claim, Profile, MovingoCard, TripLog, RouteStats, PairStats, TrainWeek } from "@/types"
+import type { Delay, Route, Claim, Profile, MovingoCard, TrainWeek, RouteRanking } from "@/types"
 import { request, publicRequest } from "@/lib/api-client"
 
 export { ApiError } from "@/lib/api-client"
@@ -19,13 +19,9 @@ export const api = {
     return request<Delay[]>("/delays")
   },
 
-  async getTrips(routeId: string): Promise<TripLog> {
-    return request<TripLog>(`/routes/${encodeURIComponent(routeId)}/trips`)
-  },
-
-  /** No login: shown while adding a route. */
-  async getPairStats(from: string, to: string): Promise<PairStats> {
-    return publicRequest<PairStats>(`/public/route-stats?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)
+  /** Which of the common routes were late most often in the last 30 days. No login. */
+  async getRouteRanking(): Promise<RouteRanking> {
+    return publicRequest<RouteRanking>("/public/route-ranking")
   },
 
   /** Every train both ways per day, at most a week at a time. No login. */
@@ -55,23 +51,6 @@ export const api = {
     await request(`/movingo-cards/${cardId}`, { method: "PUT", body: JSON.stringify(patch) })
   },
 
-  async getRouteStats(routeId: string): Promise<RouteStats> {
-    return request<RouteStats>(`/routes/${encodeURIComponent(routeId)}/stats`)
-  },
-
-  /** "Jag åkte med detta": makes the train the user's own for that day and direction. */
-  async pickTrip(routeId: string, tripId: string): Promise<TripLog> {
-    return request<TripLog>(`/routes/${encodeURIComponent(routeId)}/trips/${encodeURIComponent(tripId)}/pick`, {
-      method: "POST",
-    })
-  },
-
-  async unpickTrip(routeId: string, tripId: string): Promise<TripLog> {
-    return request<TripLog>(`/routes/${encodeURIComponent(routeId)}/trips/${encodeURIComponent(tripId)}/pick`, {
-      method: "DELETE",
-    })
-  },
-
   async getRoutes(): Promise<Route[]> {
     return request<Route[]>("/routes")
   },
@@ -89,15 +68,6 @@ export const api = {
 
   async getClaims(): Promise<Claim[]> {
     return request<Claim[]>("/claims")
-  },
-
-
-  async getProfile(): Promise<Profile | null> {
-    try {
-      return await request<Profile>("/profile")
-    } catch {
-      return null
-    }
   },
 
   async updateProfile(data: Partial<Profile>): Promise<Profile> {
@@ -120,13 +90,6 @@ export const api = {
     })
   },
 
-  async updateMovingoCardPrice(cardId: string, price: number): Promise<void> {
-    await request(`/movingo-cards/${cardId}`, {
-      method: "PUT",
-      body: JSON.stringify({ price }),
-    })
-  },
-
   async deleteMovingoCard(cardId: string): Promise<void> {
     await request(`/movingo-cards/${cardId}`, { method: "DELETE" })
   },
@@ -141,8 +104,6 @@ export const api = {
       body: JSON.stringify({ claimId, status, actualCompensation }),
     })
   },
-
-
 
   async getVapidKey(): Promise<{ publicKey: string }> {
     return request<{ publicKey: string }>("/push/vapid-key")

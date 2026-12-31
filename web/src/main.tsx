@@ -6,6 +6,7 @@ import { HelmetProvider } from "react-helmet-async"
 import "./index.css"
 import App from "./App.tsx"
 import { initPostHog } from "@/lib/posthog"
+import { newAddress } from "@/lib/old-links"
 import { queryClient } from "@/lib/query-client"
 
 // Patch DOM methods to handle Google Translate and other extensions that modify the DOM.
@@ -54,6 +55,10 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(() => {})
   })
 }
+
+// Before the first page view, so an old link is counted once.
+const moved = newAddress(window.location.pathname, window.location.search)
+if (moved) window.history.replaceState(null, "", moved)
 
 // Before rendering: the first page view carries the UTM tags.
 initPostHog()

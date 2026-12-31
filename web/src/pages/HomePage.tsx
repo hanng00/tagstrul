@@ -4,11 +4,8 @@ import { DaysApp } from "@/features/days/DaysApp"
 import { homeFaq } from "@/features/days/HomeSections"
 import type { ComponentProps } from "react"
 
-/**
- * The new start page, not on tagstrul.se yet: LandingPage still is. The tool comes first and works
- * without an account. Below it, short sections for people and search engines.
- */
-export function HomePage(props: ComponentProps<typeof DaysApp>) {
+/** What search engines read about the start page. */
+export function HomeSeo() {
   return (
     <>
       <SEO canonical="/" />
@@ -17,6 +14,18 @@ export function HomePage(props: ComponentProps<typeof DaysApp>) {
       <SoftwareApplicationSchema />
       <HowToSchema />
       <FAQSchema items={homeFaq} />
+    </>
+  )
+}
+
+/**
+ * The start page on a given source of trains: the tool first, working without an account, and
+ * below it short sections for people and search engines. StartPage gives it the real ones.
+ */
+export function HomePage(props: ComponentProps<typeof DaysApp>) {
+  return (
+    <>
+      <HomeSeo />
       <DaysApp {...props} />
     </>
   )

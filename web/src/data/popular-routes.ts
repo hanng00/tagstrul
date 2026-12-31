@@ -26,8 +26,9 @@ export const popularRoutes = [
   { from: "Uppsala C", to: "Tierp" },
 ]
 
-export const popularRouteSlugs = popularRoutes.map(
-  (r) => `${stationToSlug(r.from)}-till-${stationToSlug(r.to)}`
-)
-
 export { stationToSlug }
+
+/** "Uppsala C" is just Uppsala to the people who travel there. */
+export const short = (station: string) => station.replace(/ C$/, "")
+
+export const routePath = (r: { from: string; to: string }) => `/stracka/${stationToSlug(r.from)}-till-${stationToSlug(r.to)}`

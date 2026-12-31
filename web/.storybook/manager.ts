@@ -7,10 +7,10 @@ addons.setConfig({
   theme: create({
     base: "light",
     brandTitle: "Tågstrul",
-    colorPrimary: "#1f5d45",
-    colorSecondary: "#1f5d45",
-    appBg: "#f4f5f2",
-    appContentBg: "#f4f5f2",
+    colorPrimary: "#1f6b4c",
+    colorSecondary: "#1f6b4c",
+    appBg: "#ffffff",
+    appContentBg: "#ffffff",
     fontBase: '"Hanken Grotesk Variable", system-ui, sans-serif',
   }),
 })

@@ -8,13 +8,13 @@ import { createCalendar } from "@/features/days/calendar"
 import { COMMON_STATIONS, STATIONS } from "@/features/days/trains"
 import { sampleTrains } from "../fixtures/dayTrains"
 
-/** The parts of the new look. Every screen under Flöden is built from these and nothing else. */
+/** The parts every screen and page is built from. */
 const meta = {
-  title: "Designsystem/Dagar",
+  title: "Designsystem/Delar",
   parameters: { layout: "centered" },
   decorators: [
     (Story) => (
-      <div data-look="day" className="w-[390px] max-w-full p-5">
+      <div className="w-[390px] max-w-full p-5">
         <Story />
       </div>
     ),

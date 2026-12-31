@@ -19,10 +19,8 @@ export default defineConfig({
       output: {
         manualChunks: {
           "vendor-react": ["react", "react-dom", "react-router"],
-          "vendor-ui": ["lucide-react", "clsx", "tailwind-merge"],
           "vendor-aws": ["@aws-sdk/client-cognito-identity-provider"],
           "vendor-analytics": ["posthog-js"],
-          "vendor-radix": ["radix-ui", "vaul"],
           "vendor-query": ["@tanstack/react-query"],
         },
       },

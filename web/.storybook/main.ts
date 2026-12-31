@@ -9,10 +9,10 @@ const config: StorybookConfig = {
   addons: ["@storybook/addon-docs"],
   framework: { name: "@storybook/react-vite", options: {} },
   staticDirs: ["../public"],
-  storySorts: [{ order: ["Introduktion", "Flöden", ["Google", "Affisch", "Tips", "Tillbaka"], "Sidor", "Designsystem", ["Principer", "Grunder", "Dagar", "Komponenter"], "Dagens app", ["Startsidan", "Hem", "Kräv ersättning", "Har du fått pengarna?", "Pendlingar", "Tipsa en kollega", "Bjud in", "Kom igång"]] }],
+  storySorts: [{ order: ["Introduktion", "Flöden", ["Google", "Affisch", "Tips", "Tillbaka"], "Sidor", "Designsystem", ["Principer", "Grunder", "Delar"]] }],
   core: { disableTelemetry: true },
   // Never let a story reach the real API or analytics, whatever .env says.
-  // Login uses a stand-in for Cognito (src/stories/mocks/auth.ts).
+  // Cognito has a stand-in too (src/stories/mocks/auth.ts).
   viteFinal: async (config) => ({
     ...config,
     resolve: {

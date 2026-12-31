@@ -66,7 +66,7 @@ self.addEventListener("notificationclick", (event) => {
   if (action === "claim" && url) {
     targetUrl = url
   } else if (action === "dismiss" && delayId) {
-    targetUrl = "/app"
+    targetUrl = "/"
   } else if (url) {
     targetUrl = url
   }

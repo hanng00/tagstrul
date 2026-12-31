@@ -1,15 +1,16 @@
 # Tågstrul web
 
-React, Vite and Tailwind. Everything you see is built from one design system.
+React, Vite and Tailwind. Every page is built from one design system.
 
-- `src/ds`: the design system. Screens use only these components, and have no class strings of their own.
-- `src/screens`: the app under `/app` (Hem, Kräv ersättning, Pengar, Pendlingar, Profil), plus Logga in and Kom igång. `src/screens/routes.tsx` lists every app screen.
-- `src/pages`: the pages outside the app: the start page, a line's page, Om oss, the blog and the legal pages.
+- `src/ds/day`: the design system. The colours are at the top of `day.css` and follow the phone's light or dark setting.
+- `src/features/days`: the app, which is also the start page and every line's page.
+- `src/pages`: the pages. `src/App.tsx` lists their addresses, and `src/lib/old-links.ts` leads old ones to where they are now.
+- `src/components/InfoPage.tsx`: the frame around every page to read.
 
 ```bash
 bun install
-bun run dev         # the app
-bun run storybook   # every flow, clickable, on a fake backend: http://localhost:6006
+bun run dev         # the site
+bun run storybook   # every flow and page, clickable, on made-up trains: http://localhost:6006
 ```
 
-Storybook runs the app's real routes and screens (`src/stories/harness.tsx`), so a change to a screen shows up in its flow. The design system's rules are under *Designsystem › Principer*.
+The rules behind the design are under *Designsystem › Principer* in Storybook. How the pages fit together is in `docs/app-structure.md`.

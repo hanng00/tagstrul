@@ -7,11 +7,11 @@ import { confirmClaim } from "@/features/claims/confirm-claim"
 import { startClaim } from "@/features/claims/start-claim"
 import { submitBank } from "@/features/claims/submit-bank"
 import { submitContact } from "@/features/claims/submit-contact"
-import { snoozeClaim, snoozedUntil, today } from "@/screens/payout"
 import type { Profile, Route as SavedRoute } from "@/types"
 import { accountFrom, cardType, type Account } from "./account"
 import type { DaysBackend, Kept } from "./backend"
 import type { Calendar } from "./calendar"
+import { snoozeClaim, snoozedUntil, today } from "./snooze"
 import type { Person } from "./state"
 import { dirTo, fullName, type Card, type Commute, type Route, type Train } from "./trains"
 
@@ -73,13 +73,11 @@ interface Options {
   /** The delay a notification was about. */
   asked?: string | null
   push: { subscribe(): Promise<boolean>; unsubscribe(): Promise<boolean> }
-  /** Something was saved, so the old screens should read it again. */
-  onSaved(): void
   tipPath: string
 }
 
 /** The real thing: the same API, account and claims as the rest of the app. */
-export function createLiveBackend({ auth, cal, known, route, asked, push, onSaved, tipPath }: Options): DaysBackend & { load(): Promise<Account> } {
+export function createLiveBackend({ auth, cal, known, route, asked, push, tipPath }: Options): DaysBackend & { load(): Promise<Account> } {
   let session: AuthSession | null = null
   let queue: Promise<void> = Promise.resolve()
   let kept: Kept = { person: { name: "", swish: "", personalNumber: "", email: "" }, cards: [], commutes: [], paid: {}, denied: {} }
@@ -238,13 +236,10 @@ export function createLiveBackend({ auth, cal, known, route, asked, push, onSave
       const copy = structuredClone(next)
       const ids = { ...claimIds }
       const task = queue.then(async () => {
-        const before = kept
-        const was = JSON.stringify(kept)
         await savePerson(copy.person)
         await saveCards(copy.cards)
         await saveCommutes(copy.commutes, sure)
         await saveAnswers(copy, ids)
-        if (before !== kept || was !== JSON.stringify(kept)) onSaved()
       })
       queue = task.catch(() => {})
       return task
@@ -259,7 +254,6 @@ export function createLiveBackend({ auth, cal, known, route, asked, push, onSave
         const bank = await retrying(() => submitBank({ claimToken: contact.claimToken, personalNumber: formatPersonnummer(person.personalNumber), swishPhone: person.swish }))
         const { claimId } = await retrying(() => confirmClaim({ claimToken: bank.claimToken, barId: bank.barId, delayId }))
         events.claimSubmitted({ kr: started.delay.estimatedCompensation, delayMinutes: started.delay.delayMinutes, cancelled: started.delay.cancelled })
-        onSaved()
         return { claimId }
       }),
     claimedByHand: (t, kr) =>
@@ -274,12 +268,10 @@ export function createLiveBackend({ auth, cal, known, route, asked, push, onSave
           delayMinutes: t.late,
           estimatedCompensation: kr,
         })
-        onSaved()
         return { claimId }
       }),
     async dismiss(delayId) {
       await api.dismissDelay(delayId)
-      onSaved()
     },
     async notify(on) {
       if (!on) {

@@ -1,6 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode, type UIEvent } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, type UIEvent } from "react"
+import { Link } from "react-router"
 import { Logo } from "@/components/Logo"
-import { cn } from "@/lib/utils"
+import clsx from "clsx"
 import { StatusIcon, UsualIcon, type Status } from "./icons"
 import { useCount } from "./use-count"
 import "./day.css"
@@ -23,11 +24,11 @@ export function Title({ children, size = "lg", as: As = "h1" }: { children: Reac
 }
 
 export function Heading({ children, className }: { children: ReactNode; className?: string }) {
-  return <h2 className={cn("t-heading", className)}>{children}</h2>
+  return <h2 className={clsx("t-heading", className)}>{children}</h2>
 }
 
 export function Text({ children, small, className }: { children: ReactNode; small?: boolean; className?: string }) {
-  return <p className={cn("t-quiet", small ? "t-small" : "t-body", className)}>{children}</p>
+  return <p className={clsx("t-quiet", small ? "t-small" : "t-body", className)}>{children}</p>
 }
 
 /** Struck through: this is not what happened. */
@@ -69,18 +70,16 @@ function scrollerOf(el: HTMLElement | null): HTMLElement | null {
 /** One screen: its content, and what sits at the bottom. `name` changes when the screen does, which slides it in. */
 export function DayScreen({ name, back, wide, foot, toast, problem, children }: { name: string; back?: boolean; wide?: boolean; foot?: ReactNode; toast?: ReactNode; problem?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
-  const first = useRef(true)
+  const shown = useRef(name)
   useLayoutEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
+    if (shown.current === name) return
+    shown.current = name
     const box = scrollerOf(ref.current)
     if (box) box.scrollTop = 0
     else window.scrollTo(0, 0)
   }, [name])
   return (
-    <div ref={ref} data-look="day" className="min-h-svh" style={{ display: "flex", flexDirection: "column" }}>
+    <div ref={ref} className="t-frame min-h-svh">
       <div className="t-screen" data-wide={wide || undefined} style={{ flex: 1 }}>
         <main key={name} className="t-view t-slide" data-back={!!back}>
           {children}
@@ -157,7 +156,13 @@ export function DayToast({ children, onUndo }: { children: ReactNode; onUndo?: (
 
 /* ---- Buttons ---- */
 
-export function Btn({ children, onClick, tone = "main", size, busy }: { children: ReactNode; onClick?: () => void; tone?: "main" | "quiet"; size?: "sm"; busy?: boolean }) {
+export function Btn({ children, onClick, to, tone = "main", size, busy }: { children: ReactNode; onClick?: () => void; /** Leads to another page. */ to?: string; tone?: "main" | "quiet"; size?: "sm"; busy?: boolean }) {
+  if (to)
+    return (
+      <Link className="t-btn" data-tone={tone} data-size={size} to={to}>
+        {children}
+      </Link>
+    )
   return (
     <button className="t-btn" data-tone={tone} data-size={size} aria-busy={busy || undefined} disabled={busy} onClick={onClick}>
       {children}
@@ -259,7 +264,7 @@ function usePages(at: number, onPage: (n: number) => void) {
 }
 
 /** Months side by side, under what they are about: which month, and which route. A day is picked by a tap, never by scrolling past it. */
-export function MonthStrip({ months, at, title, about, selected, onPick, onMonth }: { months: MonthCells[]; at: number; title: string; about: ReactNode; selected: number; onPick: (i: number) => void; onMonth: (n: number) => void }) {
+export function MonthStrip({ months, at, title, about, selected, onPick, onMonth }: { months: MonthCells[]; at: number; title: string; about?: ReactNode; selected: number; onPick: (i: number) => void; onMonth: (n: number) => void }) {
   const { box, onScroll, slide } = usePages(at, onMonth)
   const rows = Math.ceil((months[at].offset + months[at].days.length) / 7)
   return (
@@ -267,7 +272,7 @@ export function MonthStrip({ months, at, title, about, selected, onPick, onMonth
       <div className="t-about">
         <Turn to="left" label="Månaden före" disabled={at === 0} onClick={() => slide(-1)} />
         <div>
-          <Title size="day">{title}</Title>
+          <Title size="day" as={about ? "h1" : "h2"}>{title}</Title>
           {about}
         </div>
         <Turn to="right" label="Månaden efter" disabled={at === months.length - 1} onClick={() => slide(1)} />
@@ -515,7 +520,7 @@ export function Choices({ options, value, onChange }: { options: { value: number
 
 /* ---- Rows and fields ---- */
 
-export function Row({ title, label, note, end, onClick }: { title: ReactNode; /** Above the title, for a saved fact. */ label?: string; note?: ReactNode; end?: ReactNode; onClick?: () => void }) {
+export function Row({ title, label, note, end, onClick, to }: { /** Leads to another page. */ to?: string; title: ReactNode; /** Above the title, for a saved fact. */ label?: string; note?: ReactNode; end?: ReactNode; onClick?: () => void }) {
   const inner = (
     <>
       <div>
@@ -523,9 +528,15 @@ export function Row({ title, label, note, end, onClick }: { title: ReactNode; /*
         <b>{title}</b>
         {note && <span>{note}</span>}
       </div>
-      {end ?? (onClick && <i className="t-chevron" />)}
+      {end ?? ((onClick || to) && <i className="t-chevron" />)}
     </>
   )
+  if (to)
+    return (
+      <Link className="t-row" to={to}>
+        {inner}
+      </Link>
+    )
   return onClick ? (
     <button className="t-row" onClick={onClick}>
       {inner}
@@ -583,6 +594,17 @@ export function Field({ label, ...input }: { label: string } & InputHTMLAttribut
     <label className="t-field" htmlFor={id}>
       <span>{label}</span>
       <input id={id} autoComplete="off" {...input} />
+    </label>
+  )
+}
+
+/** Several lines of the person's own words. */
+export function TextField({ label, ...input }: { label: string } & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = useId()
+  return (
+    <label className="t-field" htmlFor={id}>
+      <span>{label}</span>
+      <textarea id={id} rows={4} {...input} />
     </label>
   )
 }
@@ -656,7 +678,7 @@ export function Faq({ question, children }: { question: string; children: ReactN
   return (
     <details className="t-faq">
       <summary>{question}</summary>
-      <p>{children}</p>
+      <div>{children}</div>
     </details>
   )
 }

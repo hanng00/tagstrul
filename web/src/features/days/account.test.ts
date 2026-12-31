@@ -2,9 +2,9 @@ import { describe, expect, test } from "bun:test"
 import type { Claim, Delay, MovingoCard } from "@/types"
 import { accountFrom, commutesOf, hoursOf, type Saved } from "./account"
 import { createCalendar } from "./calendar"
-import { readLink } from "./live-start"
+import { liveStart, readLink } from "./live-start"
 import { toTrain } from "./live-trains"
-import { perDay } from "./trains"
+import { perDay, type Route } from "./trains"
 
 const cal = createCalendar(new Date(2026, 11, 31, 10))
 const route = { a: "Uppsala", b: "Stockholm" }
@@ -74,6 +74,19 @@ describe("links", () => {
   const read = (q: string) => readLink(new URLSearchParams(q), cal)
   test("a tip opens on its train", () => {
     expect(read("fran=Stockholm C&till=Uppsala C&dag=2026-12-29&tid=17:11")).toMatchObject({ entry: "tip", route, tip: { time: "17:11", to: "Uppsala" } })
+  })
+  test("a route in the link is shown to someone who travels another one", () => {
+    const link = read("fran=Enköping&till=Stockholm C")
+    const mine = (r: Route) => ({ ...account(), known: true, commutes: [{ ...r, hours: {} }] })
+    const source = { now: new Date(2026, 11, 31, 10), trains: () => [] }
+    expect(liveStart(link, mine({ a: "Uppsala", b: "Stockholm" }), source, cal).look).toEqual({ a: "Enköping", b: "Stockholm" })
+    expect(liveStart(link, mine({ a: "Stockholm", b: "Enköping" }), source, cal).look).toBeNull()
+    expect(liveStart(read(""), mine({ a: "Uppsala", b: "Stockholm" }), source, cal).look).toBeNull()
+  })
+  test("a login link opens the login, but not for someone signed in", () => {
+    const source = { now: new Date(2026, 11, 31, 10), trains: () => [] }
+    expect(liveStart(read("logga-in=1"), null, source, cal).screen).toBe("login")
+    expect(liveStart(read("logga-in=1"), account(), source, cal).screen).toBe("days")
   })
   test("a poster, and anything odd, starts from the ordinary page", () => {
     expect(read("utm_source=affisch&fran=Enköping&till=Stockholm C")).toMatchObject({ entry: "poster", route: { a: "Enköping", b: "Stockholm" }, tip: null })

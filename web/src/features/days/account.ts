@@ -1,5 +1,4 @@
 import { getTravelDays } from "@/data/travel-days"
-import { groupCommutes } from "@/screens/commutes"
 import type { Claim, Delay, MovingoCard, MovingoCardType, Profile, Route as SavedRoute } from "@/types"
 import type { Calendar } from "./calendar"
 import { trainId } from "./live-trains"
@@ -51,13 +50,19 @@ export function hoursOf(r: Leg, fallback: [number, number]): [number, number] {
   return [from, Math.min(24, from + 2)]
 }
 
+/** Both directions between two stations are one commute. The one that leaves earliest is first. */
 export function commutesOf(routes: SavedRoute[]): Commute[] {
-  return groupCommutes(routes, []).map((g) => {
+  const groups = new Map<string, SavedRoute[]>()
+  for (const r of [...routes].sort((x, y) => (x.departureTime ?? "99").localeCompare(y.departureTime ?? "99"))) {
+    const key = routeKey(shortName(r.fromStation), shortName(r.toStation))
+    groups.set(key, [...(groups.get(key) ?? []), r])
+  }
+  return [...groups].map(([key, legs]) => {
     // the backend returns the two directions in any order, so the ends keep a fixed one
-    const [a, b] = ends(routeKey(shortName(g.stations[0]), shortName(g.stations[1])))
+    const [a, b] = ends(key)
     const back = dirTo({ a, b })
     const hours: Commute["hours"] = {}
-    for (const r of g.routes) {
+    for (const r of legs) {
       const home = shortName(r.toStation) === a
       const dir = home ? back : ((1 - back) as 0 | 1)
       const h = hoursOf(r, home ? [16, 18] : [7, 9])
