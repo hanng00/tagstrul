@@ -90,4 +90,6 @@ function make(key: string): Train[][] {
 export const sampleTrains: TrainSource = {
   now: NOW,
   trains: (a, b) => (cache[routeKey(a, b)] ??= make(routeKey(a, b))),
+  // The archive starts on 26 November, so there are a few older days to look at.
+  older: (a, b, day) => (day < -4 ? [] : sampleTrains.trains(a, b)[day + 14].map((t) => ({ ...t, day, id: t.id.replace(/\|\d+\|/, `|${day}|`) }))),
 }

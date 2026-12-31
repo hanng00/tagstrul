@@ -28,6 +28,7 @@ describe("commutes saved by the old screens", () => {
   })
   test("both directions are one commute, and dir 1 leads to its first station", () => {
     expect(commutesOf([leg("1", "Uppsala C", "Stockholm C", "07:40"), leg("2", "Stockholm C", "Uppsala C", "16:41")])).toEqual([{ ...route, hours: { 0: [7, 9], 1: [16, 18] } }])
+    expect(commutesOf([leg("2", "Stockholm C", "Uppsala C", "16:41"), leg("1", "Uppsala C", "Stockholm C", "07:40")])).toEqual([{ ...route, hours: { 0: [7, 9], 1: [16, 18] } }])
   })
   test("several times the same way become one span", () => {
     expect(commutesOf([leg("1", "Uppsala C", "Stockholm C", "07:40"), leg("2", "Uppsala C", "Stockholm C", "09:10")])[0].hours).toEqual({ 0: [7, 10] })

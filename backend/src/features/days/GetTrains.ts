@@ -4,7 +4,7 @@ import { getStationByName } from '../../data/stations.ts';
 import { addDays, isIsoDate, stockholmDate } from '../archive/dates.ts';
 import { createLoader, findStation, loadTripDays } from '../trips/trip-source.ts';
 import { createTripDeps } from '../trips/trip-service.ts';
-import { buildDayTrains, cardTrains, CLAIM_DAYS, type DayTrains } from './day-trains.ts';
+import { buildDayTrains, cardTrains, ARCHIVE_START, type DayTrains } from './day-trains.ts';
 
 /** The app asks for a week at a time. */
 const MAX_DAYS = 7;
@@ -20,7 +20,8 @@ const cache = new Map<string, { at: number; body: TrainsResponse }>();
 
 /**
  * GET /public/trains?from=Uppsala C&to=Stockholm C&start=2026-12-21&end=2026-12-27, no login:
- * every train both ways per day, with how late it was. Days outside the claim window are left out.
+ * every train both ways per day, with how late it was. Goes back as far as our archive, also past
+ * what can still be claimed, so a month can be looked at. Days we have no trains for are left out.
  */
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
@@ -33,9 +34,8 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     const now = new Date();
     const today = stockholmDate(now);
-    const oldest = addDays(today, -CLAIM_DAYS);
     const dates: string[] = [];
-    for (let d = start < oldest ? oldest : start; d <= end && d <= today; d = addDays(d, 1)) dates.push(d);
+    for (let d = start < ARCHIVE_START ? ARCHIVE_START : start; d <= end && d <= today; d = addDays(d, 1)) dates.push(d);
 
     const key = [today, a.name, b.name, start, end].join('|');
     const hit = cache.get(key);
