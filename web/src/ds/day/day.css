@@ -86,7 +86,7 @@ body:has(.global-banners > *):not(:has(.t-foot-bar)) .t-screen { padding-bottom:
 .t-head .t-avatar { width: 44px; height: 44px; justify-content: center; border-radius: 50%; background: var(--primary-soft); color: var(--foreground); font-weight: 750; }
 
 /* ---- Buttons. They answer on touch, not on release. ---- */
-.t-btn { width: 100%; min-height: 56px; padding: 0 18px; border-radius: 16px; background: var(--primary); color: var(--primary-foreground); font-size: 18px; font-weight: 750; text-align: center; transition: transform 0.25s var(--move), background 0.2s; }
+.t-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; padding: 0 18px; border-radius: 16px; background: var(--primary); color: var(--primary-foreground); font-size: 18px; font-weight: 750; text-align: center; transition: transform 0.25s var(--move), background 0.2s; }
 [data-look="day"] .t-btn { text-align: center; }
 .t-btn[data-tone="quiet"] { background: var(--muted); color: var(--foreground); }
 .t-btn:disabled { opacity: 0.6; }
@@ -279,6 +279,9 @@ button.t-why { min-height: 52px; font-size: 15px; }
 .t-field { display: block; font-weight: 650; }
 .t-field > span { display: block; margin-bottom: 6px; }
 .t-field input { display: block; width: 100%; height: 56px; padding: 0 16px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--background); font-size: 18px; font-weight: 500; }
+.t-field textarea { display: block; width: 100%; padding: 14px 16px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--background); font-size: 18px; font-weight: 500; line-height: 1.4; resize: vertical; field-sizing: content; min-height: 128px; }
+.t-field textarea:focus { border-color: var(--primary); outline: 0; box-shadow: 0 0 0 3px var(--primary-soft); }
+.t-field textarea::placeholder { color: var(--muted-foreground); opacity: 0.75; }
 .t-field input[type="date"] { padding: 0 10px; font-size: 16px; letter-spacing: -0.02em; }
 .t-field input:focus { border-color: var(--primary); outline: 0; box-shadow: 0 0 0 3px var(--primary-soft); }
 .t-field input::placeholder { color: var(--muted-foreground); opacity: 0.75; }
@@ -309,7 +312,49 @@ button.t-why { min-height: 52px; font-size: 15px; }
 .t-footer { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; gap: 28px 16px; font-size: 15px; }
 .t-footer h2 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
 .t-footer a { display: flex; align-items: center; min-height: 40px; color: var(--muted-foreground); }
+
+/* ---- Pages to read: routes, guides, Om oss, terms ---- */
+.t-up { min-height: 44px; margin-top: 12px; display: inline-flex; align-items: center; color: var(--muted-foreground); font-weight: 600; }
+.t-up + .t-title { margin-top: 4px; }
+.t-page-top > .t-title:first-child { margin-top: 32px; }
+.t-page .t-lead { margin-top: 12px; font-size: 18px; }
+.t-page .t-body-part { margin-top: 32px; }
+.t-prose { font-size: 17px; line-height: 1.6; color: var(--muted-foreground); max-width: 66ch; overflow-wrap: break-word; }
+.t-prose > p:first-child { font-size: 20px; line-height: 1.5; color: var(--foreground); }
+.t-prose p + p, .t-prose ul, .t-prose ol, .t-prose ul + p, .t-prose ol + p { margin-top: 14px; }
+.t-prose h2 { margin: 44px 0 10px; font-size: 24px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; color: var(--foreground); text-wrap: balance; }
+.t-prose section:first-child > h2 { margin-top: 0; }
+.t-prose h3 { margin: 28px 0 6px; font-size: 17px; font-weight: 700; color: var(--foreground); }
+.t-prose ul { list-style: disc; padding-left: 20px; }
+.t-prose ol { list-style: decimal; padding-left: 24px; }
+.t-prose li { margin-top: 8px; }
+.t-prose li::marker { color: var(--primary); font-weight: 750; }
+.t-prose strong { color: var(--foreground); font-weight: 650; }
+.t-prose a { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
+.t-prose .t-tiers { margin: 12px 0 20px; }
+.t-prose .t-row { color: var(--foreground); }
+/* How often one departure was late, in the same width for all so they compare at a glance. */
+.t-often { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 2px 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.t-often > b { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.t-often > .t-late { font-size: 18px; font-variant-numeric: tabular-nums; }
+.t-often > .t-meter { grid-column: 1 / -1; height: 6px; margin-top: 6px; }
+.t-often > .t-meter i { background: var(--late); }
+.t-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.t-facts b { display: block; font-size: 34px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.t-wait { display: block; border-radius: 14px; background: var(--muted); animation: t-wait 1.4s ease-in-out infinite alternate; }
+
 @media (min-width: 900px) {
+  /* The title stays while you read. */
+  .t-page[data-split] { display: grid; grid-template-columns: 1fr 1.4fr; gap: 72px; align-items: start; padding-top: 40px; }
+  .t-page[data-split] > .t-page-top { position: sticky; top: 40px; }
+  .t-page[data-split] .t-body-part { margin-top: 0; }
+  .t-page .t-title:not([data-size]), .t-page .t-title[data-size="lg"] { font-size: 48px; line-height: 1.03; }
+  .t-page .t-lead { font-size: 20px; }
+  .t-prose .t-tiers { grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .t-prose .t-tier > b:last-child { font-size: 48px; }
+  .t-page-top > .t-title:first-child { margin-top: 0; }
+  .t-columns > section { break-inside: avoid; }
+  .t-columns { columns: 2; column-gap: 72px; }
   .t-screen[data-wide] .t-view { padding-inline: 40px; }
   .t-top { display: grid; grid-template-columns: 1fr 430px; gap: 72px; align-items: start; padding-top: 40px; }
   .t-top > :first-child { position: sticky; top: 40px; }
@@ -322,7 +367,7 @@ button.t-why { min-height: 52px; font-size: 15px; }
   .t-tier { flex-direction: column-reverse; align-items: flex-start; gap: 6px; border: 0; padding: 0; }
   .t-tier b { font-size: 64px; line-height: 1; }
   .t-routes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
-  .t-section[data-split] { display: grid; grid-template-columns: 1fr 1.4fr; gap: 48px; }
+  .t-section[data-split] { display: grid; grid-template-columns: 1fr 1.4fr; gap: 72px; }
   .t-footer { grid-template-columns: repeat(4, 1fr); margin-top: 128px; }
 }
 
@@ -333,6 +378,7 @@ button.t-why { min-height: 52px; font-size: 15px; }
 @keyframes t-pop { from { opacity: 0; transform: scale(0.8); } }
 @keyframes t-arrive { from { opacity: 0; transform: translateX(calc(var(--way, 1) * 14px)); } }
 @keyframes t-strike { from { background-size: 0 2px; } }
+@keyframes t-wait { to { opacity: 0.5; } }
 @keyframes t-fade { from { opacity: 0; } }
 /* Less motion: things fade in place instead of moving. */
 @media (prefers-reduced-motion: reduce) {

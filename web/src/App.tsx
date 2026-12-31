@@ -5,6 +5,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary"
 import { PWAInstallBanner } from "@/components/PWAInstallBanner"
 import { CookieConsentBanner } from "@/components/CookieConsentBanner"
 import { PostHogPageTracker } from "@/components/PostHogPageTracker"
+import { ScrollToTop } from "@/components/ScrollToTop"
 import { Toaster } from "@/components/ui/sonner"
 import { Loading } from "@/ds"
 import { StartPage } from "@/pages/StartPage"
@@ -56,6 +57,7 @@ export function App() {
               <Route path="/admin/data" element={<AdminDataPage />} />
             </Route>
           </Routes>
+          <ScrollToTop />
         </Suspense>
         <GlobalBanners />
         <Toaster position="bottom-center" />

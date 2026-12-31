@@ -24,7 +24,7 @@ export const faqItems = [
   {
     question: "Är tjänsten gratis?",
     answer:
-      "Ja, just nu är Tågstrul helt gratis. I framtiden kan vi ta en liten avgift på utbetalda ersättningar, men du betalar aldrig i förskott.",
+      "Ja, helt gratis. Vi tar ingen del av dina pengar.",
   },
   {
     question: "Är mina uppgifter säkra?",

@@ -3,9 +3,9 @@ import { SEO } from "@/components/SEO"
 import { BreadcrumbSchema } from "@/components/StructuredData"
 import { EXAMPLE_CARD, TIERS } from "@/data/compensation"
 import { blogPosts } from "@/data/blog-posts"
-import { LOGIN } from "@/lib/old-links"
-import { useAuth } from "@/lib/queries"
-import { EmptyState, Hero, Note, Page, PrimaryButton, Prose, PublicFooter, PublicHeader, Screen, Section } from "@/ds"
+import { InfoPage, Section, Tiers } from "@/components/InfoPage"
+import { Btn, Row, Text } from "@/ds/day"
+import { longDate } from "@/lib/long-date"
 
 const [low, mid, high] = TIERS
 const cardPrice = `${EXAMPLE_CARD.price.toLocaleString("sv-SE")} kr`
@@ -53,11 +53,8 @@ const blogContent: Record<string, BlogContent> = {
 
         <h2>Hur mycket får jag?</h2>
         <p>Ersättningen är en andel av kortets snittpris per resa, och beror på hur sent tåget var:</p>
-        <ul>
-          <li><strong>20–39 min:</strong> 50 % av snittpriset</li>
-          <li><strong>40–59 min:</strong> 75 % av snittpriset</li>
-          <li><strong>60+ min eller inställt:</strong> 100 % av snittpriset</li>
-        </ul>
+        <Tiers share />
+        <p>Är tåget inställt får du 100 % av snittpriset.</p>
         <p>
           Snittpriset är kortets pris delat med antalet dagar. Ett 30-dagarskort för {cardPrice} ger
           ett snittpris på cirka {high.exampleKr} kr per resa.
@@ -102,32 +99,8 @@ const blogContent: Record<string, BlogContent> = {
           vid 20 minuters försening:
         </p>
 
-        <table>
-          <thead>
-            <tr>
-              <th>Försening</th>
-              <th>Ersättning</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>20–39 minuter</td>
-              <td>50 % av snittpriset per resa</td>
-            </tr>
-            <tr>
-              <td>40–59 minuter</td>
-              <td>75 % av snittpriset per resa</td>
-            </tr>
-            <tr>
-              <td>60+ minuter</td>
-              <td>100 % av snittpriset per resa</td>
-            </tr>
-            <tr>
-              <td>Inställd avgång</td>
-              <td>100 % av snittpriset per resa</td>
-            </tr>
-          </tbody>
-        </table>
+        <Tiers share />
+        <p>Procenten räknas på snittpriset per resa. Är tåget inställt får du 100 %.</p>
 
         <h2>Vad är snittpriset per resa?</h2>
         <p>
@@ -227,50 +200,57 @@ const blogContent: Record<string, BlogContent> = {
   },
 }
 
+const guides = { label: "Guider", to: "/blogg" }
+
 export function BlogPostPage() {
   const { slug } = useParams<{ slug: string }>()
-  const { isAuthenticated } = useAuth()
   const post = slug ? blogContent[slug] : null
-  const postMeta = blogPosts.find((p) => p.slug === slug)
-  const header = <PublicHeader back={{ label: "Blogg", to: "/blogg" }} action={isAuthenticated ? { label: "Dina dagar", to: "/" } : { label: "Logga in", to: LOGIN }} />
 
-  if (!post || !postMeta) {
+  if (!post)
     return (
-      <Page>
-        <SEO title="Artikel hittades inte" noindex />
-        {header}
-        <Screen>
-          <Section title="Bloggen">
-            <EmptyState title="Artikeln finns inte" action={<PrimaryButton to="/blogg">Till bloggen</PrimaryButton>} />
-          </Section>
-        </Screen>
-      </Page>
+      <>
+        <SEO title="Guiden hittades inte" noindex />
+        <InfoPage name="saknas" up={guides} title="Den guiden finns inte" lead="Den kan ha bytt adress." full aside={<div className="mt-8" style={{ maxWidth: 390 }}><Btn to="/blogg">Se alla guider</Btn></div>} />
+      </>
     )
-  }
 
-  const date = new Date(post.date).toLocaleDateString("sv-SE", { day: "numeric", month: "long", year: "numeric" })
   return (
-    <Page>
+    <>
       <SEO title={post.title} description={post.description} canonical={`/blogg/${slug}`} ogType="article" />
       <BreadcrumbSchema
         items={[
           { name: "Hem", url: "/" },
-          { name: "Blogg", url: "/blogg" },
+          { name: "Guider", url: "/blogg" },
           { name: post.title, url: `/blogg/${slug}` },
         ]}
       />
-      {header}
-      <Hero eyebrow={`${date} · ${post.readTime}`} title={post.title} lead={post.description} />
-      <Screen>
-        <article>
-          <Prose>{post.content}</Prose>
-        </article>
-        <Section title="Få pengarna utan att tänka på det">
-          <PrimaryButton to="/">Se de sena tågen</PrimaryButton>
-          <Note>Lägg in ditt Movingo-kort, så bevakar vi tågen och fyller i kravet när de är sena.</Note>
-        </Section>
-      </Screen>
-      <PublicFooter />
-    </Page>
+      <InfoPage
+        name={slug!}
+        up={guides}
+        title={post.title}
+        lead={`${longDate(post.date)}, ${post.readTime} att läsa`}
+        after={
+          <>
+            <Section title="Var ditt tåg sent?" split>
+              <div style={{ maxWidth: 390 }}>
+                <Btn to="/">Välj dagen du åkte</Btn>
+                <Text small className="mt-3">
+                  Tryck på tåget, så fyller vi i kravet åt dig. Gratis.
+                </Text>
+              </div>
+            </Section>
+            <Section title="Läs också" split>
+              {blogPosts
+                .filter((p) => p.slug !== slug)
+                .map((p) => (
+                  <Row key={p.slug} to={`/blogg/${p.slug}`} title={p.title} />
+                ))}
+            </Section>
+          </>
+        }
+      >
+        <article className="t-prose">{post.content}</article>
+      </InfoPage>
+    </>
   )
 }

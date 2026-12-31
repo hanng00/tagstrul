@@ -5,6 +5,7 @@ export const cookiesConfig: LegalPageConfig = {
   description:
     "Information om hur Tågstrul använder cookies och liknande tekniker för att förbättra din upplevelse.",
   canonical: "/cookies",
+  lastUpdated: "2026-12-30",
   sections: [
     {
       title: "Vad är cookies?",

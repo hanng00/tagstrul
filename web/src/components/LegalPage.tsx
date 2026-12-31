@@ -1,6 +1,8 @@
 import { SEO } from "@/components/SEO"
 import { BreadcrumbSchema } from "@/components/StructuredData"
-import { DetailRow, Hero, ListCard, Page, Prose, PublicFooter, PublicHeader, Screen } from "@/ds"
+import { longDate } from "@/lib/long-date"
+import { InfoPage } from "@/components/InfoPage"
+import { Row } from "@/ds/day"
 
 type ListItem = string | { bold: string; text: string }
 
@@ -18,7 +20,7 @@ export interface LegalPageConfig {
   title: string
   description: string
   canonical: string
-  lastUpdated?: string
+  lastUpdated: string
   sections: LegalSection[]
 }
 
@@ -43,11 +45,11 @@ function renderContentBlock(block: ContentBlock, index: number) {
           <h3>{block.title}</h3>
           <p>{block.description}</p>
           {block.details && (
-            <ListCard>
+            <>
               {block.details.map((d) => (
-                <DetailRow key={d.label} label={d.label} value={d.value} />
+                <Row key={d.label} label={d.label} title={d.value} />
               ))}
-            </ListCard>
+            </>
           )}
         </div>
       )
@@ -56,9 +58,8 @@ function renderContentBlock(block: ContentBlock, index: number) {
 
 /** Terms, privacy and cookies: the same page, filled from a config. */
 export function LegalPage({ config }: { config: LegalPageConfig }) {
-  const lastUpdated = config.lastUpdated || new Date().toLocaleDateString("sv-SE")
   return (
-    <Page>
+    <>
       <SEO title={config.title} description={config.description} canonical={config.canonical} />
       <BreadcrumbSchema
         items={[
@@ -66,21 +67,16 @@ export function LegalPage({ config }: { config: LegalPageConfig }) {
           { name: config.title, url: config.canonical },
         ]}
       />
-      <PublicHeader back={{ label: "Tågstrul", to: "/" }} />
-      <Hero title={config.title} lead={`Senast uppdaterad ${lastUpdated}`} />
-      <Screen>
-        <article>
-          <Prose>
-            {config.sections.map((section) => (
-              <section key={section.title}>
-                <h2>{section.title}</h2>
-                {section.content.map(renderContentBlock)}
-              </section>
-            ))}
-          </Prose>
+      <InfoPage name={config.canonical} title={config.title} lead={`Senast uppdaterad ${longDate(config.lastUpdated)}`}>
+        <article className="t-prose">
+          {config.sections.map((section) => (
+            <section key={section.title}>
+              <h2>{section.title}</h2>
+              {section.content.map(renderContentBlock)}
+            </section>
+          ))}
         </article>
-      </Screen>
-      <PublicFooter />
-    </Page>
+      </InfoPage>
+    </>
   )
 }

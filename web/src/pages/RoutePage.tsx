@@ -1,33 +1,14 @@
+import { useMemo } from "react"
 import { useParams, useSearchParams } from "react-router"
 import { SEO } from "@/components/SEO"
 import { BreadcrumbSchema, FAQSchema } from "@/components/StructuredData"
 import { compensationAnswer } from "@/data/compensation"
-import { stationToSlug } from "@/data/popular-routes"
+import { InfoPage, Section } from "@/components/InfoPage"
+import { popularRoutes, routePath, short, stationToSlug } from "@/data/popular-routes"
+import { Btn, Faq, Row, Text } from "@/ds/day"
 import { usePairStats } from "@/lib/queries"
-import {
-  DirectionIcon,
-  EmptyState,
-  ExpandRow,
-  Hero,
-  Leading,
-  ListCard,
-  ListRow,
-  Loading,
-  Note,
-  Page,
-  PrimaryButton,
-  PublicFooter,
-  PublicHeader,
-  RouteWorth,
-  Screen,
-  Section,
-  StatGrid,
-  StatusBadge,
-} from "@/ds"
-import { useMemo } from "react"
+import type { PairStats } from "@/types"
 import { StartPage } from "./StartPage"
-import { LOGIN } from "@/lib/old-links"
-import { useAuth } from "@/lib/queries"
 
 const stationSlugMap: Record<string, string> = {
   "stockholm-c": "Stockholm C",
@@ -76,8 +57,8 @@ const routeFaqItems = [
   },
 ]
 /**
- * One line's page, for search and for tips: how its trains have run, what a daily commuter
- * got back, the departures that are late most often, and a button to start watching it.
+ * One line's page, for search and for tips: what a daily commuter got back, a button to claim,
+ * the departures that are late most often, and how all its trains have run.
  */
 export function RoutePage() {
   const { route = "" } = useParams<{ route: string }>()
@@ -89,59 +70,46 @@ export function RoutePage() {
   return <RouteFacts />
 }
 
+const num = (n: number) => n.toLocaleString("sv-SE")
+const kr = (n: number) => `${num(n)} kr`
+const strackor = { label: "Alla sträckor", to: "/stracka" }
+
 function RouteFacts() {
   const { route } = useParams<{ route: string }>()
-  const { isAuthenticated } = useAuth()
   const [fromSlug = "", toSlug = ""] = route?.split("-till-") ?? []
   const from = slugToStation(fromSlug)
   const to = slugToStation(toSlug)
   const { data: stats, isLoading, isError } = usePairStats(from, to)
+  const [a, b] = [short(from), short(to)]
+
+  if ((!isLoading && (isError || !stats)) || !fromSlug || !toSlug)
+    return (
+      <>
+        <SEO title="Sträckan hittades inte" noindex />
+        <InfoPage
+          name="saknas"
+          up={strackor}
+          title={toSlug ? `Vi hittar inga tåg mellan ${a} och ${b}` : "Sträckan finns inte"}
+          lead="Prova en av de vanliga sträckorna."
+          full
+          aside={
+            <div className="mt-8" style={{ maxWidth: 390 }}>
+              <Btn to="/stracka">Se alla sträckor</Btn>
+            </div>
+          }
+        />
+      </>
+    )
 
   const title = `Förseningar ${from} → ${to}`
   const canonical = `/stracka/${stationToSlug(from)}-till-${stationToSlug(to)}`
-  const q = new URLSearchParams({ fran: from, till: to })
-  const header = <PublicHeader back={{ label: "Alla sträckor", to: "/stracka" }} action={isAuthenticated ? { label: "Dina dagar", to: "/" } : { label: "Logga in", to: LOGIN }} />
-
-  if (isLoading) {
-    return (
-      <Page>
-        <SEO title={title} canonical={canonical} />
-        {header}
-        <Loading />
-      </Page>
-    )
-  }
-
-  if (isError || !stats || !fromSlug || !toSlug) {
-    return (
-      <Page>
-        <SEO title="Sträckan hittades inte" noindex />
-        {header}
-        <Screen>
-          <Section title="Sträckan">
-            <EmptyState title={`Vi hittar inga tåg ${from} → ${to}`} action={<PrimaryButton to="/stracka">Se alla sträckor</PrimaryButton>}>
-              Vi har bara data för Mälartågens sträckor. Prova en av de vanliga sträckorna.
-            </EmptyState>
-          </Section>
-        </Screen>
-      </Page>
-    )
-  }
-
-  const t = stats.total
-  const worst = [
-    ...stats.departures.out.map((d) => ({ ...d, dir: "out" as const, toStation: to })),
-    ...stats.departures.back.map((d) => ({ ...d, dir: "back" as const, toStation: from })),
-  ]
-    .filter((d) => d.paying > 0)
-    .sort((a, b) => b.paying / b.runs - a.paying / a.runs || b.paying - a.paying)
-    .slice(0, 5)
-
+  const others = popularRoutes.filter((r) => (r.from === from) !== (r.to === to) || r.to === from).filter((r) => routePath(r) !== canonical).slice(0, 4)
+  const t = stats?.total
   return (
-    <Page>
+    <>
       <SEO
         title={title}
-        description={`Hur tågen mellan ${from} och ${to} har gått, och vad en pendlare med Movingo fått tillbaka. ${t.late + t.cancelled} av ${t.runs} tåg var 20+ min sena eller inställda senaste ${stats.days} dagarna.`}
+        description={t && stats && `Hur tågen mellan ${from} och ${to} har gått, och vad en pendlare med Movingo fått tillbaka. ${t.late + t.cancelled} av ${t.runs} tåg var 20+ min sena eller inställda senaste ${stats.days} dagarna.`}
         canonical={canonical}
       />
       <BreadcrumbSchema
@@ -152,60 +120,114 @@ function RouteFacts() {
         ]}
       />
       <FAQSchema items={routeFaqItems} />
-      {header}
-      <Hero
-        eyebrow={`${from} → ${to}`}
-        title="Förseningar och ersättning"
-        lead={`Hur tågen gått senaste ${stats.days} dagarna, enligt Trafikverket. Med Movingo får du pengar tillbaka från 20 min försening.`}
-      />
-      <Screen>
-        <Section title="Vad sträckan gett">
-          <RouteWorth stats={stats} size="lg" />
-        </Section>
-
-        <Section title="Tågen">
-          <StatGrid
-            stats={[
-              { value: t.late, label: "20+ min sena" },
-              { value: t.cancelled, label: "inställda" },
-              { value: t.medianLateMinutes ? `${t.medianLateMinutes} min` : "–", label: "typisk försening" },
-            ]}
-          />
-          <Note>{t.runs} tåg åt båda hållen. {t.onTime} var i tid, {t.minor} 6–19 min sena.</Note>
-        </Section>
-
-        {worst.length > 0 && (
-          <Section title="Oftast sena">
-            <ListCard>
-              {worst.map((d) => (
-                <ListRow
-                  key={`${d.dir}-${d.time}`}
-                  leading={<Leading><DirectionIcon dir={d.dir} /></Leading>}
-                  title={`${d.time} mot ${d.toStation}`}
-                  subtitle={`${d.paying} av ${d.runs} gånger 20+ min sent eller inställt`}
-                  trailing={<StatusBadge tone="danger">{Math.round((d.paying / d.runs) * 100)} %</StatusBadge>}
-                />
+      <InfoPage
+        name={canonical}
+        up={strackor}
+        title={`Sena tåg mellan ${a} och ${b}`}
+        aside={
+          <>
+            {stats ? <Worth stats={stats} /> : <i className="t-wait mt-8" style={{ height: 116 }} role="status" aria-label="Kollar sträckan" />}
+            <div className="mt-8" style={{ maxWidth: 390 }}>
+              <Btn to={`/?${new URLSearchParams({ fran: from, till: to })}`}>Välj dagen du åkte</Btn>
+              <Text small className="mt-3">
+                Tryck på ditt sena tåg, så fyller vi i kravet åt dig. Gratis.
+              </Text>
+            </div>
+          </>
+        }
+        after={
+          <>
+            <Section title="Vanliga frågor" split>
+              {routeFaqItems.map((f) => (
+                <Faq key={f.question} question={f.question}>
+                  {f.answer}
+                </Faq>
               ))}
-            </ListCard>
-          </Section>
-        )}
+            </Section>
+            {others.length > 0 && (
+              <Section title="Fler sträckor" split>
+                {others.map((r) => (
+                  <Row key={routePath(r)} to={routePath(r)} title={`${short(r.from)} och ${short(r.to)}`} />
+                ))}
+              </Section>
+            )}
+          </>
+        }
+      >
+        {stats ? <Trains stats={stats} from={a} to={b} /> : <i className="t-wait" style={{ height: 360 }} />}
+      </InfoPage>
+    </>
+  )
+}
 
-        <Section title={`Pendlar du ${from} – ${to}?`}>
-          <PrimaryButton to={`/?${q}`}>Välj dagen du åkte</PrimaryButton>
-          <Note>Tryck på ditt sena tåg, så fyller vi i kravet åt dig. Gratis.</Note>
-        </Section>
+/** The money, and what it is counted on. */
+function Worth({ stats }: { stats: PairStats }) {
+  const { total, monthlyKr, reference, enoughData } = stats
+  if (!enoughData) return <Text className="t-lead">Vi har följt {total.runs} tåg här hittills, för få för att säga vad sträckan brukar ge.</Text>
+  if (!monthlyKr) return <Text className="t-lead">Få tåg har varit sena nog att ge pengar de senaste {stats.days} dagarna.</Text>
+  return (
+    <div className="mt-8">
+      <p className="t-money">~{kr(monthlyKr)}</p>
+      <p className="t-heading mt-2">tillbaka i månaden för en daglig pendlare</p>
+      <Text small className="mt-2">
+        Räknat på {reference.cardLabel} för {kr(reference.cardPrice)}.
+      </Text>
+    </div>
+  )
+}
 
-        <Section title="Vanliga frågor">
-          <ListCard>
-            {routeFaqItems.map((f) => (
-              <ExpandRow key={f.question} title={f.question}>
-                {f.answer}
-              </ExpandRow>
-            ))}
-          </ListCard>
-        </Section>
-      </Screen>
-      <PublicFooter />
-    </Page>
+/** The departures that are late most often, then every train in three numbers. */
+function Trains({ stats, from, to }: { stats: PairStats; from: string; to: string }) {
+  const { total: t, days } = stats
+  const worst = [...stats.departures.out.map((d) => ({ ...d, to })), ...stats.departures.back.map((d) => ({ ...d, to: from }))]
+    // A train that has only run a few times says nothing about how it usually goes.
+    .filter((d) => d.paying > 0 && d.runs >= Math.min(10, days / 3))
+    .sort((x, y) => y.paying / y.runs - x.paying / x.runs || y.paying - x.paying)
+    .slice(0, 5)
+  return (
+    <>
+      {worst.length > 0 && (
+        <section className="mb-14">
+          <h2 className="t-title" data-size="sm">
+            Oftast sena
+          </h2>
+          <Text small className="mt-1 mb-2">
+            Så ofta var de minst 20 minuter sena eller inställda.
+          </Text>
+          {worst.map((d) => (
+            <div key={`${d.to}-${d.time}`} className="t-often">
+              <b>{d.time}</b>
+              <span>till {d.to}</span>
+              <span className="t-late" data-weight="2">
+                {d.paying} av {d.runs}
+              </span>
+              <div className="t-meter" aria-hidden="true">
+                <i style={{ width: `${(d.paying / d.runs) * 100}%` }} />
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+      <section>
+        <h2 className="t-title mb-4" data-size="sm">
+          Senaste {days} dagarna
+        </h2>
+        <div className="t-facts">
+          {[
+            [t.late, "minst 20 min sena"],
+            [t.cancelled, "inställda"],
+            [t.medianLateMinutes ? `${t.medianLateMinutes} min` : "–", "typisk försening"],
+          ].map(([value, label]) => (
+            <div key={label}>
+              <b>{value}</b>
+              <Text small>{label}</Text>
+            </div>
+          ))}
+        </div>
+        <Text small className="mt-4">
+          Av {num(t.runs)} tåg åt båda hållen, enligt Trafikverket. {num(t.onTime)} var i tid och {num(t.minor)} var 6 till 19 minuter sena.
+        </Text>
+      </section>
+    </>
   )
 }

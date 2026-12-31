@@ -1,4 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode, type UIEvent } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, type UIEvent } from "react"
+import { Link } from "react-router"
 import { Logo } from "@/components/Logo"
 import { cn } from "@/lib/utils"
 import { StatusIcon, UsualIcon, type Status } from "./icons"
@@ -69,12 +70,10 @@ function scrollerOf(el: HTMLElement | null): HTMLElement | null {
 /** One screen: its content, and what sits at the bottom. `name` changes when the screen does, which slides it in. */
 export function DayScreen({ name, back, wide, foot, toast, problem, children }: { name: string; back?: boolean; wide?: boolean; foot?: ReactNode; toast?: ReactNode; problem?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
-  const first = useRef(true)
+  const shown = useRef(name)
   useLayoutEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
+    if (shown.current === name) return
+    shown.current = name
     const box = scrollerOf(ref.current)
     if (box) box.scrollTop = 0
     else window.scrollTo(0, 0)
@@ -157,7 +156,13 @@ export function DayToast({ children, onUndo }: { children: ReactNode; onUndo?: (
 
 /* ---- Buttons ---- */
 
-export function Btn({ children, onClick, tone = "main", size, busy }: { children: ReactNode; onClick?: () => void; tone?: "main" | "quiet"; size?: "sm"; busy?: boolean }) {
+export function Btn({ children, onClick, to, tone = "main", size, busy }: { children: ReactNode; onClick?: () => void; /** Leads to another page. */ to?: string; tone?: "main" | "quiet"; size?: "sm"; busy?: boolean }) {
+  if (to)
+    return (
+      <Link className="t-btn" data-tone={tone} data-size={size} to={to}>
+        {children}
+      </Link>
+    )
   return (
     <button className="t-btn" data-tone={tone} data-size={size} aria-busy={busy || undefined} disabled={busy} onClick={onClick}>
       {children}
@@ -515,7 +520,7 @@ export function Choices({ options, value, onChange }: { options: { value: number
 
 /* ---- Rows and fields ---- */
 
-export function Row({ title, label, note, end, onClick }: { title: ReactNode; /** Above the title, for a saved fact. */ label?: string; note?: ReactNode; end?: ReactNode; onClick?: () => void }) {
+export function Row({ title, label, note, end, onClick, to }: { /** Leads to another page. */ to?: string; title: ReactNode; /** Above the title, for a saved fact. */ label?: string; note?: ReactNode; end?: ReactNode; onClick?: () => void }) {
   const inner = (
     <>
       <div>
@@ -523,9 +528,15 @@ export function Row({ title, label, note, end, onClick }: { title: ReactNode; /*
         <b>{title}</b>
         {note && <span>{note}</span>}
       </div>
-      {end ?? (onClick && <i className="t-chevron" />)}
+      {end ?? ((onClick || to) && <i className="t-chevron" />)}
     </>
   )
+  if (to)
+    return (
+      <Link className="t-row" to={to}>
+        {inner}
+      </Link>
+    )
   return onClick ? (
     <button className="t-row" onClick={onClick}>
       {inner}
@@ -583,6 +594,17 @@ export function Field({ label, ...input }: { label: string } & InputHTMLAttribut
     <label className="t-field" htmlFor={id}>
       <span>{label}</span>
       <input id={id} autoComplete="off" {...input} />
+    </label>
+  )
+}
+
+/** Several lines of the person's own words. */
+export function TextField({ label, ...input }: { label: string } & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = useId()
+  return (
+    <label className="t-field" htmlFor={id}>
+      <span>{label}</span>
+      <textarea id={id} rows={4} {...input} />
     </label>
   )
 }

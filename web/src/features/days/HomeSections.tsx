@@ -1,12 +1,8 @@
-import type { ReactNode } from "react"
 import { Link } from "react-router"
-import { Btn, Faq, Heading, Late, Row, Text, Title } from "@/ds/day"
-import { TIERS } from "@/data/compensation"
+import { Btn, Faq, Heading, Row, Text } from "@/ds/day"
+import { Section, SiteFooter, Tiers } from "@/components/InfoPage"
 import { faqItems } from "@/data/faq"
-import { blogPosts } from "@/data/blog-posts"
-import { popularRoutes, stationToSlug } from "@/data/popular-routes"
-
-const short = (station: string) => station.replace(/ C$/, "")
+import { popularRoutes, routePath, short } from "@/data/popular-routes"
 
 /** Short answers. The ones about tickets and data are today's wording, word for word. */
 const today = (q: string) => faqItems.find((f) => f.question === q)?.answer ?? ""
@@ -20,17 +16,6 @@ export const homeFaq = [
   { question: "Är tjänsten gratis?", answer: "Ja, helt gratis. Vi tar ingen del av dina pengar." },
   { question: "Är mina uppgifter säkra?", answer: today("Är mina uppgifter säkra?") },
 ]
-
-function Section({ title, split, children }: { title: string; split?: boolean; children: ReactNode }) {
-  return (
-    <section className="t-section" data-split={split || undefined}>
-      <Title as="h2" size="md">
-        {title}
-      </Title>
-      <div>{children}</div>
-    </section>
-  )
-}
 
 /**
  * The homepage below the tool: how it works, what it pays, routes, why it exists, questions.
@@ -55,14 +40,7 @@ export function HomeSections({ onStart }: { onStart: () => void }) {
       </Section>
 
       <Section title="Så mycket ger en sen resa">
-        <div className="t-tiers">
-          {TIERS.map((t) => (
-            <div key={t.percent} className="t-tier">
-              <Late minutes={Number.parseInt(t.minutes)}>{Number.parseInt(t.minutes)} min sent</Late>
-              <b>{t.exampleKr} kr</b>
-            </div>
-          ))}
-        </div>
+        <Tiers />
         <Text small className="mt-4">
           Räknat på ett 30-dagars Movingo mellan Uppsala och Stockholm.
         </Text>
@@ -71,9 +49,7 @@ export function HomeSections({ onStart }: { onStart: () => void }) {
       <Section title="Sträckor vi följer">
         <div className="t-routes">
           {popularRoutes.slice(0, 6).map((r) => (
-            <Link key={`${r.from}-${r.to}`} to={`/stracka/${stationToSlug(r.from)}-till-${stationToSlug(r.to)}`} className="block">
-              <Row title={`${short(r.from)} och ${short(r.to)}`} end={<i className="t-chevron" />} />
-            </Link>
+            <Row key={`${r.from}-${r.to}`} to={routePath(r)} title={`${short(r.from)} och ${short(r.to)}`} />
           ))}
         </div>
         <Link to="/stracka" className="t-link">
@@ -104,35 +80,7 @@ export function HomeSections({ onStart }: { onStart: () => void }) {
         </div>
       </Section>
 
-      <footer className="t-footer">
-        <nav aria-label="Sträckor">
-          <h2>Sträckor</h2>
-          {popularRoutes.slice(0, 4).map((r) => (
-            <Link key={`${r.from}-${r.to}`} to={`/stracka/${stationToSlug(r.from)}-till-${stationToSlug(r.to)}`}>
-              {short(r.from)}–{short(r.to)}
-            </Link>
-          ))}
-        </nav>
-        <nav aria-label="Guider">
-          <h2>Guider</h2>
-          {blogPosts.map((p, i) => (
-            <Link key={p.slug} to={`/blogg/${p.slug}`}>
-              {["Movingo-ersättning", "Hur mycket får jag?", "Vanliga förseningar"][i] ?? p.title}
-            </Link>
-          ))}
-        </nav>
-        <nav aria-label="Tågstrul">
-          <h2>Tågstrul</h2>
-          <Link to="/om">Om oss</Link>
-          <Link to="/om">Kontakt</Link>
-        </nav>
-        <nav aria-label="Villkor">
-          <h2>Villkor</h2>
-          <Link to="/villkor">Villkor</Link>
-          <Link to="/integritet">Integritet</Link>
-          <Link to="/cookies">Cookies</Link>
-        </nav>
-      </footer>
+      <SiteFooter />
     </>
   )
 }
