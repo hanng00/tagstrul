@@ -1,354 +1,133 @@
-import { useState } from "react"
+import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import {
-  Users,
-  Route,
-  Clock,
-  FileCheck,
-  MessageSquare,
-  RefreshCw,
-  ChevronDown,
-  ChevronUp,
-  MapPin,
-  UserPlus,
-  Database,
-  ChevronRight,
-} from "lucide-react"
-import { Link } from "react-router"
+import { Loading } from "@/components/Message"
+import { InfoPage, Section } from "@/components/InfoPage"
+import { SEO } from "@/components/SEO"
+import { Btn, Money, Row, Text, TextLink } from "@/ds/day"
+import { num } from "@/features/days/trains"
 import { request, ApiError } from "@/lib/api-client"
-import { TrainLoader } from "@/components/ui/train-loader"
 
 interface AdminStats {
-  users: {
-    total: number
-    withRoutes: number
-    withMovingoCards: number
-    withOnboardingComplete: number
-  }
-  routes: {
-    total: number
-    withDepartureTime: number
-    topStations: { station: string; count: number }[]
-  }
+  users: { total: number; withRoutes: number; withMovingoCards: number; withOnboardingComplete: number }
+  routes: { total: number; withDepartureTime: number; topStations: { station: string; count: number }[] }
   delays: {
     total: number
     claimable: number
     claimed: number
     dismissed: number
     cancelled: number
-    byDelayTier: {
-      tier20to39: number
-      tier40to59: number
-      tier60plus: number
-    }
+    byDelayTier: { tier20to39: number; tier40to59: number; tier60plus: number }
   }
-  claims: {
-    total: number
-    submitted: number
-    approved: number
-    rejected: number
-    totalEstimatedCompensation: number
-    totalActualCompensation: number
-  }
-  feedback: {
-    total: number
-    recent: { message: string; email?: string; createdAt: string }[]
-  }
-  recentUsers: {
-    email: string
-    createdAt: string
-    hasRoutes: boolean
-    hasMovingo: boolean
-    onboardingComplete: boolean
-  }[]
+  claims: { total: number; submitted: number; approved: number; rejected: number; totalEstimatedCompensation: number; totalActualCompensation: number }
+  feedback: { total: number; recent: { message: string; email?: string; createdAt: string }[] }
+  recentUsers: { email: string; createdAt: string; hasRoutes: boolean; hasMovingo: boolean; onboardingComplete: boolean }[]
   generatedAt: string
 }
 
-function useAdminStats() {
-  return useQuery({
+const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString("sv-SE") : "")
+
+/** What an admin page shows when its data didn't come. */
+export function AdminFailed({ error, retry }: { error: unknown; retry: () => void }) {
+  const forbidden = error instanceof ApiError && error.statusCode === 403
+  return (
+    <InfoPage name="admin-fel" title={forbidden ? "Kontot har inte adminbehörighet" : "Siffrorna kom inte fram"} lead={!forbidden && error instanceof Error ? error.message : undefined} full aside={!forbidden && <div className="mt-8" style={{ maxWidth: 390 }}><Btn onClick={retry}>Försök igen</Btn></div>} />
+  )
+}
+
+/** A name and a number, and with `of` how big a part it is. */
+function Count({ label, value, of }: { label: ReactNode; value: ReactNode; of?: [number, number] }) {
+  return (
+    <div className="t-count">
+      <span>{label}</span>
+      <b>{value}</b>
+      {of && (
+        <div className="t-meter" aria-hidden="true">
+          <i style={{ width: `${of[1] ? (of[0] / of[1]) * 100 : 0}%` }} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** How Tågstrul is doing: the money first, then the people, the claims and what they write to us. */
+export function AdminPage() {
+  const { data: s, error, refetch, isFetching } = useQuery({
     queryKey: ["admin", "stats"],
     queryFn: () => request<AdminStats>("/admin/stats"),
     staleTime: 0,
     retry: false,
   })
-}
+  if (error) return <AdminFailed error={error} retry={() => void refetch()} />
+  if (!s) return <Loading />
 
-export function AdminPage() {
-  const [showFeedback, setShowFeedback] = useState(false)
-  const [showStations, setShowStations] = useState(false)
-
-  const { data: stats, isLoading, error, refetch, isFetching } = useAdminStats()
-
-  if (isLoading) {
-    return (
-      <div className="flex min-h-svh items-center justify-center bg-background">
-        <TrainLoader size="md" />
-      </div>
-    )
-  }
-
-  if (error) {
-    const forbidden = error instanceof ApiError && error.statusCode === 403
-    return (
-      <div className="flex min-h-svh flex-col items-center justify-center gap-4 bg-background p-4">
-        <p className="text-sm text-destructive">
-          {forbidden
-            ? "Ditt konto har inte adminbehörighet."
-            : error instanceof Error
-              ? error.message
-              : "Failed to fetch stats"}
-        </p>
-        {!forbidden && (
-          <button
-            onClick={() => refetch()}
-            className="rounded-lg bg-muted px-4 py-2 text-sm font-medium text-foreground"
-          >
-            Försök igen
-          </button>
-        )}
-      </div>
-    )
-  }
-
-  if (!stats) return null
-
-  const onboardingRate = stats.users.total > 0
-    ? Math.round((stats.users.withOnboardingComplete / stats.users.total) * 100)
-    : 0
-
+  const { users, claims, delays } = s
+  const step = (n: number) => ({ value: num(n), of: [n, users.total] as [number, number] })
   return (
-    <div className="min-h-svh bg-background">
-      <header className="app-padding pt-6 pb-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-xl font-semibold text-foreground">Admin</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {new Date(stats.generatedAt).toLocaleString("sv-SE")}
-            </p>
-          </div>
-          <button
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className="flex btn-icon-touch items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
-          >
-            <RefreshCw className={`size-4 ${isFetching ? "animate-spin" : ""}`} />
-          </button>
-        </div>
-      </header>
-
-      <div className="app-padding pb-8 space-y-6">
-        <Link
-          to="/admin/data"
-          className="flex items-center justify-between rounded-xl border border-border bg-card p-4 hover:bg-muted/50"
-        >
-          <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-            <Database className="size-4 text-muted-foreground" />
-            Tågdata: insamling, backfill och utforska
-          </span>
-          <ChevronRight className="size-4 text-muted-foreground" />
-        </Link>
-
-        {/* Key Stats */}
-        <div className="grid grid-cols-2 gap-3">
-          <StatCard icon={Users} label="Användare" value={stats.users.total} />
-          <StatCard icon={Route} label="Pendlingar" value={stats.routes.total} />
-          <StatCard icon={Clock} label="Förseningar" value={stats.delays.total} />
-          <StatCard icon={FileCheck} label="Krav" value={stats.claims.total} />
-        </div>
-
-        {/* User Funnel */}
-        <section className="rounded-xl border border-border bg-card p-4">
-          <h2 className="text-sm font-medium text-foreground">Användartratt</h2>
-          <div className="mt-3 space-y-2">
-            <FunnelRow label="Registrerade" value={stats.users.total} max={stats.users.total} />
-            <FunnelRow label="Movingo-kort" value={stats.users.withMovingoCards} max={stats.users.total} />
-            <FunnelRow label="Pendling" value={stats.users.withRoutes} max={stats.users.total} />
-            <FunnelRow label="Onboarding klar" value={stats.users.withOnboardingComplete} max={stats.users.total} />
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground">
-            {onboardingRate}% slutför onboarding
-          </p>
-        </section>
-
-        {/* Recent Users */}
-        <section className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center gap-2">
-            <UserPlus className="size-4 text-muted-foreground" />
-            <h2 className="text-sm font-medium text-foreground">Senaste användare</h2>
-          </div>
-          {stats.recentUsers.length === 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">Inga användare ännu</p>
-          ) : (
-            <div className="mt-3 space-y-2">
-              {stats.recentUsers.slice(0, 10).map((user, i) => (
-                <div key={i} className="flex items-center justify-between py-1">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm text-foreground">{user.email}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {user.createdAt ? new Date(user.createdAt).toLocaleDateString("sv-SE") : "—"}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1 text-xs">
-                    {user.hasMovingo && <span className="text-foreground">M</span>}
-                    {user.hasRoutes && <span className="text-foreground">R</span>}
-                    {user.onboardingComplete && <span className="text-foreground">✓</span>}
-                  </div>
-                </div>
-              ))}
+    <>
+      <SEO title="Admin" noindex />
+      <InfoPage
+        name="admin"
+        title="Så går det"
+        aside={
+          <>
+            <div className="mt-8">
+              <Money value={claims.totalActualCompensation} />
+              <Text className="mt-2">har användarna fått tillbaka, av {num(claims.totalEstimatedCompensation)} kr som är krävda.</Text>
             </div>
-          )}
-        </section>
-
-        {/* Claims */}
-        <section className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center gap-2">
-            <FileCheck className="size-4 text-muted-foreground" />
-            <h2 className="text-sm font-medium text-foreground">Krav</h2>
-          </div>
-          <div className="mt-3 space-y-1.5">
-            <Row label="Inskickade" value={stats.claims.submitted} />
-            <Row label="Godkända" value={stats.claims.approved} />
-            <Row label="Avslagna" value={stats.claims.rejected} />
-            <div className="my-2 border-t border-border" />
-            <Row label="Uppskattat" value={`${stats.claims.totalEstimatedCompensation.toLocaleString("sv-SE")} kr`} />
-            <Row label="Utbetalt" value={`${stats.claims.totalActualCompensation.toLocaleString("sv-SE")} kr`} muted={false} />
-          </div>
-        </section>
-
-        {/* Delays */}
-        <section className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center gap-2">
-            <Clock className="size-4 text-muted-foreground" />
-            <h2 className="text-sm font-medium text-foreground">Förseningar</h2>
-          </div>
-          <div className="mt-3 space-y-1.5">
-            <Row label="20–39 min" value={stats.delays.byDelayTier.tier20to39} />
-            <Row label="40–59 min" value={stats.delays.byDelayTier.tier40to59} />
-            <Row label="60+ min" value={stats.delays.byDelayTier.tier60plus} />
-            <Row label="Inställda" value={stats.delays.cancelled} />
-            <div className="my-2 border-t border-border" />
-            <Row label="Krävda" value={stats.delays.claimed} />
-            <Row label="Dolda" value={stats.delays.dismissed} />
-          </div>
-        </section>
-
-        {/* Top Stations - Collapsible */}
-        {stats.routes.topStations.length > 0 && (
-          <section>
-            <button
-              onClick={() => setShowStations(!showStations)}
-              className="flex w-full items-center justify-between py-2 text-left"
-            >
-              <div className="flex items-center gap-2">
-                <MapPin className="size-3.5 text-muted-foreground" />
-                <span className="text-xs font-medium text-muted-foreground">
-                  Populära stationer
-                </span>
-              </div>
-              {showStations ? (
-                <ChevronUp className="size-4 text-muted-foreground" />
-              ) : (
-                <ChevronDown className="size-4 text-muted-foreground" />
-              )}
-            </button>
-            {showStations && (
-              <div className="mt-2 rounded-xl border border-border bg-card p-4">
-                <div className="space-y-1.5">
-                  {stats.routes.topStations.map((s, i) => (
-                    <Row key={s.station} label={`${i + 1}. ${s.station}`} value={s.count} />
-                  ))}
-                </div>
-              </div>
+            <Text small className="mt-4">
+              Hämtat {new Date(s.generatedAt).toLocaleString("sv-SE", { dateStyle: "short", timeStyle: "short" })}
+            </Text>
+            <TextLink onClick={() => void refetch()}>{isFetching ? "Hämtar" : "Hämta igen"}</TextLink>
+          </>
+        }
+        after={
+          <>
+            <Section title="Krav" split>
+              <Count label="Inskickade" value={num(claims.submitted)} />
+              <Count label="Godkända" value={num(claims.approved)} />
+              <Count label="Avslagna" value={num(claims.rejected)} />
+            </Section>
+            <Section title="Sena tåg" split>
+              <Count label="20 till 39 min" value={num(delays.byDelayTier.tier20to39)} />
+              <Count label="40 till 59 min" value={num(delays.byDelayTier.tier40to59)} />
+              <Count label="60 min eller mer" value={num(delays.byDelayTier.tier60plus)} />
+              <Count label="Inställda" value={num(delays.cancelled)} />
+              <Count label="Krävda" value={num(delays.claimed)} />
+              <Count label="Dolda" value={num(delays.dismissed)} />
+            </Section>
+            <Section title="Senaste användarna" split>
+              {!s.recentUsers.length && <Text>Inga ännu.</Text>}
+              {s.recentUsers.slice(0, 10).map((u) => (
+                <Row key={u.email} title={u.email} note={[day(u.createdAt), u.hasRoutes && "sträcka", u.hasMovingo && "Movingo-kort"].filter(Boolean).join(", ")} />
+              ))}
+            </Section>
+            {s.routes.topStations.length > 0 && (
+              <Section title="Vanligaste stationerna" split>
+                {s.routes.topStations.map((x) => (
+                  <Count key={x.station} label={x.station} value={num(x.count)} of={[x.count, s.routes.topStations[0].count]} />
+                ))}
+              </Section>
             )}
-          </section>
-        )}
-
-        {/* Feedback - Collapsible */}
-        {stats.feedback.total > 0 && (
-          <section>
-            <button
-              onClick={() => setShowFeedback(!showFeedback)}
-              className="flex w-full items-center justify-between py-2 text-left"
-            >
-              <div className="flex items-center gap-2">
-                <MessageSquare className="size-3.5 text-muted-foreground" />
-                <span className="text-xs font-medium text-muted-foreground">
-                  Feedback ({stats.feedback.total})
-                </span>
-              </div>
-              {showFeedback ? (
-                <ChevronUp className="size-4 text-muted-foreground" />
-              ) : (
-                <ChevronDown className="size-4 text-muted-foreground" />
-              )}
-            </button>
-            {showFeedback && (
-              <div className="mt-2 space-y-2">
-                {stats.feedback.recent.map((f, i) => (
-                  <div key={i} className="rounded-xl border border-border bg-card p-4">
-                    <p className="text-sm text-foreground">{f.message}</p>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {f.email && `${f.email} · `}
-                      {new Date(f.createdAt).toLocaleDateString("sv-SE")}
-                    </p>
+            {s.feedback.total > 0 && (
+              <Section title={`${s.feedback.total} har skrivit till oss`} split>
+                {s.feedback.recent.map((f) => (
+                  <div key={f.createdAt} className="t-said">
+                    <p>{f.message}</p>
+                    <Text small>{[f.email, day(f.createdAt)].filter(Boolean).join(", ")}</Text>
                   </div>
                 ))}
-              </div>
+              </Section>
             )}
-          </section>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: React.ComponentType<{ className?: string }>
-  label: string
-  value: number
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="flex items-center gap-2 text-muted-foreground">
-        <Icon className="size-4" />
-        <span className="text-xs font-medium">{label}</span>
-      </div>
-      <p className="mt-2 text-2xl font-semibold tabular-nums text-foreground">
-        {value.toLocaleString("sv-SE")}
-      </p>
-    </div>
-  )
-}
-
-function FunnelRow({ label, value, max }: { label: string; value: number; max: number }) {
-  const pct = max > 0 ? (value / max) * 100 : 0
-  return (
-    <div>
-      <div className="mb-1 flex items-center justify-between text-sm">
-        <span className="text-muted-foreground">{label}</span>
-        <span className="tabular-nums text-foreground">{value}</span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div
-          className="h-full rounded-full bg-foreground/70"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-    </div>
-  )
-}
-
-function Row({ label, value, muted = true }: { label: string; value: string | number; muted?: boolean }) {
-  return (
-    <div className="flex items-center justify-between text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <span className={`tabular-nums ${muted ? "text-foreground" : "font-medium text-foreground"}`}>
-        {value}
-      </span>
-    </div>
+          </>
+        }
+      >
+        <Count label="Användare" {...step(users.total)} />
+        <Count label="Har en sträcka" {...step(users.withRoutes)} />
+        <Count label="Har ett Movingo-kort" {...step(users.withMovingoCards)} />
+        <Count label="Har fyllt i allt" {...step(users.withOnboardingComplete)} />
+        <Count label="Krav" value={num(claims.total)} />
+        <Row to="/admin/data" title="Tågdata" note="Insamlingen, hämta dagar och titta på en sträcka" />
+      </InfoPage>
+    </>
   )
 }

@@ -1,8 +1,8 @@
 import { createCalendar, type Calendar, type Month } from "./calendar"
 import { covers } from "./lines"
-import { cardPrice, dirTo, ends, FIRST_TRAINS, PAYER, perDay, routeKey, share, type Card, type Commute, type Hours, type Route, type Train, type TrainSource } from "./trains"
+import { cardPrice, dirTo, ends, FIRST_TRAINS, PAYER, perDay, routeKey, share, type Card, type Commute, type Hours, type Route, type Train, type TrainSource, routeFacts } from "./trains"
 
-export type Entry = "google" | "poster" | "tip" | "return"
+export type Entry = "route" | "google" | "poster" | "tip" | "return"
 export type Screen =
   | "days" | "all" | "email" | "who" | "card" | "done" | "push" | "ask" | "money" | "thanks"
   | "profile" | "commute" | "cardDetails" | "nextCard" | "tip" | "login"
@@ -206,15 +206,19 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
     const mine = (ids: string[]) => ids.filter((id) => inMonth(find(id)))
     return { paid: sum(mine(paidIds), paidKr), way: sum(mine(wayIds)), left: left.filter(inMonth).reduce((n, t) => n + kr(t), 0) }
   }
-  /** The most someone could have got that month: the best late train each way, each weekday. */
-  const monthMost = () =>
-    monthDays
+  /** The most someone could have got: the best late train each way, each weekday. */
+  const mostOf = (days: number[]) =>
+    days
       .filter((i) => !cal.weekend(i))
       .flatMap((i) => {
         const day = onDay(i).filter((t) => t.pays && inHours(t))
         return [0, 1].map((dir) => Math.max(0, ...day.filter((t) => t.dir === dir).map(kr)))
       })
       .reduce((n, x) => n + x, 0)
+  const monthMost = () => mostOf(monthDays)
+  /** The same for every day that can still be claimed. */
+  const mostNow = () => mostOf(cal.days.filter((d) => !d.future && cal.daysLeft(d.i) >= 0).map((d) => d.i))
+  const facts = () => routeFacts(cal.days.filter((d) => !d.future && cal.daysLeft(d.i) >= 0).map((d) => trains(s.route)[d.i] ?? []), cardPrice(s.route.a, s.route.b), cal.weekend)
   /** Their card for a route, if there are days in the month they can still claim with it. */
   const ticketFor = (r: Route) =>
     monthDays.filter((i) => cal.daysLeft(i) >= 0).map((i) => cardFor(i, routeKey(r.a, r.b))).filter((c) => c).at(-1)
@@ -280,7 +284,7 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
     /** Some days are still on their way. */
     pending: cal.days.some((d) => loading(d.i)),
     anyFailed: cal.days.some((d) => failed(d.i)),
-    bestDay, locked, foreign, shown, worth, covered, cardsOn, checks, cardNote, cardClaims, months, month, monthDays, monthMoney, monthMost, ticketFor,
+    bestDay, locked, foreign, shown, worth, covered, cardsOn, checks, cardNote, cardClaims, months, month, monthDays, monthMoney, monthMost, mostNow, facts, ticketFor,
     cal, trains, find, routeOf, dirTo, onDay, cardFor, dayPrice, minutes, kr, paidKr, sum, same, sentIds, paidIds, wayIds, taken, usual,
     inHours, claimable, lateOn, left, due, payers, latestCard, card, cardShare, cardRoute, defaultHours, peekLegs, peekDay,
     /** The arrow points at the station's place in the route picker. */

@@ -1,4 +1,4 @@
-/** The day look: the parts every new screen is built from. See Designsystem / Dagar. */
+/** The parts every page is built from. See Designsystem / Delar in Storybook. */
 export * from "./parts"
 export * from "./icons"
 export * from "./route-picker"

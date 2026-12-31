@@ -212,7 +212,7 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
         change((d) => {
           Object.assign(d, { route: r, picks: [], tip: null, asking: null, more: false, sel: cal.today - 1, touched: false })
           d.draftCard.price = cardPrice(r.a, r.b)
-          if (d.entry !== "poster") d.entry = "google"
+          if (d.entry !== "poster" && d.entry !== "route") d.entry = "google"
         }),
       tapTrain: (id: string) =>
         change((d, v) => {

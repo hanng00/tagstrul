@@ -5,16 +5,8 @@ Allow: /
 # Sitemap
 Sitemap: https://tagstrul.se/sitemap.xml
 
-# Disallow app routes (require auth)
-Disallow: /app
-Disallow: /app/
-Disallow: /onboarding
-Disallow: /login
-Disallow: /ny
-
-# Disallow utility pages
-Disallow: /design-system
-Disallow: /tack
+# Needs an admin login
+Disallow: /admin
 
 # Crawl-delay for politeness (optional)
 Crawl-delay: 1

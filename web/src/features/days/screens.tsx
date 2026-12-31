@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, ty
 import { Link } from "react-router"
 import {
   Arrow, Avatar, Back, Btn, CardMeter, Check, FactRow, Field, Head, Heading, HoursSlider, Money, MonthMoney, MonthStrip, Progress, RoutePicker, Row, Select, SwitchRow, Text, TextLink,
-  TicketIcon, Title, WeeksGrid, WeekStrip, type DayCell,
+  TicketIcon, Title, WeeksGrid, type DayCell,
 } from "@/ds/day"
 import { AllTrains, DayPanel } from "./DayPanel"
 import { HomeSections } from "./HomeSections"
+import { Often, Section } from "@/components/InfoPage"
 import { cardDays, clock, COMMON_STATIONS, initials, num, PAYER, perDay, resor, routeKey, STATIONS, type Card, type Commute, type Route } from "./trains"
 import { useDays } from "./use-days"
 import type { Screen } from "./state"
@@ -174,69 +175,113 @@ function MonthSum() {
   )
 }
 
-/** Everything needed to claim fits the first screen: which month and route, the days, and the day's trains. */
-function MemberDays() {
-  const { s, v, go, pickDay, pickMonth } = useDays()
+/** The month as cells, with the ones beside it drawn too, so there's something to swipe to. */
+function useMonths() {
+  const { v } = useDays()
   const cell = useCell()
   const at = v.months.indexOf(v.month)
   const months = v.months.map((m, n) => ({
     key: m.key,
     offset: m.offset,
-    // The months beside this one are drawn too, so there's something to swipe to.
     days: Array.from({ length: m.days }, (_, i) => m.first + i).map((i) => (Math.abs(n - at) < 2 ? cell(i) : { i, date: i - m.first + 1, name: "", tone: "none" as const })),
   }))
+  return { months, at }
+}
+
+/** Everything needed to claim fits the first screen: which month and route, the days, and the day's trains. */
+function MemberDays() {
+  const { s, v, go, pickDay, pickMonth } = useDays()
   return (
     <>
       <Head frame right={<Avatar initials={initials(s.person.name)} onClick={() => go("profile")} />} />
-      <MonthStrip months={months} at={at} title={v.month.name} about={<WhichRoute />} selected={s.sel} onPick={pickDay} onMonth={pickMonth} />
+      <MonthStrip {...useMonths()} title={v.month.name} about={<WhichRoute />} selected={s.sel} onPick={pickDay} onMonth={pickMonth} />
       <MonthSum />
       <DayPanel />
     </>
   )
 }
 
-function GuestDays() {
-  const { s, v, cal, go, setRoute, pickDay, pickWeek, lookAtMine, logOut } = useDays()
+/** The amount leads: what the route has given, or for a tip, what that train gives. */
+function Lead() {
+  const { s, v } = useDays()
   const { tip } = v
-  const cell = useCell()
-  const cells = cal.days.map((d) => cell(d.i)).map((c) => (c.text ? { ...c, text: `${c.text} kr` } : c))
-  const none = v.noTrains(s.route)
+  if (tip)
+    return (
+      <>
+        <Title size="sm">Åkte du också med {tip.time}?</Title>
+        <div className="t-lead-money">
+          <Money value={v.kr(tip)} />
+          <Text>är dina om du har Movingo</Text>
+        </div>
+      </>
+    )
+  const most = v.mostNow()
+  const { typical } = v.facts()
   return (
     <>
-      <Head right={s.signedIn ? <button onClick={() => logOut()}>Logga ut</button> : <button onClick={() => go("login")}>Logga in</button>} />
-      <div className="t-top mt-2">
+      <Title size="sm">{s.entry === "route" ? `Sent mellan ${s.route.a} och ${s.route.b}?` : s.entry === "poster" ? "Vilken dag åkte du?" : "Tåget var sent. Pengarna är dina."}</Title>
+      {(most > 0 || v.pending) && (
+        <div className="t-lead-money" aria-busy={v.pending || undefined}>
+          <Text>Upp till</Text>
+          <Money value={most} />
+          <Text>
+            finns att hämta på Movingo, <b className="t-strong">senaste 30 dagarna</b>.
+            {typical > 0 && !v.pending && ` En daglig pendlare får runt ${num(typical)} kr.`}
+          </Text>
+        </div>
+      )}
+    </>
+  )
+}
+
+/** Only this route's page can say this: the trains worth checking first. */
+function WorstTrains() {
+  const { s, v } = useDays()
+  const { worst } = v.facts()
+  if (!worst.length) return null
+  return (
+    <Section title="Oftast sena i rusningen" split>
+      {worst.map((d) => (
+        <Often key={d.time + d.to} time={d.time} to={d.to} n={d.paying} of={d.runs} />
+      ))}
+      <Text small className="mt-3">
+        Vardagar mellan {s.route.a} och {s.route.b}, minst 20 minuter sena eller inställda. Trafikverkets tider.
+      </Text>
+    </Section>
+  )
+}
+
+/** Someone new: the amount, the same month as in the app, and the day's trains. Their details are asked for once they have picked. */
+function GuestDays() {
+  const { s, v, go, setRoute, pickDay, pickMonth, logOut } = useDays()
+  const { months, at } = useMonths()
+  const none = v.noTrains(s.route)
+  const trains = useRef<HTMLDivElement>(null)
+  const pick = (i: number) => {
+    pickDay(i)
+    // On a small phone the day's trains start below the fold, so they come up to meet the tap.
+    setTimeout(() => {
+      const el = trains.current
+      if (el && el.getBoundingClientRect().top > window.innerHeight * 0.62) el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
+    }, 60)
+  }
+  return (
+    <>
+      <Head frame right={s.signedIn ? <button onClick={() => logOut()}>Logga ut</button> : <button onClick={() => go("login")}>Logga in</button>} />
+      <div className="t-top t-home">
         <div>
-          {s.entry === "poster" ? (
-            <>
-              <Title>Vilken dag åkte du?</Title>
-              <Text className="t-lead mt-2">Sena tåg mellan {s.route.a} och {s.route.b}, senaste 30 dagarna.</Text>
-            </>
-          ) : tip ? (
-            <>
-              <Title>Åkte du också med {tip.time}?</Title>
-              <Text className="t-lead mt-2">Du har fått ett tips. Har du Movingo är {v.kr(tip)} kr dina.</Text>
-            </>
-          ) : (
-            <>
-              <Title>Tåget var sent. Pengarna är dina.</Title>
-              <Text className="t-lead mt-2">Åker du på Movingo? Välj en dag du åkte.</Text>
-            </>
-          )}
-          <div className="mt-4 mb-3">
-            <RoutePicker {...s.route} stations={STATIONS} common={COMMON_STATIONS} onChange={setRoute} />
+          <Lead />
+          <RoutePicker {...s.route} stations={STATIONS} common={COMMON_STATIONS} onChange={setRoute} />
+        </div>
+        <div>
+          {!none && <MonthStrip months={months} at={at} title={v.month.name} selected={s.sel} onPick={pick} onMonth={pickMonth} />}
+          <div ref={trains}>
+            <DayPanel />
           </div>
         </div>
-        <div id="dagar">
-          {!none && <WeekStrip days={cells} selected={s.sel} title={cal.weekName(cal.weekOf(s.sel))} onPick={pickDay} onWeek={pickWeek} />}
-          <DayPanel />
-          {!none && (
-            <div className="mt-5 border-t border-border">
-              <Row title="Vad hade en hel månad gett?" note="För dig, eller en vän på en annan sträcka" onClick={lookAtMine} />
-            </div>
-          )}
-        </div>
       </div>
-      <HomeSections onStart={() => document.getElementById("dagar")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+      {!none && <WorstTrains />}
+      <HomeSections />
     </>
   )
 }

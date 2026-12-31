@@ -4,7 +4,7 @@ import { installFakeApi } from "../src/stories/mocks/fetch"
 import "../src/index.css"
 import "./preview.css"
 
-// Every request the screens make is answered by the fake backend in src/stories/mocks.
+// Every request the pages make is answered in src/stories/mocks.
 installFakeApi()
 
 const preview: Preview = {

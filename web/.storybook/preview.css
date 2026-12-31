@@ -1,9 +1,4 @@
-/* Storybook canvas: the app's own background, and phone screens fill their frame. */
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: "Hanken Grotesk Variable", system-ui, sans-serif;
-}
+/* Phone screens fill their frame, not the browser window. */
 [data-phone] .min-h-svh {
   min-height: 100%;
 }
