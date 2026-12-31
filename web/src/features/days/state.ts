@@ -219,9 +219,16 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
   /** The same for every day that can still be claimed. */
   const mostNow = () => mostOf(cal.days.filter((d) => !d.future && cal.daysLeft(d.i) >= 0).map((d) => d.i))
   const facts = () => routeFacts(cal.days.filter((d) => !d.future && cal.daysLeft(d.i) >= 0).map((d) => trains(s.route)[d.i] ?? []), cardPrice(s.route.a, s.route.b), cal.weekend)
-  /** Their card for a route, if there are days in the month they can still claim with it. */
-  const ticketFor = (r: Route) =>
-    monthDays.filter((i) => cal.daysLeft(i) >= 0).map((i) => cardFor(i, routeKey(r.a, r.b))).filter((c) => c).at(-1)
+  /** Their cards for a route, if there are days in the month they can still claim with them. */
+  const ticketsFor = (r: Route) => [
+    ...new Set(monthDays.filter((i) => cal.daysLeft(i) >= 0).map((i) => cardFor(i, routeKey(r.a, r.b))).filter((c) => c != null)),
+  ]
+  /** The cards behind the ticket: the selected day's first, or the newest when none covers it. */
+  const tickets = () => {
+    const all = [...new Set(shown.flatMap(ticketsFor))].sort((p, q) => q.from - p.from)
+    const own = all.find((c) => shown.some((r) => cardFor(s.sel, routeKey(r.a, r.b)) === c))
+    return { own: !!own, cards: own ? [own, ...all.filter((c) => c !== own)] : all }
+  }
   const due = s.answering ? [s.answering] : wayIds.filter((id) => !s.snoozed[id] && s.sent[id] <= cal.today - 7)
   const payers = (ids: string[]) => [...new Set(ids.map((id) => PAYER[find(id).operator]))].join(" och ") || PAYER.malartag
   const status = (id: string) => (s.denied[id] ? "denied" : s.paid[id] != null ? "paid" : "sent") as "denied" | "paid" | "sent"
@@ -284,7 +291,7 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
     /** Some days are still on their way. */
     pending: cal.days.some((d) => loading(d.i)),
     anyFailed: cal.days.some((d) => failed(d.i)),
-    bestDay, locked, foreign, shown, worth, covered, cardsOn, checks, cardNote, cardClaims, months, month, monthDays, monthMoney, monthMost, mostNow, facts, ticketFor,
+    bestDay, locked, foreign, shown, worth, covered, cardsOn, checks, cardNote, cardClaims, months, month, monthDays, monthMoney, monthMost, mostNow, facts, ticketsFor, tickets,
     cal, trains, find, routeOf, dirTo, onDay, cardFor, dayPrice, minutes, kr, paidKr, sum, same, sentIds, paidIds, wayIds, taken, usual,
     inHours, claimable, lateOn, left, due, payers, latestCard, card, cardShare, cardRoute, defaultHours, peekLegs, peekDay,
     /** The arrow points at the station's place in the route picker. */

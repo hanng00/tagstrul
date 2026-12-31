@@ -17,7 +17,8 @@ function useChecks(t: Train) {
       if (id === "route" && !known) return [{ id, ok, text: needsAllRoutes(t) ? "Movingo Alla sträckor den dagen" : `Movingo-kort för ${a}–${b} den dagen` }]
       if (id === "route" && ok && needsAllRoutes(t)) return [{ id, ok: null, text: "SJ tar bara Movingo Alla sträckor här" }]
       if (id === "route") return [{ id, ok, text: ok ? `Ditt kort gäller ${a}–${b}` : v.cardNote(t.day, t.route).replace(/\.$/, "") }]
-      return ok == null ? [] : [{ id, ok, text: ok ? "Ditt kort gällde den dagen" : v.cardNote(t.day, t.route).replace(/\.$/, "") }]
+      const card = v.cardFor(t.day, t.route)
+      return ok == null ? [] : [{ id, ok, text: ok && card ? `Kortet ${card.from + card.days > cal.today ? "gäller" : "gällde"} ${cal.date(card.from)} till ${cal.date(card.from + card.days - 1)}` : v.cardNote(t.day, t.route).replace(/\.$/, "") }]
     })
     .sort((p, q) => Number(p.ok !== false) - Number(q.ok !== false))
 }
