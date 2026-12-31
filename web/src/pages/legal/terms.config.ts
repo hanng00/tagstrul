@@ -5,6 +5,7 @@ export const termsConfig: LegalPageConfig = {
   description:
     "Läs användarvillkoren för Tågstrul. Genom att använda tjänsten godkänner du dessa villkor.",
   canonical: "/villkor",
+  lastUpdated: "2026-03-20",
   sections: [
     {
       title: "1. Om tjänsten",

@@ -1,4 +1,4 @@
-import type { Delay, Route, Claim, Profile, MovingoCard, TripLog, RouteStats, PairStats } from "@/types"
+import type { Delay, Route, Claim, Profile, MovingoCard, TrainWeek, RouteRanking } from "@/types"
 import { request, publicRequest } from "@/lib/api-client"
 
 export { ApiError } from "@/lib/api-client"
@@ -19,30 +19,36 @@ export const api = {
     return request<Delay[]>("/delays")
   },
 
-  async getTrips(routeId: string): Promise<TripLog> {
-    return request<TripLog>(`/routes/${encodeURIComponent(routeId)}/trips`)
+  /** Which of the common routes were late most often in the last 30 days. No login. */
+  async getRouteRanking(): Promise<RouteRanking> {
+    return publicRequest<RouteRanking>("/public/route-ranking")
   },
 
-  /** No login: shown while adding a route. */
-  async getPairStats(from: string, to: string): Promise<PairStats> {
-    return publicRequest<PairStats>(`/public/route-stats?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)
+  /** Every train both ways per day, at most a week at a time. No login. */
+  async getTrains(from: string, to: string, start: string, end: string): Promise<TrainWeek> {
+    return publicRequest<TrainWeek>(`/public/trains?${new URLSearchParams({ from, to, start, end })}`)
   },
 
-  async getRouteStats(routeId: string): Promise<RouteStats> {
-    return request<RouteStats>(`/routes/${encodeURIComponent(routeId)}/stats`)
+  /** "I was on this train": makes it a delay they can claim, on any route. */
+  async addRide(ride: { from: string; to: string; date: string; train: string; departure: string; lateMinutes?: number }): Promise<{ delayId: string; estimatedCompensation: number }> {
+    return request("/rides", { method: "POST", body: JSON.stringify(ride) })
   },
 
-  /** "Jag åkte med detta": makes the train the user's own for that day and direction. */
-  async pickTrip(routeId: string, tripId: string): Promise<TripLog> {
-    return request<TripLog>(`/routes/${encodeURIComponent(routeId)}/trips/${encodeURIComponent(tripId)}/pick`, {
-      method: "POST",
-    })
+  async dismissDelay(delayId: string): Promise<void> {
+    await request(`/delays/${encodeURIComponent(delayId)}/dismiss`, { method: "POST" })
   },
 
-  async unpickTrip(routeId: string, tripId: string): Promise<TripLog> {
-    return request<TripLog>(`/routes/${encodeURIComponent(routeId)}/trips/${encodeURIComponent(tripId)}/pick`, {
-      method: "DELETE",
-    })
+  /** A claim they sent in themselves, so we can follow the money. */
+  async addClaim(claim: Omit<Claim, "claimId" | "status" | "submittedAt">): Promise<Claim> {
+    return request<Claim>("/claims", { method: "POST", body: JSON.stringify(claim) })
+  },
+
+  async updateRouteHours(routeId: string, hours: [number, number]): Promise<Route> {
+    return request<Route>(`/routes/${routeId}`, { method: "PUT", body: JSON.stringify({ hours }) })
+  },
+
+  async updateMovingoCard(cardId: string, patch: Partial<Omit<MovingoCard, "cardId" | "cardType">>): Promise<void> {
+    await request(`/movingo-cards/${cardId}`, { method: "PUT", body: JSON.stringify(patch) })
   },
 
   async getRoutes(): Promise<Route[]> {
@@ -62,15 +68,6 @@ export const api = {
 
   async getClaims(): Promise<Claim[]> {
     return request<Claim[]>("/claims")
-  },
-
-
-  async getProfile(): Promise<Profile | null> {
-    try {
-      return await request<Profile>("/profile")
-    } catch {
-      return null
-    }
   },
 
   async updateProfile(data: Partial<Profile>): Promise<Profile> {
@@ -93,13 +90,6 @@ export const api = {
     })
   },
 
-  async updateMovingoCardPrice(cardId: string, price: number): Promise<void> {
-    await request(`/movingo-cards/${cardId}`, {
-      method: "PUT",
-      body: JSON.stringify({ price }),
-    })
-  },
-
   async deleteMovingoCard(cardId: string): Promise<void> {
     await request(`/movingo-cards/${cardId}`, { method: "DELETE" })
   },
@@ -114,8 +104,6 @@ export const api = {
       body: JSON.stringify({ claimId, status, actualCompensation }),
     })
   },
-
-
 
   async getVapidKey(): Promise<{ publicKey: string }> {
     return request<{ publicKey: string }>("/push/vapid-key")

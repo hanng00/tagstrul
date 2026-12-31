@@ -1,37 +1,17 @@
 import { useState } from "react"
 import { useSearchParams } from "react-router"
-import { Check, MessageSquare } from "lucide-react"
 import { SEO } from "@/components/SEO"
+import { InfoPage, Section } from "@/components/InfoPage"
 import { BreadcrumbSchema } from "@/components/StructuredData"
-import { faqItems } from "@/data/faq"
 import { api } from "@/lib/api"
-import {
-  EmptyState,
-  ExpandRow,
-  Hero,
-  InlineEditRow,
-  Leading,
-  ListCard,
-  ListRow,
-  Note,
-  Page,
-  Panel,
-  PrimaryButton,
-  Prose,
-  PublicFooter,
-  PublicHeader,
-  Screen,
-  Section,
-  Stack,
-  TextArea,
-} from "@/ds"
+import { Btn, Field, Heading, Row, Text, TextField } from "@/ds/day"
 
 /** Who made this and why, the questions people ask, and a way to tell us something. */
 export function AboutPage() {
   const [params] = useSearchParams()
   const otherRoutes = params.get("request") === "other-routes"
   return (
-    <Page>
+    <>
       <SEO
         title="Om oss"
         description="Tågstrul byggdes av en frustrerad Mälartåg-pendlare som tröttnade på att missa ersättningar för försenade tåg. Gratis tjänst för att kräva tillbaka pengar."
@@ -43,89 +23,84 @@ export function AboutPage() {
           { name: "Om oss", url: "/om" },
         ]}
       />
-      <PublicHeader back={{ label: "Tågstrul", to: "/" }} />
-      <Hero title="Bakom appen" />
-      <Screen>
-        <Prose>
-          <p>Tågstrul byggdes av en frustrerad Mälartåg-pendlare som tröttnade på att missa ersättningar för försenade tåg.</p>
+      <InfoPage
+        name="om"
+        title="Byggt av en pendlare"
+        after={
+          <>
+            <Section title="Det här ber vi om, och varför" split>
+              <Row title="Din mejl" note="Så att du kan logga in och hitta dina resor igen." />
+              <Row title="Namn och personnummer" note="Tågbolaget betalar till en person, inte till oss, och behöver veta vem." />
+              <Row title="Ditt nummer för Swish" note="Dit skickar tågbolaget pengarna." />
+              <Row title="Numret på ditt Movingo-kort" note="Visar att du hade ett kort som gällde den dagen." />
+              <Text small className="mt-4">
+                Vi frågar först när du har valt en resa att få pengar för. Vi säljer aldrig dina uppgifter, och du kan radera kontot när du vill.
+              </Text>
+            </Section>
+            <div id="kontakt">
+              <Section title="Skriv till oss" split>
+                <Feedback initial={otherRoutes ? "Jag skulle vilja använda Tågstrul med en annan biljettyp:\n\n" : ""} source={otherRoutes ? "other_routes_request" : "about_page"} />
+              </Section>
+            </div>
+          </>
+        }
+      >
+        <div className="t-prose">
+          <p>Tågstrul började med en Mälartåg-pendlare som tröttnade på att missa ersättningen för sena tåg.</p>
+          <p>Du har rätt till pengarna, men det tar tid att hålla koll på varje resa och fylla i formulär. Det gör vi åt dig.</p>
           <p>
-            Reglerna säger att du har rätt till pengar tillbaka vid förseningar, men vem orkar hålla koll på varje resa och fylla i formulär? Det gör vi
-            åt dig.
+            <strong>Det är gratis, och vi tar ingen del av din ersättning.</strong>
           </p>
-          <p>Appen är gratis att använda. Vi tar inte någon del av din ersättning.</p>
-        </Prose>
-
-        <Section title="Vanliga frågor">
-          <ListCard>
-            {faqItems.map((f) => (
-              <ExpandRow key={f.question} title={f.question}>
-                {f.answer}
-              </ExpandRow>
-            ))}
-          </ListCard>
-        </Section>
-
-        <Feedback initial={otherRoutes ? "Jag skulle vilja använda Tågstrul med en annan biljettyp:\n\n" : ""} source={otherRoutes ? "other_routes_request" : "about_page"} />
-      </Screen>
-      <PublicFooter />
-    </Page>
+        </div>
+      </InfoPage>
+    </>
   )
 }
 
 function Feedback({ initial, source }: { initial: string; source: string }) {
-  const [open, setOpen] = useState(Boolean(initial))
   const [message, setMessage] = useState(initial)
   const [email, setEmail] = useState("")
-  const [sending, setSending] = useState(false)
-  const [sent, setSent] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [state, setState] = useState<"writing" | "sending" | "sent" | "failed">("writing")
 
   async function send() {
-    setSending(true)
-    setError(null)
+    setState("sending")
     try {
       await api.submitFeedback({ message: message.trim(), email: email.trim() || undefined, source })
-      setSent(true)
-      setMessage("")
+      setState("sent")
     } catch {
-      setError("Kunde inte skicka. Försök igen.")
-    } finally {
-      setSending(false)
+      setState("failed")
     }
   }
 
-  if (sent) {
+  if (state === "sent")
     return (
-      <Section title="Feedback">
-        <EmptyState icon={<Check className="size-5" />} title="Tack, vi läser allt.">
-          Lämnade du din e-post svarar vi där.
-        </EmptyState>
-      </Section>
+      <div role="status">
+        <Heading>Tack, vi läser allt</Heading>
+        {email.trim() && <Text className="mt-1">Vi svarar till {email.trim()}.</Text>}
+      </div>
     )
-  }
-  if (!open) {
-    return (
-      <Section title="Feedback">
-        <ListCard>
-          <ListRow leading={<Leading><MessageSquare className="size-4" /></Leading>} title="Skicka feedback eller förslag" onClick={() => setOpen(true)} />
-        </ListCard>
-      </Section>
-    )
-  }
   return (
-    <Section title="Feedback">
-      <Stack>
-        <Panel>
-          <TextArea aria-label="Meddelande" placeholder="Vad vill du berätta?" value={message} onChange={(e) => setMessage(e.target.value)} autoFocus />
-        </Panel>
-        <ListCard>
-          <InlineEditRow live kind="email" label="E-post" value={email} onSave={setEmail} placeholder="Om du vill ha svar" />
-        </ListCard>
-        <PrimaryButton disabled={!message.trim()} loading={sending} onClick={send}>
-          Skicka
-        </PrimaryButton>
-      </Stack>
-      {error && <Note>{error}</Note>}
-    </Section>
+    <form
+      className="grid gap-5"
+      style={{ maxWidth: 520 }}
+      onSubmit={(e) => {
+        e.preventDefault()
+        void send()
+      }}
+    >
+      <TextField label="Vad vill du berätta?" value={message} onChange={(e) => setMessage(e.target.value)} />
+      {/* The rest waits until there is something to send. */}
+      {message.trim() && (
+        <div className="t-arrive grid gap-5">
+          <Field label="E-post, om du vill ha svar" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Btn busy={state === "sending"}>{state === "sending" ? "Skickar" : "Skicka"}</Btn>
+        </div>
+      )}
+      {state === "failed" && (
+        <p role="alert" className="t-strong">
+          Det gick inte att skicka. Din text är kvar, försök igen.
+        </p>
+      )}
+    </form>
   )
 }

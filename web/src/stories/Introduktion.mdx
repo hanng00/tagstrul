@@ -4,31 +4,23 @@ import { Meta } from "@storybook/addon-docs/blocks"
 
 # Tågstrul Storybook
 
-Appens riktiga skärmar och komponenter, samma kod som på tagstrul.se, på en låtsasbackend. Inget når API:t, Cognito eller PostHog.
+Hela tagstrul.se, klickbar. Inget når API:t, Cognito eller PostHog, och inget krav skickas.
 
-**Flöden** visar sin väg genom appen ovanför telefonen och är klickbara från början till slut. Allt du gör ändrar datan, så en resa du kräver försvinner från Hem och dyker upp under Pengar.
+**Flöden**: ett per väg in, och alla delar samma skärmar.
 
-- **Startsidan**: de vanliga pendlingarna rullar förbi med vad tågen faktiskt gett, och en knapp som börjar bevaka den som syns. Sedan Logga in och Kom igång med sträckan ifylld.
-- **Hem**: samma ordning varje gång. Statusrad, sedan **Att kräva**, **Pengar** och **Dina tåg**. Varje sektion har samma mönster: rubrik, "Visa mer ›" och det viktigaste just nu. Frågan "Har du fått 170 kr?" ligger inuti Pengar, med en räknare på rubriken.
-- **Kräv ersättning**: en enda skärm där allt redan är ifyllt, även Movingo-kortet som gällde dagen. Två tryck: Kräv på Hem, sedan Skicka. "Ändra" på raden ändrar den på plats; kortet väljs i en låda.
-- **Har du fått pengarna?**: en push efter en vecka öppnar Hem vid Pengar, markerat. "Visa mer" öppnar skärmen Pengar (‹ Hem). Ett tryck svarar, och siffrorna ändras direkt.
-- **Pendlingar**: varje avgång har riktning (→ dit, ← hem). Vi räknar tåget närmast tiden; tar du ett annat säger du det på resan. Tryck för att ändra eller sluta bevaka.
-- **Tipsa en kollega**: bor under Profil, med "Dina tips har gett X kr". Erbjuds också efter Skicka och efter "Ja, pengarna kom".
-- **Bjud in**: två telefoner bredvid varandra. Hannes får en förseningsnotis, tipsar Sara och ser hennes steg bockas av. Sara får ett sms, öppnar länken, loggar in, kommer igång med pendlingen ifylld och kräver. Hannes sida (att följa tipset) är en prototyp: appen sparar inte tips än.
-- **Kom igång**: en ny användare från Logga in till Hem. Pendling, Movingo-kort och Swish på en skärm, en knapp.
-- **Dina tåg och Resor**: veckan på Hem, en pendlings alla resor ett steg längre. Tryck på en resa för detaljer och varför den ger pengar eller inte; "Det här var mitt tåg" om du tog ett annat.
+- **Google**: startsidan är verktyget. Välj dag, tryck på tåget, hämta pengarna.
+- **Affisch**: samma skärm, med sträckan redan vald.
+- **Tips**: samma skärm, med tåget från tipset först.
+- **Tillbaka**: en notis, ett tryck. Härifrån nås pengar, profil, pendling, kort och tips.
 
-Varje flik har sin egen stack. En undersida visar alltid "‹ Förälder" och fliken den hör till är tänd.
+**Sidor**: startsidan, alla andra sidor, och det som visas när något laddar eller går fel.
 
-**Designsystem**: **Principer** (reglerna bakom varje skärm), **Komponenter** (byggstenarna, en story per komponent med varianter) och **Grunder** (färger, typografi).
+**Designsystem**: **Principer**, **Grunder** (färger) och **Delar**.
 
-Börja om en story med Remount i verktygsfältet (eller ladda om). Tryck F för helskärm och A för att dölja panelen.
+Tågen, tågnumren och orsakerna är påhittade. Idag är alltid onsdag 30 december 2026. Börja om en story med Remount i verktygsfältet. Tryck F för helskärm och A för att dölja panelen.
 
 ## För utvecklare
 
 - `bun run storybook` startar på http://localhost:6006
-- Låtsasbackenden: `src/stories/mocks` (MSW-handlers, in-page, ingen service worker). Login går via `src/stories/mocks/auth.ts`.
-- `AppStory` i `src/stories/harness.tsx` kör appen i en telefonram. Sidor utanför appen, som låsskärmen, läggs till med `outside`.
-- Designsystemet ligger i `src/ds`, skärmarna i `src/screens` (appen under /app) och `src/pages` (sidorna utanför). Skärmarna byggs bara av `src/ds` och har inga egna klassträngar.
-- Flödena i `src/stories/flows` kör appens riktiga rutter (`src/screens/routes.tsx`).
-- Struktur och flöden som diagram: `docs/app-structure.md`.
+- Delarna finns i `src/ds/day`, appens skärmar och logik i `src/features/days` och sidorna i `src/pages`.
+- Tågen kommer från `src/stories/fixtures/dayTrains.ts`. Svaren från API:t finns i `src/stories/mocks/fetch.ts`.

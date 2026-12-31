@@ -1,77 +1,16 @@
 /**
- * Stand-in for src/lib/auth.ts in Storybook (swapped in by .storybook/main.ts), so the real
- * login screen works without Cognito: any e-mail gets a "code", any code signs you in.
- * Nothing leaves the browser.
+ * Stand-in for src/lib/auth.ts in Storybook (swapped in by .storybook/main.ts), so nothing
+ * reaches Cognito: any code signs you in, and nothing leaves the browser.
  */
-
-export interface AuthTokens {
-  idToken: string
-  accessToken: string
-  refreshToken: string
-  expiresAt: number
-}
-
-export interface AuthSession {
-  session: string
-  email: string
-  type: "otp" | "confirm_signup"
-  newAccount?: boolean
-}
-
-import { db } from "./db"
+import type { AuthSession, AuthTokens } from "../../lib/auth"
 
 let tokens: AuthTokens | null = null
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
-function issue(): AuthTokens {
-  tokens = {
-    idToken: "storybook",
-    accessToken: "storybook",
-    refreshToken: "storybook",
-    expiresAt: Date.now() + 1000 * 60 * 60 * 24,
-  }
-  return tokens
-}
-
-/** Signs out, so a story can start as someone who has never logged in. */
-export function resetFakeAuth() {
-  tokens = null
-}
-
-export async function signIn(email: string): Promise<AuthSession> {
-  await wait(500)
-  // The account's e-mail, as the backend would know it from Cognito.
-  if (!db().profile.email) db().profile.email = email
-  return { session: "storybook", email, type: "otp" }
-}
-
-export async function confirmAccount(session: AuthSession): Promise<AuthSession> {
-  await wait(400)
-  return { ...session, type: "otp" }
-}
-
-export async function verifyOtp(): Promise<AuthTokens> {
-  await wait(500)
-  return issue()
-}
-
-export async function refreshSession(): Promise<AuthTokens | null> {
-  return tokens
-}
-
-export async function signOut(): Promise<void> {
-  tokens = null
-}
-
-export function getStoredTokens(): AuthTokens | null {
-  return tokens
-}
-
-export function isAuthenticated(): boolean {
-  return tokens !== null
-}
-
-export function getIdToken(): string | null {
-  return tokens?.idToken ?? "storybook"
-}
+export const signIn = async (email: string): Promise<AuthSession> => ({ session: "storybook", email, type: "otp" })
+export const confirmAccount = async (session: AuthSession): Promise<AuthSession> => ({ ...session, type: "otp" })
+export const verifyOtp = async () => (tokens = { idToken: "storybook", accessToken: "storybook", refreshToken: "storybook", expiresAt: Date.now() + 86_400_000 })
+export const refreshSession = async () => tokens
+export const signOut = async () => void (tokens = null)
+export const getStoredTokens = () => tokens
+export const isAuthenticated = () => tokens !== null
+export const getIdToken = () => tokens?.idToken ?? "storybook"

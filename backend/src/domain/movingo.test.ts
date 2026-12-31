@@ -33,6 +33,21 @@ describe('findCardForDate', () => {
     expect(findCardForDate([november, renewed], '2026-11-25')?.cardId).toBe('renewed');
   });
 
+  test("prefers the card for the trip's own stations, either way", () => {
+    const uppsala = { ...november, cardId: 'u', fromStation: 'Uppsala C', toStation: 'Stockholm C' };
+    const enkoping = { ...card('e', '2026-11-20', '2026-12-19'), fromStation: 'Enköping', toStation: 'Stockholm C' };
+    expect(findCardForDate([uppsala, enkoping], '2026-11-25', { fromStation: 'Stockholm C', toStation: 'Uppsala C' })?.cardId).toBe('u');
+    expect(findCardForDate([uppsala, enkoping], '2026-11-25', { fromStation: 'Bålsta', toStation: 'Stockholm C' })?.cardId).toBe('e');
+  });
+
+  test('leaves out a card for another stretch, but not one without stations', () => {
+    const uppsala = { ...november, fromStation: 'Uppsala C', toStation: 'Stockholm C' };
+    const trip = (fromStation: string, toStation: string) => ({ fromStation, toStation });
+    expect(findCardForDate([uppsala], '2026-11-25', trip('Knivsta', 'Stockholm C'))?.cardId).toBe('nov');
+    expect(findCardForDate([uppsala], '2026-11-25', trip('Enköping', 'Stockholm C'))).toBeUndefined();
+    expect(findCardForDate([{ ...uppsala, fromStation: '', toStation: '' }], '2026-11-25', trip('Enköping', 'Stockholm C'))?.cardId).toBe('nov');
+  });
+
   test('handles cards without a purchase date', () => {
     expect(findCardForDate([card('x', '', '2026-12-01')], '2026-11-01')?.cardId).toBe('x');
   });
@@ -63,7 +78,7 @@ describe('estimateForTrip', () => {
 
 describe('claimEstimate', () => {
   const nov = { ...card('nov', '2026-11-01', '2026-11-30'), price: 2550 };
-  const claim = { date: '2026-11-10', delayMinutes: 65, estimatedCompensation: 120, status: 'submitted' as const };
+  const claim = { fromStation: 'Uppsala C', toStation: 'Stockholm C', date: '2026-11-10', delayMinutes: 65, estimatedCompensation: 120, status: 'submitted' as const };
 
   test('a claim waiting for an answer follows the current price', () => {
     expect(claimEstimate(claim, false, [nov])).toBe(85);

@@ -65,7 +65,8 @@ export async function loadTripDays(
 /** Settled days never change, so a warm Lambda keeps them. */
 const archiveCache = new Map<string, RawAnnouncement[] | null>();
 
-export function createLoader(store: ArchiveStore, client: TrafikverketClient | undefined): AnnouncementLoader {
+/** `keep: false` is for reading many stations once, which would fill the memory. */
+export function createLoader(store: ArchiveStore, client: TrafikverketClient | undefined, { keep = true } = {}): AnnouncementLoader {
   return {
     async live(signatures, date) {
       if (!client) return null;
@@ -84,7 +85,7 @@ export function createLoader(store: ArchiveStore, client: TrafikverketClient | u
         const wanted = new Set(signatures);
         result = (await store.getJsonl<RawAnnouncement>(keys.day(date)))?.filter((a) => wanted.has(a.LocationSignature)) ?? null;
       }
-      if (result) archiveCache.set(cacheKey, result);
+      if (result && keep) archiveCache.set(cacheKey, result);
       return result;
     },
   };

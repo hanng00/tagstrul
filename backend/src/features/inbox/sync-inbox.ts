@@ -61,7 +61,7 @@ export async function syncInbox(allRoutes: UserRoute[], now = new Date()): Promi
     const log = buildTripLog({ route: r, days, cards, delays, picks, now });
 
     const trips = log.trips.filter(isInboxTrip);
-    const matches = trips.map((t) => delayMatchForTrip(r.userId, r, t, findCardForDate(cards, t.date)));
+    const matches = trips.map((t) => delayMatchForTrip(r.userId, r, t, findCardForDate(cards, t.date, t)));
     if (matches.length === 0) continue;
     const fresh = await writeUserDelays(matches);
     result.written += matches.length;

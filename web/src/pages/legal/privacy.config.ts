@@ -5,6 +5,7 @@ export const privacyConfig: LegalPageConfig = {
   description:
     "Läs om hur Tågstrul hanterar dina personuppgifter enligt GDPR. Vi värnar om din integritet och samlar endast in data som krävs för tjänsten.",
   canonical: "/integritet",
+  lastUpdated: "2026-12-30",
   sections: [
     {
       title: "1. Vem är ansvarig för dina uppgifter?",

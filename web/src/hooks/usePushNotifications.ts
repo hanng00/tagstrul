@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react"
 import { api } from "@/lib/api"
-import { useAuth } from "@/lib/queries"
+import { useAuth } from "@/lib/use-auth"
 
 type PushPermission = "default" | "granted" | "denied" | "unsupported"
 

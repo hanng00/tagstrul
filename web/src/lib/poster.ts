@@ -1,77 +1,62 @@
-import type { DepartureStat, PairStats } from "@/types"
+import type { Calendar } from "@/features/days/calendar"
+import { CARD_PRICES, minutesOf, needsAllRoutes, routeKey, share, type Train } from "@/features/days/trains"
 
 /** "a" leads with one train, "b" leads with the money. Goes out as utm_content. */
 export type PosterVersion = "a" | "b"
 
-/** Rush hour, by which end of the commute the poster hangs at. */
-const RUSH = {
-  out: { from: "06:00", to: "09:00", typical: "07:30" },
-  back: { from: "15:30", to: "18:30", typical: "17:00" },
+export interface PosterTrain {
+  /** "17:11" */
+  time: string
+  /** Weekdays it was in the timetable. */
+  runs: number
+  /** Of those, how many gave money back. */
+  late: number
 }
 
-/** From this share and count, "4 av 20" is worth printing. Below it, it argues against us. */
-const NOTABLE = { share: 0.15, paying: 3 }
+/** Rush hour in minutes after midnight, and when most people travel: to work, and home. */
+const RUSH = { morning: [360, 540, 450], evening: [930, 1110, 1020] } as const
+export type Rush = keyof typeof RUSH
 
-export const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
-export const isNotable = (d: DepartureStat) => d.paying >= NOTABLE.paying && d.paying / d.runs >= NOTABLE.share
+/** A train stands out from three late days and one in seven. */
+const standsOut = (t: PosterTrain) => t.late >= 3 && t.late / t.runs >= 0.15
 
 /**
- * The trains a poster can name: ones Movingo is valid on, once the backend says who runs
- * what. Mälartåg's own first; on lines SJ runs (Västerås, Enköping) SJ's. When two trains
- * share a minute, the one that runs most.
+ * What the poster says about the trains to one station: the departures it can name, the one
+ * it suggests, and how many trains gave money back in all. Only trains any Movingo on the
+ * route is valid on, so nobody scans it for a train their card doesn't cover.
  */
-export function posterDepartures(stats: PairStats, direction: "out" | "back"): DepartureStat[] {
-  const all = stats.departures[direction].filter((d) => d.runs >= 10)
-  const malartag = all.filter((d) => d.operator === "malartag")
-  const usable = malartag.length ? malartag : all.some((d) => d.operator) ? all.filter((d) => d.operator === "sj") : all
-  const byTime = new Map<string, DepartureStat>()
-  for (const d of usable) {
-    const other = byTime.get(d.time)
-    if (!other || d.runs > other.runs) byTime.set(d.time, d)
+export function posterTrains(days: Train[][], to: string, rush: Rush, cal: Pick<Calendar, "weekend">) {
+  const [from, until, typical] = RUSH[rush]
+  const trains = days.flat().filter((t) => t.to === to && !needsAllRoutes(t))
+  // By number, since a train leaves 07:39 one day and 07:40 the next. It goes by its most common time.
+  const byNumber = new Map<string, { times: Map<string, number>; runs: number; late: number }>()
+  for (const t of trains) {
+    if (cal.weekend(t.day) || t.dep < from || t.dep > until) continue
+    const x = byNumber.get(t.number) ?? { times: new Map(), runs: 0, late: 0 }
+    x.times.set(t.time, (x.times.get(t.time) ?? 0) + 1)
+    x.runs++
+    if (t.pays) x.late++
+    byNumber.set(t.number, x)
   }
-  return [...byTime.values()]
+  const departures = [...byNumber.values()]
+    // One that left on fewer than half the weekdays is not a train people know.
+    .filter((t) => t.runs >= 12)
+    .map(({ times, runs, late }) => {
+      const time = [...times].sort((a, b) => b[1] - a[1])[0][0]
+      return { time, dep: minutesOf(time), runs, late }
+    })
+    .sort((a, b) => a.dep - b.dep)
+  const off = (t: { dep: number }) => Math.abs(t.dep - typical)
+  const suggested =
+    departures.filter(standsOut).sort((a, b) => b.late / b.runs - a.late / a.runs || off(a) - off(b))[0] ?? [...departures].sort((a, b) => off(a) - off(b))[0]
+  return { departures: departures as PosterTrain[], suggested: suggested as PosterTrain | undefined, late: trains.filter((t) => t.pays).length }
 }
 
-/**
- * The departure the poster leads with: the rush-hour train that is late most often, if one
- * stands out, else the one closest to when most people travel.
- */
-export function pickDeparture(stats: PairStats, direction: "out" | "back"): DepartureStat | undefined {
-  const { from, to, typical } = RUSH[direction]
-  const off = (d: DepartureStat) => Math.abs(minutes(d.time) - minutes(typical))
-  const rush = posterDepartures(stats, direction).filter((d) => d.time >= from && d.time <= to)
-  const notable = rush.filter(isNotable).sort((a, b) => b.paying / b.runs - a.paying / a.runs || off(a) - off(b))
-  return notable[0] ?? rush.sort((a, b) => off(a) - off(b))[0]
-}
+/** The card's price, where we know it. The same as the app shows after the scan. */
+export const knownPrice = (a: string, b: string): number | undefined => CARD_PRICES[routeKey(a, b)]
 
-/**
- * Movingo 30 dagar, adult, from 12 January 2027:
- * https://www.malardalstrafik.se/en/news/new-fares-from-12-january-2027/
- * Only routes the page names. Elsewhere the price is typed in, or the poster says "halva resan".
- */
-const CARD_PRICES: [string, string, number][] = [
-  ["Uppsala C", "Stockholm C", 2610],
-  ["Eskilstuna C", "Stockholm C", 3570],
-  ["Nyköping C", "Stockholm C", 3320],
-  ["Västerås C", "Stockholm C", 3370],
-  ["Eskilstuna C", "Västerås C", 1570],
-]
-
-export function knownCardPrice(from: string, to: string): number | undefined {
-  return CARD_PRICES.find(([a, b]) => (a === from && b === to) || (a === to && b === from))?.[2]
-}
-
-/** What 20, 40 and 60 minutes pay on a 30-day card, in whole kr. */
-export function payouts(cardPrice: number) {
-  return [
-    { minutes: 20, kr: Math.round((cardPrice / 30) * 0.5) },
-    { minutes: 40, kr: Math.round((cardPrice / 30) * 0.75) },
-    { minutes: 60, kr: Math.round(cardPrice / 30) },
-  ]
-}
-
-/** "Uppsala C" → "Uppsala", the way people say it. */
-export const shortStation = (name: string) => name.replace(/ C$/, "")
+/** What 20, 40 and 60 minutes give on a 30-day card, in whole kronor. */
+export const payouts = (price: number) => [20, 40, 60].map((minutes) => ({ minutes, kr: Math.round((price / 30) * share(minutes)) }))
 
 /** The month a poster made today most likely goes up. */
 export function nextRound(today: Date): string {
