@@ -1,0 +1,28 @@
+<!doctype html>
+<!--
+  The picture shown when a tagstrul.se link is shared. Not part of the site's build.
+  To change it: edit here, screenshot this page at 1200 × 630 to public/og-image.png, and raise ?v= where og-image.png is
+  used (index.html, src/components/SEO.tsx), since apps remember the old picture by its address.
+  The train is a real one: 17:11 Stockholm–Uppsala, 7 December 2026. 64 kr is three quarters of a day on a 2 560 kr card.
+-->
+<html lang="sv">
+  <meta charset="UTF-8" />
+  <title>Delningsbild</title>
+  <style>
+    @font-face { font-family: Hanken; font-weight: 100 900; src: url(node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2); }
+    * { box-sizing: border-box; margin: 0; }
+    body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #1f6b4c; color: #fff; font-family: Hanken; font-weight: 800; }
+    h1 { position: absolute; left: 58px; top: 44px; font-size: 148px; line-height: 0.98; letter-spacing: -0.045em; }
+    .train { position: absolute; inset: auto 0 0; height: 238px; padding: 0 64px; display: flex; align-items: center; background: #101512; letter-spacing: -0.04em; }
+    .time { font-size: 112px; }
+    .late { margin-left: 40px; font-size: 74px; font-weight: 750; letter-spacing: -0.03em; color: #f0956c; }
+    .money { margin-left: auto; font-size: 148px; letter-spacing: -0.02em; color: #5cc795; }
+    .money small { font-size: 84px; letter-spacing: -0.02em; }
+  </style>
+  <h1>Tåget var sent.<br />Pengarna är dina.</h1>
+  <div class="train">
+    <span class="time">17:11</span>
+    <span class="late">41 min sent</span>
+    <span class="money">64<small> kr</small></span>
+  </div>
+</html>
