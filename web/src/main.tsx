@@ -6,6 +6,7 @@ import { HelmetProvider } from "react-helmet-async"
 import "./index.css"
 import App from "./App.tsx"
 import { initPostHog } from "@/lib/posthog"
+import { savedLook, showLook } from "@/lib/look"
 import { newAddress } from "@/lib/old-links"
 import { queryClient } from "@/lib/query-client"
 
@@ -55,6 +56,8 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(() => {})
   })
 }
+
+showLook(savedLook())
 
 // Before the first page view, so an old link is counted once.
 const moved = newAddress(window.location.pathname, window.location.search)

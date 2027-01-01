@@ -3,6 +3,7 @@ import { Link } from "react-router"
 import { Logo } from "@/components/Logo"
 import clsx from "clsx"
 import { StatusIcon, UsualIcon, type Status } from "./icons"
+import { FaintTrain } from "./train"
 import { useCount } from "./use-count"
 import "./day.css"
 
@@ -68,7 +69,7 @@ function scrollerOf(el: HTMLElement | null): HTMLElement | null {
 }
 
 /** One screen: its content, and what sits at the bottom. `name` changes when the screen does, which slides it in. */
-export function DayScreen({ name, back, wide, foot, toast, problem, children }: { name: string; back?: boolean; wide?: boolean; foot?: ReactNode; toast?: ReactNode; problem?: ReactNode; children: ReactNode }) {
+export function DayScreen({ name, back, wide, train, foot, toast, problem, children }: { name: string; back?: boolean; wide?: boolean; /** A faint train in the corner, for screens with little on them. */ train?: boolean; foot?: ReactNode; toast?: ReactNode; problem?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const shown = useRef(name)
   useLayoutEffect(() => {
@@ -80,11 +81,18 @@ export function DayScreen({ name, back, wide, foot, toast, problem, children }: 
   }, [name])
   return (
     <div ref={ref} className="t-frame min-h-svh">
-      <div className="t-screen" data-wide={wide || undefined} style={{ flex: 1 }}>
+      <div className="t-screen" data-wide={wide || undefined} style={{ flex: train ? "none" : 1, minHeight: train ? 0 : undefined }}>
         <main key={name} className="t-view t-slide" data-back={!!back}>
           {children}
         </main>
       </div>
+      {train && (
+        <div className="t-corner">
+          <div>
+            <FaintTrain />
+          </div>
+        </div>
+      )}
       <div className="t-foot">
         <div className="t-foot-in" role="status">
           {toast}

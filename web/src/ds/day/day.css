@@ -1,5 +1,5 @@
 /*
- * The design: white, bold, airy. Every page follows the phone's light or dark setting.
+ * The design: white, bold, airy. Every page follows the phone's light or dark setting, unless they chose one (lib/look.ts).
  * What's printed sets data-theme="light".
  */
 :root, [data-theme="light"] {
@@ -18,7 +18,7 @@
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --background: #101512;
     --foreground: #eef3ef;
     --card: #101512;
@@ -32,6 +32,21 @@
     --late: #f0956c;
     color-scheme: dark;
   }
+}
+/* Chosen on the profile page. The same colours as above, which a test checks. */
+:root[data-theme="dark"] {
+  --background: #101512;
+  --foreground: #eef3ef;
+  --card: #101512;
+  --primary: #5cc795;
+  --primary-foreground: #08140e;
+  --primary-soft: #1d3b2d;
+  --muted: #1e2622;
+  --muted-foreground: #a0aca5;
+  --border: #2c3631;
+  --ring: #5cc795;
+  --late: #f0956c;
+  color-scheme: dark;
 }
 
 body, [data-theme="light"] {
@@ -64,10 +79,18 @@ body, [data-theme="light"] {
 .t-small .t-struck, .t-train-what .t-struck { background-size: 100% 1.5px; }
 
 /* ---- Frame. The wide layout goes by its width, not the window's, so a phone in Storybook is a phone. ---- */
-.t-frame { container-type: inline-size; display: flex; flex-direction: column; }
+.t-frame { container-type: inline-size; isolation: isolate; overflow-x: clip; display: flex; flex-direction: column; }
 .t-screen { display: flex; flex-direction: column; min-height: 100%; margin-inline: auto; width: 100%; max-width: 430px; }
 .t-screen[data-wide] { max-width: 1080px; }
 .t-view { flex: 1; padding: 0 20px 32px; }
+/* The faint train: level on the footer's line, or a little askew in the corner, as in the logo. It rolls in late. */
+.t-faint { display: block; pointer-events: none; }
+/* Only the room left under the content, so it never ends up behind text. Too little room, no train. */
+.t-corner { position: relative; flex: 1; }
+/* Measured here and not on .t-corner, which Chrome measures before it has grown. */
+.t-corner > div { position: absolute; inset: 0; container-type: size; }
+.t-corner .t-faint { display: none; position: absolute; right: 0; bottom: 12px; width: min(250px, 170cqh); height: auto; transform: translateX(28%) rotate(-7deg); animation: t-roll 1.1s 0.25s var(--move) backwards; }
+@container (min-height: 76px) { .t-corner .t-faint { display: block; } }
 .t-foot { position: sticky; bottom: 0; z-index: 5; }
 .t-foot-bar { padding: 12px 20px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: color-mix(in srgb, var(--background) 82%, transparent); backdrop-filter: blur(20px) saturate(180%); }
 /* The banners sit where buttons and messages are, so they wait for a screen without either. */
@@ -320,7 +343,8 @@ button.t-why { min-height: 52px; font-size: 15px; }
 .t-tier { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--border); }
 .t-tier .t-late { font-size: 18px; }
 .t-tier b { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; color: var(--primary); }
-.t-footer { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; gap: 28px 16px; font-size: 15px; }
+.t-footer { position: relative; margin-top: 128px; padding-top: 28px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; gap: 28px 16px; font-size: 15px; }
+.t-footer .t-faint { position: absolute; right: -52px; bottom: 100%; width: 190px; }
 .t-footer h2 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
 .t-footer a { display: flex; align-items: center; min-height: 40px; color: var(--muted-foreground); }
 
@@ -406,13 +430,15 @@ button.t-why { min-height: 52px; font-size: 15px; }
   .t-tier b { font-size: 64px; line-height: 1; }
   .t-routes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
   .t-section[data-split] { display: grid; grid-template-columns: 1fr 1.4fr; gap: 72px; }
-  .t-footer { grid-template-columns: repeat(3, 1fr); margin-top: 128px; }
+  .t-footer { grid-template-columns: repeat(3, 1fr); margin-top: 176px; }
+  .t-footer .t-faint { right: 0; width: 240px; }
 }
 
 @keyframes t-in { from { opacity: 0; transform: translateX(28px); } }
 @keyframes t-back { from { opacity: 0; transform: translateX(-28px); } }
 @keyframes t-up { from { opacity: 0; transform: translateY(20px); } }
 @keyframes t-open { from { opacity: 0; transform: scale(0.96) translateY(-6px); } }
+@keyframes t-roll { from { opacity: 0; transform: translateX(320px) rotate(-7deg); } }
 @keyframes t-pop { from { opacity: 0; transform: scale(0.8); } }
 @keyframes t-arrive { from { opacity: 0; transform: translateX(calc(var(--way, 1) * 14px)); } }
 @keyframes t-strike { from { background-size: 0 2px; } }
@@ -420,7 +446,7 @@ button.t-why { min-height: 52px; font-size: 15px; }
 @keyframes t-fade { from { opacity: 0; } }
 /* Less motion: things fade in place instead of moving. */
 @media (prefers-reduced-motion: reduce) {
-  .t-slide, .t-bar, .t-stations, .t-pop, .t-toast, .t-check, .t-arrive > * { animation: t-fade 0.2s ease; }
+  .t-corner .t-faint, .t-slide, .t-bar, .t-stations, .t-pop, .t-toast, .t-check, .t-arrive > * { animation: t-fade 0.2s ease; }
   .t-arrive .t-struck { animation: none; }
   .t-ring, .t-months, .t-fold, .t-btn, .t-day, .t-pill, .t-meter i, .t-switch::after { transition-duration: 0.01s; }
 }

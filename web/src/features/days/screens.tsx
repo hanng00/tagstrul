@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
 import { Link } from "react-router"
 import {
-  Arrow, Avatar, Back, Btn, CardMeter, Check, FactRow, Field, Head, Heading, HoursSlider, Money, MonthMoney, MonthStrip, Progress, RoutePicker, Row, Select, SwitchRow, Text, TextLink,
+  Arrow, Avatar, Back, Btn, CardMeter, Check, FactRow, Field, Head, Heading, HoursSlider, Money, MonthMoney, MonthStrip, Progress, RoutePicker, Row, Segments, Select, SwitchRow, Text, TextLink,
   TicketIcon, Title, WeeksGrid, type DayCell,
 } from "@/ds/day"
 import { AllTrains, DayPanel } from "./DayPanel"
 import { HomeSections } from "./HomeSections"
 import { Often, Section } from "@/components/InfoPage"
 import { cardDays, clock, COMMON_STATIONS, initials, num, PAYER, perDay, resor, routeKey, STATIONS, type Card, type Commute, type Route } from "./trains"
+import { chooseLook, savedLook, type Look } from "@/lib/look"
 import { useDays } from "./use-days"
 import type { Screen } from "./state"
 
@@ -724,6 +725,30 @@ export function ThanksScreen({ gift, custom, onCustom }: { gift: number; custom:
   )
 }
 
+const LOOKS: { value: Look; label: string }[] = [
+  { value: "auto", label: "Automatiskt" },
+  { value: "light", label: "Ljust" },
+  { value: "dark", label: "Mörkt" },
+]
+
+function LookChoice() {
+  const [look, setLook] = useState(savedLook)
+  return (
+    <>
+      <Heading className="mt-9 mb-3">Utseende</Heading>
+      <Segments
+        options={LOOKS}
+        value={look}
+        onChange={(value) => {
+          chooseLook(value as Look)
+          setLook(value as Look)
+        }}
+      />
+      <Text small className="mt-2">{look === "auto" ? "Följer inställningen på din telefon eller dator." : "Gäller på den här enheten."}</Text>
+    </>
+  )
+}
+
 export function ProfileScreen() {
   const { s, v, cal, gifts, set, save, setNotify, go, openCommute, logOut } = useDays()
   const c = v.latestCard
@@ -757,6 +782,7 @@ export function ProfileScreen() {
       {fact("personalNumber", "Personnummer", { inputMode: "numeric", placeholder: "ÅÅÅÅMMDD-NNNN" })}
       <Heading className="mt-9">Säg till</Heading>
       <SwitchRow title="När mitt tåg blir sent" note={s.notify ? "Från 20 minuter, på dina vanliga tider" : "Av. Då behöver du titta själv."} on={s.notify} onChange={() => setNotify(!s.notify)} />
+      <LookChoice />
       <Heading className="mt-9">Tågstrul</Heading>
       <Row title="Tipsa någon på tåget" note="De kan få lika mycket som du" onClick={() => go("tip")} />
       {gifts && (
