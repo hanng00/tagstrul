@@ -76,6 +76,14 @@ describe('buildDayTrains', () => {
     expect(trains([run('1', '07:40', 'cancelled'), run('2', '08:10', 'moving')])[0]).toMatchObject({ final: false, pays: false });
   });
 
+  test('a cancelled train is settled at once when the next one can only get there over an hour later', () => {
+    const next = (dep: string) => trains([run('1', '13:15', 'cancelled'), run('2', dep, 'moving', { arrivalEstimated: undefined, delayMinutes: null })])[0]!;
+    expect(next('17:15')).toMatchObject({ late: 240, final: true, pays: true, next: { dep: '17:15', final: false } });
+    expect(next('14:20')).toMatchObject({ late: 65, pays: true });
+    // It could still arrive a few minutes early, and pay less.
+    expect(next('14:15')).toMatchObject({ late: 60, final: false, pays: false });
+  });
+
   test('trains that have not left are not listed, and both ways are in time order', () => {
     const now = new Date(at('08:00'));
     expect(trains([run('1', '07:40', 0), run('3', '08:10', 0)], [run('2', '07:20', 0)], now).map((t) => t.train)).toEqual(['2', '1']);
@@ -111,6 +119,12 @@ describe('rideMatch', () => {
     const late = (m: ReturnType<typeof ride>) => (typeof m === 'string' ? m : m.delay.arrivalDelayMinutes);
     expect(late(ride(runs))).toBe(30);
     expect(late(ride(runs, { lateMinutes: 60 }))).toBe(60);
+  });
+
+  test('a cancelled train can be claimed before the next one has arrived, when the payout is certain', () => {
+    const before = (dep: string) => ride([run('1', '07:40', 'cancelled'), run('2', dep, 'moving', { arrivalEstimated: undefined, delayMinutes: null })]);
+    expect(before('11:40')).toMatchObject({ claimable: true, delay: { cancelled: true, delayMinutes: 0, arrivalDelayMinutes: 240 } });
+    expect(before('08:10')).toBe('not-late');
   });
 
   test('refuses trains that were not late, or that do not exist', () => {
