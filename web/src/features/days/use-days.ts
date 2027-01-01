@@ -276,7 +276,8 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
       sentToUl: (id: string) => change((d) => void (d.sent[id] = cal.today)),
       collect: () => change((d) => goTo(d, "email")),
       send: () => change(trySend),
-      stepBack: () =>
+      /** `to` when the browser says where, otherwise the step before. */
+      stepBack: (to?: Screen) =>
         change((d) => {
           if (!d.draftCard.price) {
             d.draftCard = { days: 30, price: cardPrice(d.route.a, d.route.b) }
@@ -284,7 +285,7 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
           }
           const steps: Screen[] = ["email", "who", "card"]
           const i = steps.indexOf(d.screen)
-          goTo(d, d.member || i < 1 || (d.signedIn && i < 2) ? "days" : steps[i - 1], true)
+          goTo(d, to ?? (d.member || i < 1 || (d.signedIn && i < 2) ? "days" : steps[i - 1]), true)
         }),
       next: () =>
         change((d, v) => {
