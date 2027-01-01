@@ -12,7 +12,7 @@ function useChecks(t: Train) {
   const known = checks[1].ok != null
   return checks
     .flatMap(({ id, ok }): { id: string; ok: boolean | null; text: string }[] => {
-      if (id === "late") return [{ id, ok, text: `${v.minutes(t)} min sent, gränsen är 20` }]
+      if (id === "late") return [{ id, ok, text: ok == null ? `${v.minutes(t)} min ${t.cancelled ? "senare med nästa tåg" : "sent hittills"}, gränsen är 20` : `${v.minutes(t)} min sent, gränsen är 20` }]
       if (id === "window") return [{ id, ok, text: !ok ? "Man kan kräva i 30 dagar" : left > 1 ? `${left} dagar kvar att kräva` : left ? "Går ut imorgon" : "Sista dagen att kräva" }]
       if (id === "route" && !known) return [{ id, ok, text: needsAllRoutes(t) ? "Movingo Alla sträckor den dagen" : `Movingo-kort för ${a}–${b} den dagen` }]
       if (id === "route" && ok && needsAllRoutes(t)) return [{ id, ok: null, text: "SJ tar bara Movingo Alla sträckor här" }]
@@ -30,16 +30,18 @@ function TrainItem({ t, arrow }: { t: Train; arrow?: boolean }) {
   const picked = s.picks.includes(t.id)
   const byHand = t.operator === "sl"
   const asking = s.asking === t.id
-  const tone = sent ? "past" : picked || v.claimable(t) ? "open" : v.worth(t) ? "gone" : "quiet"
+  const waits = v.waits(t)
+  const tone = sent ? "past" : picked || v.claimable(t) ? "open" : v.worth(t) ? "gone" : waits ? "waiting" : "quiet"
   const checks = useChecks(t)
-  const noCard = !sent && !picked && !byHand && v.cal.daysLeft(t.day) >= 0 && !v.claimable(t)
+  const noCard = !sent && !picked && !byHand && v.cal.daysLeft(t.day) >= 0 && !waits && !v.claimable(t)
   const said = s.lateness[t.id]
   const minutes = v.minutes(t)
 
   const detail = [
     `${t.number}${arrow ? ` mot ${t.to}` : ""}.`,
     byHand && (asking ? "Skickade du kravet hos UL?" : "UL betalar, men kravet skickar du själv hos dem."),
-    t.cancelled && !sent && (said ? `Du kom fram minst ${said} min senare.` : t.next ? `Vi räknar med att du tog ${t.next.time}, framme ${t.next.arrival}.` : "Det gick inget mer tåg den dagen."),
+    waits && (t.next ? `Du kan kräva pengarna när ${t.next.time} är framme, tidigast ${t.next.arrival}.` : "Du kan kräva pengarna när tåget är framme."),
+    t.cancelled && !sent && !waits && (said ? `Du kom fram minst ${said} min senare.` : t.next ? `Vi räknar med att du tog ${t.next.time}, framme ${t.next.arrival}.` : "Det gick inget mer tåg den dagen."),
   ].filter(Boolean).join(" ")
 
   return (
@@ -54,6 +56,7 @@ function TrainItem({ t, arrow }: { t: Train; arrow?: boolean }) {
       arrival={t.arrival}
       next={t.next?.time}
       atLeast={said}
+      waiting={t.waiting}
       tone={tone}
       kr={sent ? v.paidKr(t) : v.kr(t)}
       picked={picked}
@@ -78,7 +81,7 @@ function TrainItem({ t, arrow }: { t: Train; arrow?: boolean }) {
             action={
               sent ? undefined : noCard ? (
                 <Btn size="sm" onClick={() => addCardFor(t.id)}>Lägg till kort</Btn>
-              ) : byHand ? (
+              ) : waits ? undefined : byHand ? (
                 asking ? (
                   <Btn size="sm" busy={!!s.busy} onClick={() => sentToUl(t.id)}>
                     Jag har skickat
@@ -161,8 +164,8 @@ export function DayPanel() {
   const { s, v, cal, set, go, retry, addCardOn } = useDays()
   const all = v.onDay(s.sel)
   const always = (t: Train) => s.sent[t.id] != null || s.picks.includes(t.id) || v.tip === t
-  const mine = all.filter((t) => always(t) || (v.worth(t) && v.inHours(t)))
-  const others = all.filter((t) => v.worth(t) && !mine.includes(t))
+  const mine = all.filter((t) => always(t) || ((v.worth(t) || v.waits(t)) && v.inHours(t)))
+  const others = all.filter((t) => (v.worth(t) || v.waits(t)) && !mine.includes(t))
 
   const only = v.shown.length === 1 && v.shown[0]
   if ((!s.member || v.foreign) && only && v.noTrains(only))
@@ -177,7 +180,10 @@ export function DayPanel() {
   const own = s.member && !v.foreign
   const left = cal.daysLeft(s.sel)
   // Late trains, but their card wasn't valid. Most people had another one before it.
-  const late = open.length ? open : others
+  const late = (open.length ? open : others).filter(v.worth)
+  /** What the line under the day is about. */
+  const first = open.length ? open : mine.length ? [] : others
+  const today = s.sel === cal.today
   const uncovered = !v.locked && left >= 0 && late.length > 0 && !late.some(v.claimable) && !v.loading(s.sel) ? late[0] : null
   const usual = own ? "på dina tider" : "i rusningen"
   // Nothing at their own hours: show the rest at once, instead of an empty day.
@@ -186,11 +192,12 @@ export function DayPanel() {
     : v.loading(s.sel) ? "Hämtar tågen…"
     : v.failed(s.sel) ? "Vi når inte tågdatan just nu."
     : left < 0 ? (open.length || others.length ? "Man kan kräva i 30 dagar." : all.length ? "Inget tåg var 20 minuter sent." : "Vi har inga tåg sparade från den dagen.")
+    : first.length && first.every(v.waits) ? "Sena just nu. Du kan kräva när de är framme."
     : open.length ? `Sena tåg ${usual}.${v.locked ? "" : " Åkte du med?"}`
     : mine.length ? null
     : others.length ? `Inget sent tåg ${usual}.`
-    : all.length ? "Inget tåg var 20 minuter sent."
-    : s.sel === cal.today ? "Inga tåg har gått än."
+    : all.length ? (today ? "Inget tåg är 20 minuter sent än." : "Inget tåg var 20 minuter sent.")
+    : today ? "Inga tåg har gått än."
     : "Vi saknar tåg för den dagen."
   return (
     <section key={s.sel} className="t-arrive mt-5" style={{ "--way": s.way } as CSSProperties} aria-live="polite">
@@ -219,9 +226,11 @@ export function DayPanel() {
       {others.length > 0 &&
         (showOthers ? (
           <>
-            <p className="t-why mt-3">
-              <StatusIcon status="other" /> Andra tider
-            </p>
+            {(own || !first.every(v.waits) || mine.length > 0) && (
+              <p className="t-why mt-3">
+                <StatusIcon status="other" /> Andra tider
+              </p>
+            )}
             <TrainList trains={others} />
           </>
         ) : (
@@ -231,6 +240,7 @@ export function DayPanel() {
           </button>
         ))}
       {v.failed(s.sel) ? <TextLink onClick={retry}>Försök igen</TextLink> : !v.loading(s.sel) && all.length > 0 && <TextLink onClick={() => go("all")}>Alla tåg den dagen</TextLink>}
+      {today && all.length > 0 && <Text small>Trafikverkets tider, uppdateras var femte minut.</Text>}
     </section>
   )
 }

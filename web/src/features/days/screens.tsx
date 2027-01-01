@@ -41,6 +41,7 @@ function useCell() {
     if (mine.length) return { ...base, tone: "picked", text: num(mine.reduce((n, t) => n + v.kr(t), 0)) }
     const day = v.onDay(i)
     const late = day.filter((t) => v.worth(t) && v.inHours(t) && !s.skipped[t.id])
+    const waiting = day.filter((t) => v.waits(t) && v.inHours(t) && !s.skipped[t.id])
     const text = late.length ? num(Math.max(...late.map(v.kr))) : undefined
     if (late.some(v.claimable)) return { ...base, tone: "open", text }
     // Late trains, but no card for them.
@@ -48,6 +49,8 @@ function useCell() {
     const done = sent.filter((t) => t.day === i && day.some((x) => x.id === t.id)).map((t) => v.status(t.id))
     // The one furthest from done says the most: something is still on its way.
     const status = (["sent", "paid", "denied"] as const).find((x) => done.includes(x))
+    // Late right now: the amount is there to see, and turns green when it can be claimed.
+    if (!status && !text && waiting.length) return { ...base, tone: "locked", text: num(Math.max(...waiting.map(v.kr))) }
     return status ? { ...base, tone: status } : { ...base, tone: !text ? "none" : locked ? "locked" : "gone", text }
   }
 }
@@ -150,7 +153,7 @@ function WhichRoute() {
 
 /** What the month has given, or on a route without a card, what it could have. */
 function MonthSum() {
-  const { s, v, go } = useDays()
+  const { s, v, go, pickDay } = useDays()
   if (v.locked) {
     const most = v.monthMost()
     if (!most) return null
@@ -162,10 +165,19 @@ function MonthSum() {
   }
   const money = v.monthMoney()
   // Nothing left to claim: the next thing to do is to look in Swish.
+  const other = v.pending ? null : v.elsewhere()
   const ask = !v.left.length && !v.pending && !s.picks.length && v.due.length > 0
   return (
     <>
       {money.paid + money.way + money.left > 0 && <MonthMoney {...money} onClick={() => go("money")} />}
+      {other && (
+        <button className="t-why mt-3" onClick={() => pickDay(other.day)}>
+          <span>
+            <b className="t-strong">{num(other.kr)} kr</b> kvar att hämta i {other.month}
+          </span>
+          <i className="t-chevron" data-to="right" />
+        </button>
+      )}
       {ask && (
         <div className="mt-4">
           <Heading>Har {num(v.sum(v.due))} kr kommit?</Heading>
@@ -388,7 +400,7 @@ export function AllScreen() {
     <>
       <BackTo to="days">{cal.near(s.sel)}</BackTo>
       <Title>Alla tåg</Title>
-      <Text className="mt-2">{cal.name(s.sel)}. Pengar tillbaka från 20 minuter, enligt Trafikverkets tider.</Text>
+      <Text className="mt-2">{cal.name(s.sel)}. Pengar tillbaka från 20 minuter, enligt Trafikverkets tider{s.sel === cal.today && ", som uppdateras var femte minut"}.</Text>
       <AllTrains />
     </>
   )

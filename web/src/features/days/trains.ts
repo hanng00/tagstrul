@@ -20,6 +20,8 @@ export interface Train {
   delay: number
   /** Late enough for money back. */
   pays: boolean
+  /** It, or the next train for a cancelled one, hasn't arrived yet. `delay` is how late it is so far. */
+  waiting?: boolean
   operator: "malartag" | "sj" | "sl"
   /** "Mälartåg 834" */
   number: string
@@ -39,6 +41,8 @@ export interface TrainSource {
     loading(r: Route, day: number): boolean
     failed(r: Route, day: number): boolean
     retry(): void
+    /** Asks again for this week's trains, without showing that it does. */
+    refresh(): void
     /** A train we know from a claim, for when it's too old to be listed. */
     known(id: string): Train | undefined
     subscribe(fn: () => void): () => void

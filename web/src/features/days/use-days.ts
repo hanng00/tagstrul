@@ -6,6 +6,9 @@ import { liveActions, saveChanges } from "./live-actions"
 import { perFor } from "./account"
 import { cardDays, cardPrice, dirTo, ends, num, routeKey, type Card, type Commute, type Route, type Train, type TrainSource } from "./trains"
 
+/** As often as the backend asks Trafikverket. */
+const REFRESH_MS = 5 * 60_000
+
 const digits = (v = "") => Number.parseInt(v.replace(/\D/g, "")) || 0
 const clearCardForm = (d: State) => {
   for (const k of ["nr", "from", "price", "type"]) delete d.form[k]
@@ -69,6 +72,19 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
     source.live?.load(s.look ? [s.look] : s.commutes, weeks.filter((w) => w < 0))
   }, [source, cal, s.member, s.commutes, s.look, first, length])
 
+  // The trains keep moving while the app is open, and while it was away.
+  useEffect(() => {
+    const { live } = source
+    if (!live) return
+    const again = () => document.visibilityState === "visible" && live.refresh()
+    const id = setInterval(again, REFRESH_MS)
+    document.addEventListener("visibilitychange", again)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener("visibilitychange", again)
+    }
+  }, [source])
+
   // Until they choose a day, show the latest one with something to claim.
   useEffect(() => {
     if (s.touched || s.screen !== "days") return
@@ -77,8 +93,11 @@ export function useDaysState(source: TrainSource, start: State, { backend, gifts
       const older = cal.daysLeft(v.month.first + v.month.days - 1) < 0
       if (older ? v.monthDays.some(v.loading) : v.pending) return
       const picked = s.picks.at(-1)
-      sel = older ? v.bestDay(v.month) : picked ? v.find(picked).day : v.locked ? cal.days.filter((d) => v.lateOn(d.i).length).at(-1)?.i : v.left.at(-1)?.day
+      sel = older ? v.bestDay(v.month) : picked ? v.find(picked).day : v.openOn()
     } else if (!s.tip) {
+      // Whoever comes from a platform looks for the trains they see on the board there.
+      if (!s.peek && v.loading(cal.today)) return
+      if (!s.peek && v.onDay(cal.today).some((t) => v.worth(t) || v.waits(t))) sel = cal.today
       for (let i = s.peek ? cal.today : cal.today - 1; i >= 0 && sel == null; i--) {
         if (v.loading(i)) return
         if (s.peek ? v.peekDay(i).some((t) => t.pays) : v.lateOn(i).length) sel = i
