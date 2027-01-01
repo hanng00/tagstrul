@@ -1,5 +1,5 @@
 /*
- * The design: white, bold, airy. Every page follows the phone's light or dark setting.
+ * The design: white, bold, airy. Every page follows the phone's light or dark setting, unless they chose one (lib/look.ts).
  * What's printed sets data-theme="light".
  */
 :root, [data-theme="light"] {
@@ -18,7 +18,7 @@
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --background: #101512;
     --foreground: #eef3ef;
     --card: #101512;
@@ -32,6 +32,21 @@
     --late: #f0956c;
     color-scheme: dark;
   }
+}
+/* Chosen on the profile page. The same colours as above, which a test checks. */
+:root[data-theme="dark"] {
+  --background: #101512;
+  --foreground: #eef3ef;
+  --card: #101512;
+  --primary: #5cc795;
+  --primary-foreground: #08140e;
+  --primary-soft: #1d3b2d;
+  --muted: #1e2622;
+  --muted-foreground: #a0aca5;
+  --border: #2c3631;
+  --ring: #5cc795;
+  --late: #f0956c;
+  color-scheme: dark;
 }
 
 body, [data-theme="light"] {

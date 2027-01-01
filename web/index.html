@@ -24,6 +24,13 @@
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101512" />
+    <script>
+      // Their own choice of light or dark, before the first paint. See src/lib/look.ts.
+      try {
+        const look = localStorage.getItem('tagstrul.look');
+        if (look === 'light' || look === 'dark') document.documentElement.dataset.theme = look;
+      } catch {}
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
