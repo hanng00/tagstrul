@@ -4,8 +4,8 @@
   "description": "Få ersättning när tåget är försenat",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#f1f5f0",
+  "theme_color": "#f1f5f0",
   "orientation": "portrait",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },

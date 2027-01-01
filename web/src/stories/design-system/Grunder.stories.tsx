@@ -8,7 +8,8 @@ const meta = {
 export default meta
 
 const colors = [
-  { token: "background", use: "Vitt, överallt" },
+  { token: "background", use: "Mjukt benvitt, överallt" },
+  { token: "card", use: "Ljusare: det du skriver i och det som öppnas" },
   { token: "foreground", use: "Text" },
   { token: "muted-foreground", use: "Grått: inget att göra" },
   { token: "muted", use: "Dagar, fält och tysta knappar" },
@@ -18,7 +19,7 @@ const colors = [
   { token: "late", use: "Varmt: förseningen, inget annat" },
 ]
 
-/** Eight colours, each with one meaning. They follow the phone's light or dark setting. */
+/** Nine colours, each with one meaning. They follow the phone's light or dark setting. */
 export const Farger: StoryObj<typeof meta> = {
   name: "Färger",
   render: () => (
