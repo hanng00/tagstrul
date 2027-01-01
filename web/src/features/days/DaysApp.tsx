@@ -119,6 +119,7 @@ export function DaysApp({ source, entry, start: given, ...options }: { source: T
         name={peeking ? "peek" : s.screen}
         back={s.back}
         wide={s.screen === "days" && !s.member && !s.peek}
+        train={s.screen === "done" || s.screen === "thanks" || s.screen === "login"}
         foot={foot || undefined}
         problem={s.problem && (
           <>

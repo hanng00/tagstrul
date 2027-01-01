@@ -10,7 +10,7 @@ export const homeFaq = [
   { question: "Hur gamla resor kan jag kräva för?", answer: "Resor från de senaste 30 dagarna." },
   { question: "När kommer pengarna?", answer: "Oftast inom 2 till 4 veckor, direkt till ditt Swish." },
   { question: "Vilka biljetter och sträckor stöds?", answer: "Movingo-kort, på Mälartåg och på SJ-tågen där kortet gäller (t.ex. Uppsala–Stockholm, Enköping–Stockholm, Eskilstuna–Stockholm). Enkelbiljetter, Tåg i Bergslagen och lokaltrafik stöds inte." },
-  { question: "Är tjänsten gratis?", answer: "Ja, helt gratis. Vi tar ingen del av dina pengar." },
+  { question: "Vad kostar det?", answer: "Ingenting, och alla pengar du får tillbaka är dina. Längre fram kan du kanske ge en frivillig gåva, om du vill stötta oss." },
   { question: "Är mina uppgifter säkra?", answer: "Vi lagrar endast det som krävs för att skicka in krav. Vi säljer aldrig din data och du kan radera ditt konto när som helst." },
 ]
 
