@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import {
-  Btn, CardMeter, Direction, FactRow, Faq, Field, Heading, HoursSlider, Late, Money, MonthMoney, MonthStrip, Progress, RoutePicker, Row, Segments, Struck, SwitchRow, Text, TextLink, Title,
+  Btn, CardMeter, Direction, Dropdown, FactRow, Faq, Field, Heading, HoursSlider, Late, Money, MonthMoney, MonthStrip, Progress, RoutePicker, Row, Segments, Struck, SwitchRow, Text, TextLink, Title,
   TrainInfo, TrainRow, WeekStrip, type DayCell,
 } from "@/ds/day"
 import { createCalendar } from "@/features/days/calendar"
@@ -106,6 +106,7 @@ function Controls() {
   const [hours, setHours] = useState<[number, number]>([7, 9])
   const [on, setOn] = useState(true)
   const [seg, setSeg] = useState("a")
+  const [look, setLook] = useState("auto")
   const [edit, setEdit] = useState(false)
   const [swish, setSwish] = useState("070-123 45 67")
   return (
@@ -114,6 +115,7 @@ function Controls() {
       <Part name="HoursSlider"><HoursSlider value={hours} label="Mot Stockholm" onChange={setHours} /></Part>
       <Part name="Btn"><div className="grid gap-2.5"><Btn>Hämta pengarna</Btn><Btn tone="quiet">Inte nu</Btn><TextLink center onClick={() => {}}>Fortsätt senare</TextLink></div></Part>
       <Part name="Segments"><Segments value={seg} onChange={setSeg} options={[{ value: "a", label: "Stockholm" }, { value: "b", label: "Uppsala" }]} /></Part>
+      <Part name="Dropdown"><Dropdown label="Ljust eller mörkt" value={look} onChange={setLook} options={[{ value: "auto", label: "Automatiskt" }, { value: "light", label: "Ljust" }, { value: "dark", label: "Mörkt" }]} /></Part>
       <Part name="Field"><Field label="Namn" placeholder="För- och efternamn" /></Part>
       <Part name="FactRow, SwitchRow, Row">
         <FactRow label="Swish" value={swish} editing={edit} onEdit={() => setEdit(true)} onSave={(v) => { setSwish(v || swish); setEdit(false) }} />

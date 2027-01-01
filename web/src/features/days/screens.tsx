@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
 import { Link } from "react-router"
 import {
-  Arrow, Avatar, Back, Btn, CardMeter, Check, FactRow, Field, Head, Heading, HoursSlider, Money, MonthMoney, MonthStrip, Progress, RoutePicker, Row, Segments, Select, SwitchRow, Text, TextLink,
+  Arrow, Avatar, Back, Btn, CardMeter, Check, Dropdown, FactRow, Field, Head, Heading, HoursSlider, Money, MonthMoney, MonthStrip, Progress, RoutePicker, Row, Select, SwitchRow, Text, TextLink,
   TicketIcon, Title, WeeksGrid, type DayCell,
 } from "@/ds/day"
 import { AllTrains, DayPanel } from "./DayPanel"
@@ -735,16 +735,22 @@ function LookChoice() {
   const [look, setLook] = useState(savedLook)
   return (
     <>
-      <Heading className="mt-9 mb-3">Utseende</Heading>
-      <Segments
-        options={LOOKS}
-        value={look}
-        onChange={(value) => {
-          chooseLook(value as Look)
-          setLook(value as Look)
-        }}
+      <Heading className="mt-9">Utseende</Heading>
+      <Row
+        title="Ljust eller mörkt"
+        note={look === "auto" ? "Som på din enhet" : "Bara på den här enheten"}
+        end={
+          <Dropdown
+            label="Ljust eller mörkt"
+            options={LOOKS}
+            value={look}
+            onChange={(value) => {
+              chooseLook(value as Look)
+              setLook(value as Look)
+            }}
+          />
+        }
       />
-      <Text small className="mt-2">{look === "auto" ? "Följer inställningen på din telefon eller dator." : "Gäller på den här enheten."}</Text>
     </>
   )
 }
