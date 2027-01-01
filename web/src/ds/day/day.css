@@ -151,6 +151,11 @@ body:has(.global-banners > *):not(:has(.t-foot-bar)) .t-screen { padding-bottom:
 .t-stations li[data-last] { border-bottom: 1px solid var(--border); border-radius: 10px 10px 0 0; }
 .t-stations li[data-none] { color: var(--muted-foreground); cursor: default; }
 @media (hover: hover) { .t-stations li:not([data-none]):hover { background: var(--muted); } }
+/* The same field and list for a setting, as wide as its words, at the end of a row. */
+.t-dropdown { position: relative; }
+.t-dropdown .t-station { padding-right: 34px; }
+.t-dropdown .t-stations { left: auto; min-width: max(100%, 180px); }
+.t-dropdown .t-stations ul { margin-top: 0; outline: 0; }
 .t-select option { background: var(--card); color: var(--foreground); }
 .t-select::after, .t-station::after { content: ""; position: absolute; right: 13px; top: calc(50% - 6px); width: 7px; height: 7px; border: solid var(--muted-foreground); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
 
@@ -282,6 +287,7 @@ button.t-why { min-height: 52px; font-size: 15px; }
 /* ---- Rows, fields, the rest ---- */
 .t-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; border-bottom: 1px solid var(--border); }
 .t-row > div { flex: 1; padding: 10px 0; }
+.t-row > .t-dropdown { flex: none; padding: 0; }
 .t-row b { display: block; font-weight: 650; }
 .t-row div > span { display: block; font-size: 14px; color: var(--muted-foreground); }
 .t-row-end { white-space: nowrap; font-weight: 650; }

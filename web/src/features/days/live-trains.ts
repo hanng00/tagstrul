@@ -33,7 +33,7 @@ export function toTrain(key: string, day: number, t: DayTrain, sinceMidnight = I
     arrival: t.arrived ?? t.arr,
     late: t.cancelled ? 0 : late,
     cancelled: t.cancelled,
-    next: t.next && { time: t.next.dep, arrival: t.next.arrived },
+    next: t.next && { time: t.next.dep, arrival: t.next.arrived, ...(t.next.final === false && { waiting: true }) },
     delay: late,
     pays: t.pays,
     ...(waiting && { waiting }),

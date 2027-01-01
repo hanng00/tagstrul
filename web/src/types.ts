@@ -77,7 +77,7 @@ export interface DayTrain {
   operator: "malartag" | "sj" | "sl" | "unknown"
   product?: string
   reason?: string
-  next?: { dep: string; arrived: string }
+  next?: { dep: string; arrived: string; final?: boolean }
 }
 
 export interface TrainWeek {
