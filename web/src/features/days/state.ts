@@ -149,6 +149,8 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
   const inHours = (t: Train) => (s.member && !foreign ? usual(t) : cal.weekend(t.day) || t.dep < 600 || (t.dep >= 870 && t.dep < 1170))
   /** Late enough and not claimed. Whether there's still time to claim it is another matter. */
   const worth = (t: Train) => t.pays && !taken(t)
+  /** Late enough already, but not there yet, so it can't be claimed until it is. */
+  const waits = (t: Train) => !!t.waiting && !t.pays && t.delay >= 20 && !taken(t)
   /**
    * What decides if a late train can be claimed, in the order it's shown. `ok` is null for what we
    * can't know yet. The calendar's green days, the sums and the list on a train all come from here.
@@ -157,7 +159,7 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
     const asks = s.cards.length > 0 || locked
     const route = !asks ? null : cardsOn(t.route).length > 0
     return [
-      { id: "late", ok: t.pays },
+      { id: "late", ok: t.pays || (waits(t) ? null : false) },
       { id: "route", ok: route },
       { id: "day", ok: route ? covered(t) : null },
       { id: "window", ok: cal.daysLeft(t.day) >= 0 },
@@ -200,6 +202,21 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
       newest((i) => onDay(i).some((t) => t.pays && inHours(t))) ??
       days.at(-1)!
     )
+  }
+  /** The day to open on: today when its trains are late, then the newest in this month with money left. Never another month, so it's clear which one is shown. */
+  const openOn = () => {
+    if (onDay(cal.today).some((t) => (worth(t) || waits(t)) && inHours(t))) return cal.today
+    const first = cal.today - cal.dayOfMonth(cal.today) + 1
+    // A route they only look at has no money of theirs to point to, so it opens on its newest late day.
+    if (locked) return cal.days.filter((d) => lateOn(d.i).length).at(-1)?.i ?? cal.today
+    return left.filter((t) => t.day >= first).at(-1)?.day ?? cal.today
+  }
+  /** The newest month with money left and its newest day with some, when the month shown has none. */
+  const elsewhere = () => {
+    const day = left.at(-1)?.day
+    if (day == null || left.some(inMonth)) return null
+    const m = months.find((x) => day >= x.first && day < x.first + x.days)!
+    return { day, month: m.name.split(" ")[0].toLowerCase(), kr: left.filter((t) => t.day >= m.first).reduce((n, t) => n + kr(t), 0) }
   }
   /** What the bar under the month shows. */
   const monthMoney = () => {
@@ -291,7 +308,7 @@ export function view(source: TrainSource, cal: Calendar, s: State) {
     /** Some days are still on their way. */
     pending: cal.days.some((d) => loading(d.i)),
     anyFailed: cal.days.some((d) => failed(d.i)),
-    bestDay, locked, foreign, shown, worth, covered, cardsOn, checks, cardNote, cardClaims, months, month, monthDays, monthMoney, monthMost, mostNow, facts, ticketsFor, tickets,
+    bestDay, openOn, elsewhere, waits, locked, foreign, shown, worth, covered, cardsOn, checks, cardNote, cardClaims, months, month, monthDays, monthMoney, monthMost, mostNow, facts, ticketsFor, tickets,
     cal, trains, find, routeOf, dirTo, onDay, cardFor, dayPrice, minutes, kr, paidKr, sum, same, sentIds, paidIds, wayIds, taken, usual,
     inHours, claimable, lateOn, left, due, payers, latestCard, card, cardShare, cardRoute, defaultHours, peekLegs, peekDay,
     /** The arrow points at the station's place in the route picker. */

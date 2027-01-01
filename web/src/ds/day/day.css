@@ -223,6 +223,7 @@ body:has(.global-banners > *):not(:has(.t-foot-bar)) .t-screen { padding-bottom:
 .t-train-time:has(.t-struck) { color: var(--muted-foreground); font-weight: 600; }
 .t-train[data-tone="quiet"] { min-height: 52px; }
 .t-train[data-tone="quiet"] .t-train-time { font-size: 18px; font-weight: 600; color: var(--muted-foreground); }
+.t-train[data-tone="waiting"] .t-train-status { color: var(--foreground); }
 .t-train:is([data-tone="past"], [data-tone="gone"]) :is(.t-train-time, b, em) { color: var(--muted-foreground) !important; font-weight: 550 !important; }
 .t-train-status { font-size: 15px; font-weight: 650; text-align: right; color: var(--muted-foreground); }
 /* Green is your money, or the button that gets it. */
@@ -248,6 +249,7 @@ body:has(.global-banners > *):not(:has(.t-foot-bar)) .t-screen { padding-bottom:
 .t-ask { font-weight: 700; color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; padding-block: 8px; margin-block: -8px; }
 button.t-why { min-height: 52px; font-size: 15px; }
 .t-why .t-chevron { margin: 0 4px 0 auto; transform: rotate(135deg); }
+.t-why .t-chevron[data-to="right"] { transform: rotate(45deg); }
 .t-status { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 650; color: var(--muted-foreground); }
 .t-status[data-status="paid"] .t-icon { color: var(--primary); }
 /* A new day comes in from the side you moved to, and the line is drawn through what didn't happen. */

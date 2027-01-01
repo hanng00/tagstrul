@@ -5,10 +5,21 @@ import { ends, FIRST_TRAINS, fullName, minutesOf, routeKey, type Route, type Tra
 
 export const trainId = (key: string, day: number, dir: 0 | 1, train: string, time: string) => `${key}|${day}|${dir}|${train}|${time}`
 
-export function toTrain(key: string, day: number, t: DayTrain): Train {
+/** The times can be this old: the backend and the browser each keep them for five minutes. */
+const MAX_AGE = 10
+/** Nobody reported some arrivals. After this many minutes we stop waiting for them. */
+const GIVE_UP = 12 * 60
+
+/** `sinceMidnight` is how many minutes ago train day `day` began. Without it the day is long gone. */
+export function toTrain(key: string, day: number, t: DayTrain, sinceMidnight = Infinity): Train {
   const [home, away] = ends(key)
   // We always ask from the first end, so "back" leads to it.
   const dir = t.dir === "back" ? 1 : 0
+  const planned = minutesOf(t.arr) + (t.arr < t.dep ? 24 * 60 : 0)
+  const overdue = sinceMidnight - planned
+  const waiting = !t.final && overdue < GIVE_UP
+  // Trafikverket often has no new time for a train that stands still. Then the clock says how late it is.
+  const late = waiting ? Math.max(t.late, overdue - MAX_AGE) : t.late
   return {
     id: trainId(key, day, dir, t.train, t.dep),
     route: key,
@@ -20,11 +31,12 @@ export function toTrain(key: string, day: number, t: DayTrain): Train {
     time: t.dep,
     plannedArrival: t.arr,
     arrival: t.arrived ?? t.arr,
-    late: t.cancelled ? 0 : t.late,
+    late: t.cancelled ? 0 : late,
     cancelled: t.cancelled,
     next: t.next && { time: t.next.dep, arrival: t.next.arrived },
-    delay: t.late,
+    delay: late,
     pays: t.pays,
+    ...(waiting && { waiting }),
     operator: t.operator === "unknown" ? "sj" : t.operator,
     number: `${t.product ?? "Tåg"} ${t.train}`,
     reason: t.reason,
@@ -52,8 +64,8 @@ export function createLiveTrains(cal: Calendar, now: Date, known: Map<string, Tr
   }
   const weekKey = (key: string, w: number) => `${key}#${w}`
 
-  async function fetchWeek(key: string, w: number) {
-    status.set(weekKey(key, w), "loading")
+  async function fetchWeek(key: string, w: number, again = false) {
+    if (!again) status.set(weekKey(key, w), "loading")
     const [home, away] = ends(key)
     const ask = () => api.getTrains(fullName(home), fullName(away), cal.iso(w * 7), cal.iso(w * 7 + 6))
     try {
@@ -64,13 +76,19 @@ export function createLiveTrains(cal: Calendar, now: Date, known: Map<string, Tr
         const i = cal.fromIso(d.date)
         // A Movingo card isn't valid on trains whose operator we don't know.
         if (i == null) continue
-        const trains = d.trains.filter((t) => t.operator !== "unknown").map((t) => toTrain(key, i, t))
+        const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i - cal.today).getTime()
+        const since = Math.floor((Date.now() - midnight) / 60_000)
+        const trains = d.trains.filter((t) => t.operator !== "unknown").map((t) => toTrain(key, i, t, since))
+        // A late train they may have picked stays, also if Trafikverket takes it away.
+        const gone = (l[i] ?? []).filter((o) => o.pays && !trains.some((t) => t.id === o.id))
         if (i < 0) older.set(`${key}|${i}`, trains)
-        else if (l[i]) l[i] = trains
+        else if (l[i]) l[i] = [...trains, ...gone].sort((p, q) => p.dep - q.dep)
       }
       days.set(key, l)
       status.set(weekKey(key, w), "done")
     } catch {
+      // The times from last time are still good enough.
+      if (again) return
       status.set(weekKey(key, w), "failed")
     }
     changed()
@@ -104,6 +122,13 @@ export function createLiveTrains(cal: Calendar, now: Date, known: Map<string, Tr
           void fetchWeek(key, Number(w))
         }
         changed()
+      },
+      refresh() {
+        const week = cal.weekOf(cal.today)
+        for (const [k, st] of status) {
+          const [key, w] = k.split("#")
+          if (st === "done" && Number(w) === week) void fetchWeek(key, week, true)
+        }
       },
       known: (id) => known.get(id),
       subscribe(fn) {

@@ -383,8 +383,10 @@ export interface TrainRowProps {
   next?: string
   /** Someone's own answer, for a cancelled one. */
   atLeast?: number
-  /** open: can be claimed. past: already claimed. gone: can't be claimed. quiet: no money in it. */
-  tone?: "open" | "past" | "gone" | "quiet"
+  /** open: can be claimed. past: already claimed. gone: can't be claimed. waiting: can't be claimed until it has arrived. quiet: no money in it. */
+  tone?: "open" | "past" | "gone" | "waiting" | "quiet"
+  /** Not there yet, so `delay` is so far. */
+  waiting?: boolean
   kr?: number
   picked?: boolean
   status?: Exclude<Status, "other">
@@ -394,7 +396,7 @@ export interface TrainRowProps {
   children?: ReactNode
 }
 
-export function TrainRow({ time, to, toName, usual, delay, cancelled, plannedArrival, arrival, next, atLeast, tone = "open", kr = 0, picked, status, open, onClick, children }: TrainRowProps) {
+export function TrainRow({ time, to, toName, usual, delay, cancelled, plannedArrival, arrival, next, atLeast, waiting, tone = "open", kr = 0, picked, status, open, onClick, children }: TrainRowProps) {
   const quiet = tone === "quiet"
   const item = useRef<HTMLDivElement>(null)
   /** What unfolds may end up behind the bar at the bottom. */
@@ -412,13 +414,13 @@ export function TrainRow({ time, to, toName, usual, delay, cancelled, plannedArr
       <span className="t-train-time">{cancelled ? <Struck>{time}</Struck> : time}</span>
       <span className="t-train-what">
         {quiet ? (
-          cancelled ? "Inställt" : delay ? `${delay} min sent` : "I tid"
+          cancelled ? "Inställt" : delay ? `${delay} min sent${waiting ? " hittills" : ""}` : waiting ? "Inte framme än" : "I tid"
         ) : (
           <>
             <Late minutes={delay}>{cancelled ? "Inställt" : `${delay} min sent`}</Late>
             {!cancelled ? (
               <>
-                <Struck>{plannedArrival}</Struck> <em>{arrival}</em>
+                <Struck>{plannedArrival}</Struck> {waiting ? "inte framme än" : <em>{arrival}</em>}
               </>
             ) : atLeast ? (
               `minst ${atLeast} min senare`
@@ -443,7 +445,7 @@ export function TrainRow({ time, to, toName, usual, delay, cancelled, plannedArr
           <UsualIcon />
         </span>
       )}
-      {tone === "gone" && <span className="t-train-status">{sv(kr)} kr</span>}
+      {(tone === "gone" || tone === "waiting") && <span className="t-train-status">{sv(kr)} kr</span>}
       {tone === "past" && status && (
         <span className="t-train-status">
           <span className="t-inline">
