@@ -12,7 +12,7 @@ interface OrganizationSchemaProps {
 export function OrganizationSchema({
   name = "Tågstrul",
   url = SITE_URL,
-  logo = `${SITE_URL}/icon-512.svg`,
+  logo = `${SITE_URL}/icon-512.png`,
   description = "Tågstrul hjälper Movingo-pendlare i Mälardalen att få ersättning vid tågförseningar. Vi bevakar dina resor automatiskt och gör det enkelt att kräva tillbaka pengar.",
 }: OrganizationSchemaProps) {
   const schema = {

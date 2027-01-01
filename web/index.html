@@ -17,14 +17,20 @@
     
     <!-- Favicon & Icons -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.svg" />
-    <link rel="icon" type="image/svg+xml" sizes="192x192" href="/icon-192.svg" />
-    <link rel="icon" type="image/svg+xml" sizes="512x512" href="/icon-512.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     
     <!-- PWA -->
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101512" />
+    <script>
+      // Their own choice of light or dark, before the first paint. See src/lib/look.ts.
+      try {
+        const look = localStorage.getItem('tagstrul.look');
+        if (look === 'light' || look === 'dark') document.documentElement.dataset.theme = look;
+      } catch {}
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -35,22 +41,22 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://tagstrul.se/" />
-    <meta property="og:title" content="Tågstrul — Ersättning för Movingo-pendlare" />
-    <meta property="og:description" content="Har du Movingo-kort? Vi bevakar dina Mälartåg-resor och hjälper dig kräva ersättning vid förseningar." />
-    <meta property="og:image" content="https://tagstrul.se/og-image.png" />
+    <meta property="og:title" content="Få pengar tillbaka för sena tåg" />
+    <meta property="og:description" content="Har du Movingo? Välj dagen du åkte och tryck på ditt tåg, så fyller vi i kravet. Pengarna kommer på Swish. Gratis." />
+    <meta property="og:image" content="https://tagstrul.se/og-image.png?v=2" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Tågstrul - Ersättning för Movingo-pendlare" />
+    <meta property="og:image:alt" content="Tåget var sent. Pengarna är dina. Tåget 17:11 var 41 minuter sent och ger 64 kr." />
     <meta property="og:locale" content="sv_SE" />
     <meta property="og:site_name" content="Tågstrul" />
     
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://tagstrul.se/" />
-    <meta name="twitter:title" content="Tågstrul — Ersättning för Movingo-pendlare" />
-    <meta name="twitter:description" content="Har du Movingo-kort? Vi bevakar dina Mälartåg-resor och hjälper dig kräva ersättning vid förseningar." />
-    <meta name="twitter:image" content="https://tagstrul.se/og-image.png" />
-    <meta name="twitter:image:alt" content="Tågstrul - Ersättning för Movingo-pendlare" />
+    <meta name="twitter:title" content="Få pengar tillbaka för sena tåg" />
+    <meta name="twitter:description" content="Har du Movingo? Välj dagen du åkte och tryck på ditt tåg, så fyller vi i kravet. Pengarna kommer på Swish. Gratis." />
+    <meta name="twitter:image" content="https://tagstrul.se/og-image.png?v=2" />
+    <meta name="twitter:image:alt" content="Tåget var sent. Pengarna är dina. Tåget 17:11 var 41 minuter sent och ger 64 kr." />
     
     <!-- Google tag (gtag.js) — analytics_storage denied until consent -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-9LLE8S8X4K"></script>

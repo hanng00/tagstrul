@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
 import { Link } from "react-router"
 import {
-  Arrow, Avatar, Back, Btn, CardMeter, Check, FactRow, Field, Head, Heading, HoursSlider, Money, MonthMoney, MonthStrip, Progress, RoutePicker, Row, Select, SwitchRow, Text, TextLink,
+  Arrow, Avatar, Back, Btn, CardMeter, Check, FactRow, Field, Head, Heading, HoursSlider, Money, MonthMoney, MonthStrip, Progress, RoutePicker, Row, Segments, Select, SwitchRow, Text, TextLink,
   TicketIcon, Title, WeeksGrid, type DayCell,
 } from "@/ds/day"
 import { AllTrains, DayPanel } from "./DayPanel"
 import { HomeSections } from "./HomeSections"
 import { Often, Section } from "@/components/InfoPage"
 import { cardDays, clock, COMMON_STATIONS, initials, num, PAYER, perDay, resor, routeKey, STATIONS, type Card, type Commute, type Route } from "./trains"
+import { chooseLook, savedLook, type Look } from "@/lib/look"
 import { useDays } from "./use-days"
 import type { Screen } from "./state"
 
@@ -41,6 +42,7 @@ function useCell() {
     if (mine.length) return { ...base, tone: "picked", text: num(mine.reduce((n, t) => n + v.kr(t), 0)) }
     const day = v.onDay(i)
     const late = day.filter((t) => v.worth(t) && v.inHours(t) && !s.skipped[t.id])
+    const waiting = day.filter((t) => v.waits(t) && v.inHours(t) && !s.skipped[t.id])
     const text = late.length ? num(Math.max(...late.map(v.kr))) : undefined
     if (late.some(v.claimable)) return { ...base, tone: "open", text }
     // Late trains, but no card for them.
@@ -48,6 +50,8 @@ function useCell() {
     const done = sent.filter((t) => t.day === i && day.some((x) => x.id === t.id)).map((t) => v.status(t.id))
     // The one furthest from done says the most: something is still on its way.
     const status = (["sent", "paid", "denied"] as const).find((x) => done.includes(x))
+    // Late right now: the amount is there to see, and turns green when it can be claimed.
+    if (!status && !text && waiting.length) return { ...base, tone: "locked", text: num(Math.max(...waiting.map(v.kr))) }
     return status ? { ...base, tone: status } : { ...base, tone: !text ? "none" : locked ? "locked" : "gone", text }
   }
 }
@@ -87,7 +91,8 @@ function WhichRoute() {
   }, [open])
   const several = s.commutes.length > 1
   const only = v.shown.length === 1 ? v.shown[0] : null
-  const card = v.shown.map(v.ticketFor).find((c) => c)
+  const { own, cards } = v.tickets()
+  const [card, ...others] = cards
   const choose = (r: Route | null) => {
     lookAt(r)
     setOpen(null)
@@ -113,8 +118,11 @@ function WhichRoute() {
       </div>
       {open === "ticket" && card && (
         <div className="t-pop" data-tip role="status">
-          <b>Ditt Movingo-kort gäller här</b>
-          {cardName(card)}, från {cal.date(card.from)} till {cal.date(card.from + card.days - 1)}. Du kan kräva pengar för de gröna dagarna.
+          <b>{own && others.length ? `Ditt Movingo-kort ${cal.date(s.sel)}` : "Ditt Movingo-kort gäller här"}</b>
+          {cardName(card)}, från {cal.date(card.from)} till {cal.date(card.from + card.days - 1)}.
+          {others.length
+            ? others.map((c) => <p key={c.id} className="mt-2">Du har också ett från {cal.date(c.from)} till {cal.date(c.from + c.days - 1)}.</p>)
+            : " Du kan kräva pengar för de gröna dagarna."}
         </div>
       )}
       {open === "routes" && (
@@ -127,7 +135,7 @@ function WhichRoute() {
           {s.commutes.map((c) => (
             <button key={routeKey(c.a, c.b)} className="t-pop-row" aria-current={(only && same(only, c)) || undefined} onClick={() => choose(several ? { a: c.a, b: c.b } : null)}>
               {c.a}–{c.b}
-              {v.ticketFor(c) && <TicketIcon />}
+              {v.ticketsFor(c).length > 0 && <TicketIcon />}
             </button>
           ))}
           <div className="t-pop-other">
@@ -146,7 +154,7 @@ function WhichRoute() {
 
 /** What the month has given, or on a route without a card, what it could have. */
 function MonthSum() {
-  const { s, v, go } = useDays()
+  const { s, v, go, pickDay } = useDays()
   if (v.locked) {
     const most = v.monthMost()
     if (!most) return null
@@ -158,10 +166,19 @@ function MonthSum() {
   }
   const money = v.monthMoney()
   // Nothing left to claim: the next thing to do is to look in Swish.
+  const other = v.pending ? null : v.elsewhere()
   const ask = !v.left.length && !v.pending && !s.picks.length && v.due.length > 0
   return (
     <>
       {money.paid + money.way + money.left > 0 && <MonthMoney {...money} onClick={() => go("money")} />}
+      {other && (
+        <button className="t-why mt-3" onClick={() => pickDay(other.day)}>
+          <span>
+            <b className="t-strong">{num(other.kr)} kr</b> kvar att hämta i {other.month}
+          </span>
+          <i className="t-chevron" data-to="right" />
+        </button>
+      )}
       {ask && (
         <div className="mt-4">
           <Heading>Har {num(v.sum(v.due))} kr kommit?</Heading>
@@ -384,7 +401,7 @@ export function AllScreen() {
     <>
       <BackTo to="days">{cal.near(s.sel)}</BackTo>
       <Title>Alla tåg</Title>
-      <Text className="mt-2">{cal.name(s.sel)}. Pengar tillbaka från 20 minuter, enligt Trafikverkets tider.</Text>
+      <Text className="mt-2">{cal.name(s.sel)}. Pengar tillbaka från 20 minuter, enligt Trafikverkets tider{s.sel === cal.today && ", som uppdateras var femte minut"}.</Text>
       <AllTrains />
     </>
   )
@@ -440,7 +457,7 @@ function Step({ n, title, why, children }: { n: 1 | 2 | 3; title: string; why: s
   const { s, v, stepBack } = useDays()
   return (
     <>
-      <Head left={<Back onClick={stepBack}>Tillbaka</Back>} right={<Progress step={n} of={3} />} />
+      <Head left={<Back onClick={() => stepBack()}>Tillbaka</Back>} right={<Progress step={n} of={3} />} />
       {s.picks.length > 0 && (
         <>
           <Money value={v.sum(s.picks)} />
@@ -708,6 +725,30 @@ export function ThanksScreen({ gift, custom, onCustom }: { gift: number; custom:
   )
 }
 
+const LOOKS: { value: Look; label: string }[] = [
+  { value: "auto", label: "Automatiskt" },
+  { value: "light", label: "Ljust" },
+  { value: "dark", label: "Mörkt" },
+]
+
+function LookChoice() {
+  const [look, setLook] = useState(savedLook)
+  return (
+    <>
+      <Heading className="mt-9 mb-3">Utseende</Heading>
+      <Segments
+        options={LOOKS}
+        value={look}
+        onChange={(value) => {
+          chooseLook(value as Look)
+          setLook(value as Look)
+        }}
+      />
+      <Text small className="mt-2">{look === "auto" ? "Följer inställningen på din telefon eller dator." : "Gäller på den här enheten."}</Text>
+    </>
+  )
+}
+
 export function ProfileScreen() {
   const { s, v, cal, gifts, set, save, setNotify, go, openCommute, logOut } = useDays()
   const c = v.latestCard
@@ -741,6 +782,7 @@ export function ProfileScreen() {
       {fact("personalNumber", "Personnummer", { inputMode: "numeric", placeholder: "ÅÅÅÅMMDD-NNNN" })}
       <Heading className="mt-9">Säg till</Heading>
       <SwitchRow title="När mitt tåg blir sent" note={s.notify ? "Från 20 minuter, på dina vanliga tider" : "Av. Då behöver du titta själv."} on={s.notify} onChange={() => setNotify(!s.notify)} />
+      <LookChoice />
       <Heading className="mt-9">Tågstrul</Heading>
       <Row title="Tipsa någon på tåget" note="De kan få lika mycket som du" onClick={() => go("tip")} />
       {gifts && (

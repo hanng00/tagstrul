@@ -6,6 +6,7 @@ import {
 } from "./screens"
 import { startAs, type Entry, type State } from "./state"
 import { num, resor, type TrainSource } from "./trains"
+import { useBackButton } from "./use-back-button"
 import { DaysContext, useDaysState, type DaysOptions } from "./use-days"
 
 /**
@@ -27,6 +28,7 @@ export function DaysApp({ source, entry, start: given, ...options }: { source: T
     setCustom(null)
     api.leaveThanks(gift)
   }
+  useBackButton(api, () => leave(0))
 
   const busy = !!s.busy
   const bar = s.picks.length > 0 && !s.peek && (
@@ -117,6 +119,7 @@ export function DaysApp({ source, entry, start: given, ...options }: { source: T
         name={peeking ? "peek" : s.screen}
         back={s.back}
         wide={s.screen === "days" && !s.member && !s.peek}
+        train={s.screen === "done" || s.screen === "thanks" || s.screen === "login"}
         foot={foot || undefined}
         problem={s.problem && (
           <>

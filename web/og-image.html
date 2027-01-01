@@ -1,0 +1,56 @@
+<!doctype html>
+<!--
+  The picture shown when a tagstrul.se link is shared. Not part of the site's build.
+  To change it: edit here, screenshot this page at 1200 × 630 to public/og-image.png, and raise ?v= where og-image.png is
+  used (index.html, src/components/SEO.tsx), since apps remember the old picture by its address.
+  The train is a real one: 17:11 Stockholm–Uppsala, 7 December 2026. 64 kr is three quarters of a day on a 2 560 kr card.
+-->
+<html lang="sv">
+  <meta charset="UTF-8" />
+  <title>Delningsbild</title>
+  <style>
+    @font-face { font-family: Hanken; font-weight: 100 900; src: url(node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2); }
+    * { box-sizing: border-box; margin: 0; }
+    body { --back: #dcefe4; --faint: #c3e1d0; position: relative; width: 1200px; height: 630px; overflow: hidden; background: var(--back); color: #15201b; font-family: Hanken; }
+    .logo { position: absolute; left: 76px; top: 58px; display: flex; align-items: center; gap: 14px; font-size: 42px; font-weight: 650; letter-spacing: -0.02em; }
+    .logo svg { width: 54px; }
+    h1 { position: absolute; left: 72px; top: 170px; font-size: 120px; font-weight: 800; line-height: 1.05; letter-spacing: -0.035em; }
+    .row { position: absolute; left: 76px; bottom: 62px; display: flex; align-items: center; gap: 32px; font-size: 60px; letter-spacing: -0.03em; }
+    .row b { font-weight: 800; }
+    .late { font-weight: 650; color: #b4431c; }
+    .pill { display: grid; place-items: center; height: 104px; padding: 0 40px; border-radius: 52px; background: #1f6b4c; color: #fff; font-weight: 750; }
+    .train { position: absolute; width: 520px; right: -150px; bottom: -6px; }
+  </style>
+  <div class="logo">
+    <svg viewBox="5 8 22 18" fill="none" stroke="currentColor">
+      <g transform="rotate(-12 16 16)">
+        <rect x="8" y="11" width="16" height="10" rx="2" stroke-width="2" />
+        <path d="M12 11v10M20 11v10" stroke-width="1.5" />
+        <circle cx="11" cy="23" r="2" fill="currentColor" stroke="none" />
+        <circle cx="21" cy="23" r="2" fill="currentColor" stroke="none" />
+      </g>
+    </svg>
+    tågstrul
+  </div>
+  <svg class="train" viewBox="0 0 420 200" fill="none">
+    <g transform="rotate(-7 210 100)">
+      <path d="M470 30H150Q104 30 74 66L40 108Q26 126 30 140Q34 156 54 156H470Z" fill="var(--faint)" />
+      <g fill="var(--back)">
+        <path d="M146 52H170V98H84L104 74Q122 52 146 52Z" />
+        <rect x="192" y="52" width="62" height="46" rx="9" />
+        <rect x="272" y="52" width="62" height="46" rx="9" />
+        <rect x="352" y="52" width="62" height="46" rx="9" />
+      </g>
+      <circle cx="62" cy="126" r="8" fill="#fff" />
+      <g fill="var(--faint)" stroke="var(--back)" stroke-width="7">
+        <circle cx="118" cy="160" r="18" />
+        <circle cx="162" cy="160" r="18" />
+        <circle cx="330" cy="160" r="18" />
+        <circle cx="374" cy="160" r="18" />
+      </g>
+      <path d="M-40 181H480" stroke="var(--faint)" stroke-width="6" />
+    </g>
+  </svg>
+  <h1>Tåget var sent.<br />Pengarna är dina.</h1>
+  <div class="row"><b>17:11</b><span class="late">41 min sent</span><span class="pill">64 kr</span></div>
+</html>

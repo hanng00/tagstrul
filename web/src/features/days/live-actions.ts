@@ -82,7 +82,7 @@ export function liveActions(
     const { manualClaimUrl } = claimProviderFor(t.operator)
     const link = { label: `Kräv själv hos ${who}`, url: manualClaimUrl }
     const trip = `${cal.name(t.day).toLowerCase()} ${t.time}`
-    if (/not eligible|already claimed/i.test(said)) return { text: `${who} säger att resan ${trip} redan är krävd eller inte ger pengar tillbaka.`, link }
+    if (/not eligible|already claimed/i.test(said)) return { text: `${who} säger att resan ${trip} redan är krävd eller inte ger pengar tillbaka.${t.day === cal.today ? " De kanske inte har fått in dagens tåg än, så försök igen imorgon." : ""}`, link }
     // Messages with a code are written for people, in Swedish.
     if (e instanceof ApiError && e.code !== "UNKNOWN") return { text: `${said} Resan ${trip} är inte krävd än.`, link }
     return { text: `${who} tog inte emot kravet för ${trip}. Resan är sparad, så försök igen om en stund.`, link }

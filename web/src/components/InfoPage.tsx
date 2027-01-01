@@ -3,7 +3,7 @@ import { Link } from "react-router"
 import { Logo } from "@/components/Logo"
 import { TIERS } from "@/data/compensation"
 import { popularRoutes, routePath, short } from "@/data/popular-routes"
-import { DayScreen, Head, Late, Text, Title } from "@/ds/day"
+import { DayScreen, FaintTrain, Head, Late, Text, Title } from "@/ds/day"
 import { LOGIN } from "@/lib/old-links"
 import { useAuth } from "@/lib/use-auth"
 
@@ -88,6 +88,7 @@ export function Tiers({ share }: { share?: boolean }) {
 export function SiteFooter() {
   return (
     <footer className="t-footer">
+      <FaintTrain />
       <nav aria-label="Sträckor">
         <h2>Sträckor</h2>
         {popularRoutes.slice(0, 3).map((r) => (

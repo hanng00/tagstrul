@@ -74,6 +74,7 @@ function Trains() {
       <Direction to="left">Uppsala</Direction>
       <TrainRow time="16:41" delay={26} plannedArrival="17:19" arrival="17:45" kr={43} tone="past" status="sent" />
       <TrainRow time="17:11" delay={0} tone="quiet" />
+      <TrainRow time="17:41" delay={39} plannedArrival="18:19" arrival="18:19" kr={43} tone="waiting" waiting />
     </>
   )
 }

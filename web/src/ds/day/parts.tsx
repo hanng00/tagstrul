@@ -3,6 +3,7 @@ import { Link } from "react-router"
 import { Logo } from "@/components/Logo"
 import clsx from "clsx"
 import { StatusIcon, UsualIcon, type Status } from "./icons"
+import { FaintTrain } from "./train"
 import { useCount } from "./use-count"
 import "./day.css"
 
@@ -68,7 +69,7 @@ function scrollerOf(el: HTMLElement | null): HTMLElement | null {
 }
 
 /** One screen: its content, and what sits at the bottom. `name` changes when the screen does, which slides it in. */
-export function DayScreen({ name, back, wide, foot, toast, problem, children }: { name: string; back?: boolean; wide?: boolean; foot?: ReactNode; toast?: ReactNode; problem?: ReactNode; children: ReactNode }) {
+export function DayScreen({ name, back, wide, train, foot, toast, problem, children }: { name: string; back?: boolean; wide?: boolean; /** A faint train in the corner, for screens with little on them. */ train?: boolean; foot?: ReactNode; toast?: ReactNode; problem?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const shown = useRef(name)
   useLayoutEffect(() => {
@@ -80,11 +81,18 @@ export function DayScreen({ name, back, wide, foot, toast, problem, children }: 
   }, [name])
   return (
     <div ref={ref} className="t-frame min-h-svh">
-      <div className="t-screen" data-wide={wide || undefined} style={{ flex: 1 }}>
+      <div className="t-screen" data-wide={wide || undefined} style={{ flex: train ? "none" : 1, minHeight: train ? 0 : undefined }}>
         <main key={name} className="t-view t-slide" data-back={!!back}>
           {children}
         </main>
       </div>
+      {train && (
+        <div className="t-corner">
+          <div>
+            <FaintTrain />
+          </div>
+        </div>
+      )}
       <div className="t-foot">
         <div className="t-foot-in" role="status">
           {toast}
@@ -383,8 +391,10 @@ export interface TrainRowProps {
   next?: string
   /** Someone's own answer, for a cancelled one. */
   atLeast?: number
-  /** open: can be claimed. past: already claimed. gone: can't be claimed. quiet: no money in it. */
-  tone?: "open" | "past" | "gone" | "quiet"
+  /** open: can be claimed. past: already claimed. gone: can't be claimed. waiting: can't be claimed until it has arrived. quiet: no money in it. */
+  tone?: "open" | "past" | "gone" | "waiting" | "quiet"
+  /** Not there yet, so `delay` is so far. */
+  waiting?: boolean
   kr?: number
   picked?: boolean
   status?: Exclude<Status, "other">
@@ -394,7 +404,7 @@ export interface TrainRowProps {
   children?: ReactNode
 }
 
-export function TrainRow({ time, to, toName, usual, delay, cancelled, plannedArrival, arrival, next, atLeast, tone = "open", kr = 0, picked, status, open, onClick, children }: TrainRowProps) {
+export function TrainRow({ time, to, toName, usual, delay, cancelled, plannedArrival, arrival, next, atLeast, waiting, tone = "open", kr = 0, picked, status, open, onClick, children }: TrainRowProps) {
   const quiet = tone === "quiet"
   const item = useRef<HTMLDivElement>(null)
   /** What unfolds may end up behind the bar at the bottom. */
@@ -412,13 +422,13 @@ export function TrainRow({ time, to, toName, usual, delay, cancelled, plannedArr
       <span className="t-train-time">{cancelled ? <Struck>{time}</Struck> : time}</span>
       <span className="t-train-what">
         {quiet ? (
-          cancelled ? "Inställt" : delay ? `${delay} min sent` : "I tid"
+          cancelled ? "Inställt" : delay ? `${delay} min sent${waiting ? " hittills" : ""}` : waiting ? "Inte framme än" : "I tid"
         ) : (
           <>
             <Late minutes={delay}>{cancelled ? "Inställt" : `${delay} min sent`}</Late>
             {!cancelled ? (
               <>
-                <Struck>{plannedArrival}</Struck> <em>{arrival}</em>
+                <Struck>{plannedArrival}</Struck> {waiting ? "inte framme än" : <em>{arrival}</em>}
               </>
             ) : atLeast ? (
               `minst ${atLeast} min senare`
@@ -443,7 +453,7 @@ export function TrainRow({ time, to, toName, usual, delay, cancelled, plannedArr
           <UsualIcon />
         </span>
       )}
-      {tone === "gone" && <span className="t-train-status">{sv(kr)} kr</span>}
+      {(tone === "gone" || tone === "waiting") && <span className="t-train-status">{sv(kr)} kr</span>}
       {tone === "past" && status && (
         <span className="t-train-status">
           <span className="t-inline">

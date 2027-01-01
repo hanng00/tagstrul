@@ -9,10 +9,10 @@ Which poster, at which station, leads to money back? PostHog answers that from t
 | `utm_source` | `affisch` | it was a poster |
 | `utm_medium` | `qr` | it was scanned |
 | `utm_campaign` | `2027-01` | print round, the month it goes up |
-| `utm_content` | `a`, `b` | poster version |
+| `utm_content` | `a`, `b`, `c` | poster version: `a` starts with the train, `b` with the money, `c` asks if you took it |
 | `utm_term` | `uppsala-c` | station where it hangs |
 
-Lowercase, no å, ä or ö. PostHog reads all five by itself. Build the address with `posterUrl()` in `web/src/lib/poster-url.ts` rather than by hand, and give every version and station its own code. Never reuse a round for a changed design.
+Lowercase, no å, ä or ö. PostHog reads all five by itself. Make posters at `/poster`: pick the route and where it hangs, and it tags the QR code. Give every version and station its own code. Never reuse a round for a changed design.
 
 ## Funnel
 

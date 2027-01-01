@@ -15,11 +15,13 @@ export interface Train {
   late: number
   cancelled: boolean
   /** The next train that ran, for a cancelled one. */
-  next?: { time: string; arrival: string }
+  next?: { time: string; arrival: string; /** It hasn't arrived, so the arrival is only expected. */ waiting?: boolean }
   /** How late you got there: the train's delay, or for a cancelled train the next one that ran. */
   delay: number
   /** Late enough for money back. */
   pays: boolean
+  /** It, or the next train for a cancelled one, hasn't arrived yet. `delay` is how late it is so far. */
+  waiting?: boolean
   operator: "malartag" | "sj" | "sl"
   /** "Mälartåg 834" */
   number: string
@@ -39,6 +41,8 @@ export interface TrainSource {
     loading(r: Route, day: number): boolean
     failed(r: Route, day: number): boolean
     retry(): void
+    /** Asks again for this week's trains, without showing that it does. */
+    refresh(): void
     /** A train we know from a claim, for when it's too old to be listed. */
     known(id: string): Train | undefined
     subscribe(fn: () => void): () => void
@@ -95,8 +99,17 @@ export function shortName(full: string) {
 export const STATIONS = FULL_NAMES.map(shortName)
 export const fullName = (short: string) => fullNames.get(short) ?? short
 
-/** 30-day prices we know. Anything else starts from the most common card. */
-export const CARD_PRICES: Record<string, number> = { "Stockholm+Uppsala": 2560, "Stockholm+Västerås": 3300 }
+/**
+ * 30-day prices we know. Anything else starts from the most common card. The first two are 2026's.
+ * The rest are only published from 12 January 2027: malardalstrafik.se/en/news/new-fares-from-12-january-2027/
+ */
+export const CARD_PRICES: Record<string, number> = {
+  "Stockholm+Uppsala": 2560,
+  "Stockholm+Västerås": 3300,
+  "Eskilstuna+Stockholm": 3570,
+  "Nyköping+Stockholm": 3320,
+  "Eskilstuna+Västerås": 1570,
+}
 export const cardPrice = (a: string, b: string) => CARD_PRICES[routeKey(a, b)] ?? 2560
 
 /** The first day we have trains for. */

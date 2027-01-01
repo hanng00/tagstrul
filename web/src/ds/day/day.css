@@ -1,5 +1,5 @@
 /*
- * The design: white, bold, airy. Every page follows the phone's light or dark setting.
+ * The design: white, bold, airy. Every page follows the phone's light or dark setting, unless they chose one (lib/look.ts).
  * What's printed sets data-theme="light".
  */
 :root, [data-theme="light"] {
@@ -18,7 +18,7 @@
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --background: #101512;
     --foreground: #eef3ef;
     --card: #101512;
@@ -32,6 +32,21 @@
     --late: #f0956c;
     color-scheme: dark;
   }
+}
+/* Chosen on the profile page. The same colours as above, which a test checks. */
+:root[data-theme="dark"] {
+  --background: #101512;
+  --foreground: #eef3ef;
+  --card: #101512;
+  --primary: #5cc795;
+  --primary-foreground: #08140e;
+  --primary-soft: #1d3b2d;
+  --muted: #1e2622;
+  --muted-foreground: #a0aca5;
+  --border: #2c3631;
+  --ring: #5cc795;
+  --late: #f0956c;
+  color-scheme: dark;
 }
 
 body, [data-theme="light"] {
@@ -64,10 +79,18 @@ body, [data-theme="light"] {
 .t-small .t-struck, .t-train-what .t-struck { background-size: 100% 1.5px; }
 
 /* ---- Frame. The wide layout goes by its width, not the window's, so a phone in Storybook is a phone. ---- */
-.t-frame { container-type: inline-size; display: flex; flex-direction: column; }
+.t-frame { container-type: inline-size; isolation: isolate; overflow-x: clip; display: flex; flex-direction: column; }
 .t-screen { display: flex; flex-direction: column; min-height: 100%; margin-inline: auto; width: 100%; max-width: 430px; }
 .t-screen[data-wide] { max-width: 1080px; }
 .t-view { flex: 1; padding: 0 20px 32px; }
+/* The faint train: level on the footer's line, or a little askew in the corner, as in the logo. It rolls in late. */
+.t-faint { display: block; pointer-events: none; }
+/* Only the room left under the content, so it never ends up behind text. Too little room, no train. */
+.t-corner { position: relative; flex: 1; }
+/* Measured here and not on .t-corner, which Chrome measures before it has grown. */
+.t-corner > div { position: absolute; inset: 0; container-type: size; }
+.t-corner .t-faint { display: none; position: absolute; right: 0; bottom: 12px; width: min(250px, 170cqh); height: auto; transform: translateX(28%) rotate(-7deg); animation: t-roll 1.1s 0.25s var(--move) backwards; }
+@container (min-height: 76px) { .t-corner .t-faint { display: block; } }
 .t-foot { position: sticky; bottom: 0; z-index: 5; }
 .t-foot-bar { padding: 12px 20px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: color-mix(in srgb, var(--background) 82%, transparent); backdrop-filter: blur(20px) saturate(180%); }
 /* The banners sit where buttons and messages are, so they wait for a screen without either. */
@@ -223,6 +246,7 @@ body:has(.global-banners > *):not(:has(.t-foot-bar)) .t-screen { padding-bottom:
 .t-train-time:has(.t-struck) { color: var(--muted-foreground); font-weight: 600; }
 .t-train[data-tone="quiet"] { min-height: 52px; }
 .t-train[data-tone="quiet"] .t-train-time { font-size: 18px; font-weight: 600; color: var(--muted-foreground); }
+.t-train[data-tone="waiting"] .t-train-status { color: var(--foreground); }
 .t-train:is([data-tone="past"], [data-tone="gone"]) :is(.t-train-time, b, em) { color: var(--muted-foreground) !important; font-weight: 550 !important; }
 .t-train-status { font-size: 15px; font-weight: 650; text-align: right; color: var(--muted-foreground); }
 /* Green is your money, or the button that gets it. */
@@ -248,6 +272,7 @@ body:has(.global-banners > *):not(:has(.t-foot-bar)) .t-screen { padding-bottom:
 .t-ask { font-weight: 700; color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; padding-block: 8px; margin-block: -8px; }
 button.t-why { min-height: 52px; font-size: 15px; }
 .t-why .t-chevron { margin: 0 4px 0 auto; transform: rotate(135deg); }
+.t-why .t-chevron[data-to="right"] { transform: rotate(45deg); }
 .t-status { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 650; color: var(--muted-foreground); }
 .t-status[data-status="paid"] .t-icon { color: var(--primary); }
 /* A new day comes in from the side you moved to, and the line is drawn through what didn't happen. */
@@ -318,7 +343,8 @@ button.t-why { min-height: 52px; font-size: 15px; }
 .t-tier { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--border); }
 .t-tier .t-late { font-size: 18px; }
 .t-tier b { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; color: var(--primary); }
-.t-footer { margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; gap: 28px 16px; font-size: 15px; }
+.t-footer { position: relative; margin-top: 128px; padding-top: 28px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; gap: 28px 16px; font-size: 15px; }
+.t-footer .t-faint { position: absolute; right: -52px; bottom: 100%; width: 190px; }
 .t-footer h2 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
 .t-footer a { display: flex; align-items: center; min-height: 40px; color: var(--muted-foreground); }
 
@@ -404,13 +430,15 @@ button.t-why { min-height: 52px; font-size: 15px; }
   .t-tier b { font-size: 64px; line-height: 1; }
   .t-routes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
   .t-section[data-split] { display: grid; grid-template-columns: 1fr 1.4fr; gap: 72px; }
-  .t-footer { grid-template-columns: repeat(3, 1fr); margin-top: 128px; }
+  .t-footer { grid-template-columns: repeat(3, 1fr); margin-top: 176px; }
+  .t-footer .t-faint { right: 0; width: 240px; }
 }
 
 @keyframes t-in { from { opacity: 0; transform: translateX(28px); } }
 @keyframes t-back { from { opacity: 0; transform: translateX(-28px); } }
 @keyframes t-up { from { opacity: 0; transform: translateY(20px); } }
 @keyframes t-open { from { opacity: 0; transform: scale(0.96) translateY(-6px); } }
+@keyframes t-roll { from { opacity: 0; transform: translateX(320px) rotate(-7deg); } }
 @keyframes t-pop { from { opacity: 0; transform: scale(0.8); } }
 @keyframes t-arrive { from { opacity: 0; transform: translateX(calc(var(--way, 1) * 14px)); } }
 @keyframes t-strike { from { background-size: 0 2px; } }
@@ -418,7 +446,7 @@ button.t-why { min-height: 52px; font-size: 15px; }
 @keyframes t-fade { from { opacity: 0; } }
 /* Less motion: things fade in place instead of moving. */
 @media (prefers-reduced-motion: reduce) {
-  .t-slide, .t-bar, .t-stations, .t-pop, .t-toast, .t-check, .t-arrive > * { animation: t-fade 0.2s ease; }
+  .t-corner .t-faint, .t-slide, .t-bar, .t-stations, .t-pop, .t-toast, .t-check, .t-arrive > * { animation: t-fade 0.2s ease; }
   .t-arrive .t-struck { animation: none; }
   .t-ring, .t-months, .t-fold, .t-btn, .t-day, .t-pill, .t-meter i, .t-switch::after { transition-duration: 0.01s; }
 }
@@ -427,19 +455,51 @@ button.t-why { min-height: 52px; font-size: 15px; }
 }
 
 /* ---- The poster: an A4, 794 by 1123 at 96 dpi. A small screen shows it smaller. ---- */
-.t-poster-page { display: grid; justify-content: center; padding: 24px 0; overflow: hidden; background: var(--muted); min-height: 100svh; }
-.t-poster { width: 794px; height: 1123px; padding: 64px; display: flex; flex-direction: column; font-size: 26px; line-height: 1.35; zoom: min(1, calc((100vw - 32px) / 794px)); }
-.t-poster h1 { margin-top: auto; font-size: 112px; line-height: 0.95; font-weight: 800; letter-spacing: -0.04em; }
-.t-poster-tiers { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; margin: 52px 0 36px; }
-.t-poster-tiers b:last-child { display: block; font-size: 80px; line-height: 1; font-weight: 800; letter-spacing: -0.04em; color: var(--primary); }
-.t-poster p { max-width: 600px; }
-.t-poster footer { display: flex; align-items: center; gap: 32px; margin-top: auto; padding-top: 36px; border-top: 3px solid var(--foreground); }
-.t-poster footer img { flex: none; width: 184px; height: 184px; margin: -12px; }
-.t-poster footer b { display: block; font-size: 52px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; }
-.t-poster footer small { display: block; margin-top: 8px; font-size: 15px; color: var(--muted-foreground); }
+.t-poster-page { display: grid; grid-template-columns: 340px 1fr; min-height: 100svh; }
+.t-poster-form { display: flex; flex-direction: column; gap: 22px; padding: 28px 24px 48px; }
+.t-poster-form h1 { margin-bottom: 4px; }
+.t-poster-form small { font-size: 13px; line-height: 1.4; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.t-poster-view { container-type: inline-size; display: grid; align-content: start; justify-content: center; gap: 16px; padding: 32px; background: var(--muted); }
+@media (max-width: 900px) { .t-poster-page { grid-template-columns: 1fr; } .t-poster-view { padding: 16px; } }
+/* An A4 at 96 dpi. Sizes are for a wall, not a screen: the first line is read from ten metres. */
+.t-poster { width: 794px; height: 1123px; padding: 60px 64px 56px; display: flex; flex-direction: column; font-size: 26px; line-height: 1.3; zoom: min(1, calc(100cqw / 794px)); }
+.t-poster-logo { zoom: 1.35; margin-left: -4px; }
+.t-poster-time { width: max-content; position: relative; margin: 36px 0 0 -12px; font-size: 268px; line-height: 0.8; font-weight: 800; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.t-poster-time s { text-decoration: none; }
+.t-poster-time::after { content: ""; position: absolute; left: -8px; right: -8px; top: calc(50% - 7px); height: 14px; background: var(--late); }
+.t-poster h1 { font-size: 86px; line-height: 0.98; font-weight: 800; letter-spacing: -0.04em; text-wrap: balance; }
+.t-poster h1[data-long] { font-size: 68px; }
+.t-poster-more { font-size: 32px; line-height: 1.2; font-weight: 650; letter-spacing: -0.015em; color: var(--muted-foreground); }
+.t-poster-more b { font-weight: 800; }
+.t-poster-tiers { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; margin-top: auto; }
+.t-poster-tiers b:last-child { display: block; font-size: 82px; line-height: 1; font-weight: 800; letter-spacing: -0.045em; color: var(--primary); }
+.t-poster footer { display: flex; align-items: center; gap: 32px; margin-top: 32px; padding-top: 28px; border-top: 3px solid var(--foreground); }
+.t-poster footer > svg { flex: none; border-radius: 16px; }
+.t-poster footer b { display: block; font-size: 46px; line-height: 1.05; font-weight: 800; letter-spacing: -0.03em; }
+.t-poster footer small { display: block; margin-top: 10px; font-size: 15px; line-height: 1.35; color: var(--muted-foreground); }
+/* The one that leads with the money: the app's green, edge to edge. */
+.t-poster[data-version="b"] { background: var(--primary); color: var(--primary-foreground); }
+.t-poster[data-version="b"] :is(.t-poster-logo *, .t-poster-more, small) { color: inherit; }
+.t-poster[data-version="b"] h1 { margin-top: 64px; font-size: 92px; }
+.t-poster[data-version="b"] h1[data-long] { font-size: 72px; }
+.t-poster[data-version="b"] footer { margin-top: auto; padding-top: 0; border: 0; }
+.t-poster-money { margin: 52px 0 48px -12px; font-size: 330px; line-height: 0.78; font-weight: 800; letter-spacing: -0.055em; white-space: nowrap; }
+.t-poster-money span { margin-left: 24px; font-size: 140px; letter-spacing: -0.04em; }
+.t-poster-money[data-words] { margin: 40px 0 32px -4px; font-size: 128px; line-height: 0.9; white-space: normal; }
+/* C: the app's button, big enough to scan. */
+.t-poster[data-version="c"] h1 { margin: 34px 0 0 -7px; font-size: 160px; line-height: 0.97; letter-spacing: -0.045em; white-space: nowrap; }
+.t-poster-ask { margin-top: 18px; font-size: 58px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
+.t-poster-ask span { display: inline-block; margin-top: 12px; line-height: 1.2; font-size: 34px; font-weight: 650; letter-spacing: -0.02em; color: var(--muted-foreground); }
+.t-poster-button { display: flex; align-items: center; justify-content: space-between; margin: auto -16px 24px; padding: 32px 32px 32px 40px; border-radius: 52px; background: var(--primary); color: var(--primary-foreground); font-size: 34px; line-height: 1.15; font-weight: 750; letter-spacing: -0.02em; }
+.t-poster-button strong { display: block; margin: 10px 0 14px -5px; font-size: 158px; line-height: 0.85; font-weight: 800; letter-spacing: -0.06em; white-space: nowrap; }
+.t-poster-button strong span { margin-left: 12px; font-size: 68px; letter-spacing: -0.03em; }
+.t-poster-button p { margin-top: 28px; font-size: 25px; line-height: 1.3; font-weight: 600; letter-spacing: 0; }
+.t-poster-button > svg { flex: none; border-radius: 28px; }
+.t-poster > small { font-size: 15px; line-height: 1.35; color: var(--muted-foreground); }
 @media print {
   @page { size: A4; margin: 0; }
-  .t-poster-page { display: block; padding: 0; background: none; }
+  .t-poster-page { display: block; }
+  .t-poster-form, .t-poster-note, .global-banners { display: none; }
+  .t-poster-view { display: block; padding: 0; background: none; container-type: normal; }
   .t-poster { zoom: 1; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .global-banners { display: none; }
 }

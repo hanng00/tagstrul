@@ -72,7 +72,12 @@ function LiveDays({ route }: { route?: Link["route"] }) {
       tipPath: "/",
     })
     Promise.resolve(isAuthenticated ? backend.load() : null)
-      .then((account) => setApp({ source, backend, entry: link.entry, start: liveStart(link, account, source, cal) }))
+      .then((account) => {
+        const start = liveStart(link, account, source, cal)
+        // Back from a page the profile links to, or a reload there.
+        if (start.member && start.screen === "days" && window.history.state?.shown === "profile") start.screen = "profile"
+        setApp({ source, backend, entry: link.entry, start })
+      })
       .catch((e) => {
         console.error(e)
         setApp("failed")
