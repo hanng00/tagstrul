@@ -41,7 +41,7 @@ function TrainItem({ t, arrow }: { t: Train; arrow?: boolean }) {
     `${t.number}${arrow ? ` mot ${t.to}` : ""}.`,
     byHand && (asking ? "Skickade du kravet hos UL?" : "UL betalar, men kravet skickar du själv hos dem."),
     waits && (t.next ? `Du kan kräva pengarna när ${t.next.time} är framme, tidigast ${t.next.arrival}.` : "Du kan kräva pengarna när tåget är framme."),
-    t.cancelled && !sent && !waits && (said ? `Du kom fram minst ${said} min senare.` : t.next ? `Vi räknar med att du tog ${t.next.time}, framme ${t.next.arrival}.` : "Det gick inget mer tåg den dagen."),
+    t.cancelled && !sent && !waits && (said ? `Du kom fram minst ${said} min senare.` : t.next?.waiting ? `Nästa tåg är ${t.next.time}, så du blir minst en timme sen.` : t.next ? `Vi räknar med att du tog ${t.next.time}, framme ${t.next.arrival}.` : "Det gick inget mer tåg den dagen."),
   ].filter(Boolean).join(" ")
 
   return (

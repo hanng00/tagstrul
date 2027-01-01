@@ -14,6 +14,11 @@ export const CLAIM_DAYS = 30;
 export const ARCHIVE_START = '2026-11-26';
 /** How late you count as when no later train ran that day. */
 const NO_TRAIN_MINUTES = 60;
+/**
+ * From here a cancelled train is settled before the next one has arrived: an hour pays in full, and
+ * the next train won't make up the five minutes on top. The claim forms never ask when it arrived.
+ */
+const SURE_MINUTES = 65;
 
 export interface DayTrain {
   train: string;
@@ -34,7 +39,7 @@ export interface DayTrain {
   product?: string;
   reason?: string;
   /** The next train that ran, for a cancelled one. */
-  next?: { dep: string; arrived: string };
+  next?: { dep: string; arrived: string; /** False while `arrived` is only the plan or an estimate. */ final: boolean };
 }
 
 export interface DayTrains {
@@ -73,7 +78,10 @@ export function lateness(runs: TrainRun[], run: TrainRun): { late: number; final
   if (!run.cancelled) return { late: Math.max(0, run.delayMinutes ?? 0), final: run.final };
   const next = nextThatRan(runs, run);
   if (!next) return { late: NO_TRAIN_MINUTES, final: true };
-  return { late: Math.max(0, minutes(run.arrivalPlanned, arrival(next))), final: next.final, next };
+  const late = Math.max(0, minutes(run.arrivalPlanned, arrival(next)));
+  // By the timetable, since a train can make up what it is expected to be late.
+  const sure = Math.min(late, minutes(run.arrivalPlanned, next.arrivalPlanned)) >= SURE_MINUTES;
+  return { late, final: next.final || sure, next };
 }
 
 export function buildDayTrains(day: TripDay, now: Date): DayTrains {
@@ -97,7 +105,7 @@ export function buildDayTrains(day: TripDay, now: Date): DayTrains {
           operator,
           product: r.product,
           reason: r.deviations.find((d) => !/^inställt\.?$/i.test(d)),
-          ...(next ? { next: { dep: hhmm(next.departurePlanned), arrived: hhmm(arrival(next)) } } : {}),
+          ...(next ? { next: { dep: hhmm(next.departurePlanned), arrived: hhmm(arrival(next)), final: next.final } } : {}),
         };
       });
   });

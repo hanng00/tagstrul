@@ -15,7 +15,7 @@ export interface Train {
   late: number
   cancelled: boolean
   /** The next train that ran, for a cancelled one. */
-  next?: { time: string; arrival: string }
+  next?: { time: string; arrival: string; /** It hasn't arrived, so the arrival is only expected. */ waiting?: boolean }
   /** How late you got there: the train's delay, or for a cancelled train the next one that ran. */
   delay: number
   /** Late enough for money back. */

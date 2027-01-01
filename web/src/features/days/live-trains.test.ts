@@ -50,6 +50,12 @@ describe("today, seen while the trains are still out", () => {
     expect(v.left.map((t) => t.day)).toEqual([late4.day])
     expect(v.checks(waiting)[0]).toEqual({ id: "late", ok: null })
   })
+  test("a cancelled train the backend has settled can be claimed before the next one is in", () => {
+    const sure = day(cal.today, { ...cancelled, late: 240, final: true, pays: true, next: { dep: "17:15", arrived: "17:55", final: false } }, at(14, 30))
+    expect(sure).toMatchObject({ pays: true, delay: 240, next: { time: "17:15", waiting: true } })
+    expect(sure.waiting).toBeUndefined()
+    expect(see([sure]).claimable(sure)).toBe(true)
+  })
   test("the app opens on today when its trains are late", () => {
     expect(see([waiting]).openOn()).toBe(cal.today)
   })
