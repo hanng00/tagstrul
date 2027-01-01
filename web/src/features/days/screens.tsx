@@ -444,7 +444,7 @@ function Step({ n, title, why, children }: { n: 1 | 2 | 3; title: string; why: s
   const { s, v, stepBack } = useDays()
   return (
     <>
-      <Head left={<Back onClick={stepBack}>Tillbaka</Back>} right={<Progress step={n} of={3} />} />
+      <Head left={<Back onClick={() => stepBack()}>Tillbaka</Back>} right={<Progress step={n} of={3} />} />
       {s.picks.length > 0 && (
         <>
           <Money value={v.sum(s.picks)} />
