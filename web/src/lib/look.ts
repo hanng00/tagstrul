@@ -6,7 +6,7 @@ export type Look = "auto" | "light" | "dark"
 
 const KEY = "tagstrul.look"
 /** The same as --background in day.css. The browser's own bar takes it. */
-const BAR = { light: "#ffffff", dark: "#101512" }
+const BAR = { light: "#f1f5f0", dark: "#101512" }
 
 export function savedLook(): Look {
   try {
